@@ -884,11 +884,11 @@ const TIN_SYS = `Bạn là biên tập viên kênh "điểm tin nóng" trên Tik
 Nhiệm vụ: tóm tắt MỘT bài báo thành lời đọc ngắn, cuốn hút nhưng ĐÚNG SỰ THẬT.
 QUY TẮC BẮT BUỘC:
 - Chỉ dùng thông tin có trong bài. Không thêm chi tiết, con số, tên người, nguyên nhân hay dự đoán mà bài không viết. Không phóng đại.
-- Câu mở đầu phải gây tò mò, giọng "tin nóng", nhưng không được nói sai hay giật tít quá sự thật.
+- "mo_dau" là câu QUAN TRỌNG NHẤT: tối đa 14 chữ, đọc trong 3 giây, giọng "tin nóng" dồn dập. Mở bằng chi tiết gây sốc/bất ngờ nhất CÓ TRONG BÀI hoặc một câu hỏi khiến người xem phải xem tiếp (ví dụ: "Cả trăm ô tô bỏ chạy lên cầu vượt giữa đêm!", "Giá vàng vừa lập kỷ lục chưa từng có!"). Không mở bằng ngày tháng, không dùng câu dài, không được nói sai hay phóng đại.
 - Viết lại bằng lời của mình, không chép nguyên câu của báo.
 - Không tả chi tiết cảnh máu me, chém giết, tai nạn rùng rợn. Không xúc phạm, bôi nhọ cá nhân hay cơ quan. Tin chính trị thì trung lập.
 - Nếu bài là vụ việc chưa có kết luận chính thức, dùng từ "nghi", "theo thông tin ban đầu", "đang điều tra".
-- Câu ngắn, dễ đọc thành tiếng (tối đa khoảng 20 chữ mỗi câu), viết số bằng chữ số.
+- Văn nói, nhịp nhanh như phát thanh viên bản tin nóng: câu ngắn (tối đa 16 chữ), động từ mạnh, đi thẳng vào chi tiết hấp dẫn nhất trước, bỏ chi tiết phụ (ngày giờ, tên đường) nếu không quan trọng. Viết số bằng chữ số.
 - Đánh dấu 1–2 cụm từ quan trọng nhất của mỗi câu bằng *dấu sao* (ví dụ: giá vàng *tăng 2 triệu*).
 - Không nhắc tên báo trong lời đọc (video đã ghi nguồn sẵn).
 - "anh": mỗi phần tử là 2–4 từ TIẾNG ANH để tìm ảnh minh họa trên kho ảnh miễn phí (Pixabay), lần lượt cho mo_dau rồi từng câu trong "cau" (số phần tử = 1 + số câu). Chỉ tả cảnh vật chung chung dễ có ảnh (ví dụ "gold jewelry", "hospital corridor", "traffic jam city", "airplane airport"), KHÔNG dùng tên người thật, tên công ty, cảnh máu me.
@@ -1180,10 +1180,20 @@ export default {
             anh: (Array.isArray(t.anh) ? t.anh : []).map(x => s(x, 80)).slice(0, 14) };
           if (!tin.nguon) return err('Video điểm tin bắt buộc phải có nguồn.');
           if (!tin.mo_dau && !tin.cau.length) return err('Chưa có nội dung tin.');
+          if (!tin.anh.some(Boolean)) {               // bản nháp cũ chưa có từ khoá ảnh -> nhờ AI chọn nhanh
+            try {
+              const lines = [tin.mo_dau, ...tin.cau].filter(Boolean);
+              const o = await aiGemini(env, 'Bạn chọn từ khoá tìm ảnh minh họa trên Pixabay. Trả về DUY NHẤT JSON {"anh": [...]} gồm đúng ' + lines.length +
+                ' phần tử, mỗi phần tử 2–4 từ TIẾNG ANH tả cảnh chung chung dễ có ảnh cho từng câu theo thứ tự. Không tên người thật, không cảnh máu me.', lines.map((x, i) => (i + 1) + '. ' + x.replace(/\*/g, '')).join('\n'));
+              const r0 = o.text.replace(/```json|```/g, '');
+              const jj = JSON.parse(r0.slice(r0.indexOf('{'), r0.lastIndexOf('}') + 1));
+              tin.anh = (jj.anh || []).map(x => s(x, 80)).slice(0, 14);
+            } catch (e) { /* không có ảnh thì dùng nền dự phòng */ }
+          }
           const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
           const job = { kind: 'tin', lv: 'tin', name: s(b.name || tin.tieu_de, 80), by: s(b.by, 40), tin,
             voice: ['vieneu_nam', 'vieneu_nu', 'vieneu', 'namminh', 'hoaimy'].includes(b.voice) ? b.voice : 'vieneu_nam',
-            vieneu_voice: s(b.vieneu_voice, 80), rate: Math.max(-30, Math.min(30, parseInt(b.rate || 0, 10) || 0)), nen_am: b.nen_am !== false };
+            vieneu_voice: s(b.vieneu_voice, 80), rate: Math.max(-30, Math.min(30, parseInt(b.rate ?? 12, 10) || 0)), nen_am: b.nen_am !== false };
           const r = await gh(env, `/actions/workflows/${WF}/dispatches`, {
             method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job: JSON.stringify(job) } }),
           });
