@@ -132,10 +132,12 @@ def main():
         print('Chưa đến giờ hẹn (hoặc đang tắt). Giờ VN:', now.strftime('%H:%M'), cfg.get('gio'))
         return
     print('== Chạy bản tin', slot)
-    pw = os.environ.get('HDV_PASS', '')
+    pw = (os.environ.get('HDV_PASS') or '').strip()
     if not pw:
         sys.exit('Thiếu GitHub Secret HDV_PASS (mật khẩu quản lý trang web).')
-    web('/api/login', {'password': pw})
+    r = web('/api/login', {'password': pw})
+    if not r.get('admin'):
+        raise RuntimeError('HDV_PASS đúng mật khẩu nhân viên nhưng KHÔNG phải mật khẩu quản lý. Hãy sửa secret HDV_PASS thành mật khẩu quản lý.')
 
     # ghi trước là đã chạy giờ này (tránh 2 lần chạy cùng lúc gửi 2 video)
     if not force:
@@ -202,8 +204,12 @@ if __name__ == '__main__':
         if tok:
             try:
                 c, _ = read_cfg()
-                if c.get('tg_chat'):
-                    tg(tok, 'sendMessage', chat_id=c['tg_chat'], text='⚠️ Bản tin tự động bị lỗi: %s' % str(e)[:500])
+                chat = tg_chat(tok, c)
+                if chat:
+                    msg = str(e)
+                    if '/api/login 401' in msg:
+                        msg = 'Sai mật khẩu ở secret HDV_PASS trên GitHub. Hãy sửa lại cho đúng mật khẩu quản lý trang làm video.'
+                    tg(tok, 'sendMessage', chat_id=chat, text='⚠️ Bản tin tự động bị lỗi: %s' % msg[:500])
             except Exception:
                 pass
         raise
