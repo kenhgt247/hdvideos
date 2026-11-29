@@ -512,7 +512,7 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
     <label class="f">Thời lượng</label>
     <div class="modes" id="btCheDo"><button data-c="60s" class="on">⏱ Đúng 60 giây<br><small>5–10 tin, Shorts/TikTok/Reels</small></button><button data-c="dai">🗞 Bản tin dài<br><small>10–15 tin, 3–5 phút</small></button></div>
     <div id="btSoBox"><label class="f" for="btSo">Số tin trong 60 giây</label>
-    <select id="btSo"><option value="5" selected>5 tin – mỗi tin tiêu đề + 1 câu (dễ xem nhất)</option><option value="7">7 tin – tiêu đề + 1 câu ngắn</option><option value="10">10 tin – chỉ đọc tiêu đề</option></select></div>
+    <select id="btSo"><option value="5">5 tin – tiêu đề + câu ý chính đầy đủ</option><option value="6" selected>6 tin – cân bằng (khuyên dùng)</option><option value="7">7 tin – tiêu đề + 1 câu ngắn</option><option value="10">10 tin – chỉ đọc tiêu đề</option></select></div>
     <label class="f" for="btCd">🔥 Gợi ý tin nóng hôm nay</label>
     <div class="row"><select id="btCd" style="flex:1"><option value="nong">🔥 Nóng nhất – trong nước & thế giới</option><option value="moi">Mới nhất</option><option value="noibat">Nổi bật</option><option value="thoisu">Thời sự – xã hội</option><option value="thegioi">Thế giới</option><option value="kinhdoanh">Kinh doanh</option><option value="phapluat">Pháp luật</option><option value="giaoduc">Giáo dục</option></select>
       <button class="btn sm" id="btGoiy">Lấy tin</button></div>
@@ -2287,7 +2287,7 @@ function btOpen() {
   $('btKieu').value = store.get('kieu_chu', 'vien');
   $('btKenh').value = store.get('tin_kenh', '');
   $('btChao').value = BT.chao || ''; $('btKet').value = BT.ket || '';
-  $('btSo').value = store.get('bt_so', '5');
+  $('btSo').value = store.get('bt_so', '6');
   { const h = new Date().getHours(); $('btBuoi').value = h < 11 ? 'sang' : (h < 16 ? 'trua' : 'toi'); }
   btFmtDraw(); btDraw(); btCheDoDraw();
   if (BT.items.length) $('btEdit').classList.remove('hide');
