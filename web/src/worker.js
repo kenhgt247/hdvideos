@@ -878,7 +878,12 @@ async function tinRead(link) {
       .filter(t => t.length > 40);
     if (ps.join(' ').length > body.length) body = ps.join('\n');
   }
-  return { title, site, time, text: (desc && !body.includes(desc.slice(0, 40)) ? desc + '\n' : '') + tinDecode(body).slice(0, 14000) };
+  // sapo: đoạn mở đầu in đậm của bài – thường chứa đủ ý chính
+  let sapo = desc;
+  const sm = html.match(/<(?:p|h2|div)[^>]+class=["'][^"']*(?:description|sapo|singular-sapo|detail-sapo|article__sapo|chapeau)[^"']*["'][^>]*>([\s\S]*?)<\/(?:p|h2|div)>/i);
+  if (sm && (sapo || '').length < 60) { const t = tinDecode(sm[1].replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim(); if (t.length > 40) sapo = t; }
+  sapo = sapo.replace(/^\s*(\([^)]{2,25}\)|[A-ZÀ-Ỹ.\s]{2,25})\s*[-–—]\s*/, '').trim();
+  return { title, site, time, sapo: sapo.slice(0, 600), text: (desc && !body.includes(desc.slice(0, 40)) ? desc + '\n' : '') + tinDecode(body).slice(0, 14000) };
 }
 const TIN_SYS = `Bạn là biên tập viên kênh "điểm tin nóng" trên TikTok/YouTube Shorts tiếng Việt.
 Nhiệm vụ: tóm tắt MỘT bài báo thành lời đọc ngắn, cuốn hút nhưng ĐÚNG SỰ THẬT.
@@ -928,7 +933,7 @@ async function btFeed(u) {
   } catch { return []; }
 }
 const BT_KIEM = `Bạn là biên tập viên KIỂM TRA SỰ THẬT. Đối chiếu từng tin đã viết với bài báo gốc.
-Sửa tin nếu: sai số liệu/tên/thời gian; tiêu đề hoặc nội dung nói mạnh hơn bài (dự báo thành khẳng định, ý kiến chia rẽ thành một chiều, tin chưa xác nhận thành sự thật); thiếu "theo ..." khi bài dẫn nguồn khác chưa xác nhận; thêm chi tiết không có trong bài; câu bị cụt, khó hiểu.
+Sửa tin nếu: nội dung KHÔNG truyền đạt đủ ý chính (sapo) của bài hoặc bị cắt vụn, nghe không hiểu; sai số liệu/tên/thời gian; tiêu đề hoặc nội dung nói mạnh hơn bài (dự báo thành khẳng định, ý kiến chia rẽ thành một chiều, tin chưa xác nhận thành sự thật); thiếu "theo ..." khi bài dẫn nguồn khác chưa xác nhận; thêm chi tiết không có trong bài; câu bị cụt, khó hiểu.
 Giữ giọng văn nói nhanh, giữ độ dài gần như cũ (không dài hơn quá 3 chữ), giữ *dấu sao* đánh dấu cụm từ quan trọng. Tin đã đúng thì giữ nguyên.
 TRẢ VỀ DUY NHẤT JSON: {"tin": [{"so": 1, "tieu_de": "...", "noi_dung": "...", "sua": "ghi rất ngắn đã sửa gì, hoặc rỗng nếu không sửa"}]}`;
 const BT_SYS = `Bạn là biên tập viên bản tin "tin nóng" tổng hợp trên YouTube/TikTok tiếng Việt.
@@ -937,6 +942,7 @@ QUY TẮC BẮT BUỘC:
 - Chỉ dùng thông tin có trong bài. Không thêm chi tiết, con số, tên, nguyên nhân hay dự đoán. Không phóng đại.
 - KHÔNG ĐƯỢC NÓI MẠNH HƠN BÀI: dự báo, khảo sát, ý kiến chuyên gia mà bài cho thấy chia rẽ thì phải nói đúng là chia rẽ / "có thể", không biến thành khẳng định. Thông tin bài dẫn lại từ nguồn khác mà chưa được xác nhận thì phải ghi "theo ..." (ví dụ "theo Washington Post"). Không dùng "rộ tin", "sốc", "chấn động", "kinh hoàng" nếu bài không nói vậy.
 - Mỗi câu phải trọn ý, không cụt; con số phải kèm đơn vị và đúng như bài.
+- NỘI DUNG PHẢI DỰA VÀO "Ý CHÍNH (sapo)" của bài: giữ đủ các ý ai – làm gì – ở đâu – kết quả/con số chính của câu sapo, chỉ rút gọn chữ thừa, đổi sang văn nói. KHÔNG cắt vụn thành cụm từ rời rạc, KHÔNG bỏ mất ý chính để lấy chi tiết phụ. Người nghe chỉ nghe tin này phải hiểu được cả bài.
 - Tiêu đề: tối đa 12 chữ, hấp dẫn nhưng đúng sự thật, nêu chi tiết đắt nhất.
 - Nội dung: SỐ_CÂU câu ngắn (mỗi câu tối đa 18 chữ), văn nói nhịp nhanh như phát thanh viên, đi thẳng vào điều quan trọng nhất. Viết lại bằng lời của mình.
 - Đánh dấu 1 cụm từ quan trọng mỗi câu bằng *dấu sao*. Viết số bằng chữ số. Không nhắc tên báo.
@@ -1018,7 +1024,7 @@ ${text}
     if (!/^https?:\/\//i.test(link)) return err('Link không hợp lệ');
     try {
       const a = await tinRead(link);
-      return json({ link, nguon: tinSourceName(link, a.site), title: a.title, time: a.time, text: a.text.slice(0, 3500) });
+      return json({ link, nguon: tinSourceName(link, a.site), title: a.title, time: a.time, sapo: a.sapo, text: a.text.slice(0, 3500) });
     } catch (e) { return json({ link, nguon: tinSourceName(link, ''), title: '', text: '', loi: e.message }); }
   }
   if (p === '/api/tin/bantin' && req.method === 'POST') {
@@ -1029,13 +1035,13 @@ ${text}
     const kenh = String(b.kenh || '').trim() || 'tin nóng';
     const ngay = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('/');
     const user = `Tên kênh: ${kenh}. Ngày: ${ngay}. Số tin: ${arts.length}.\n\n` + arts.map((a, i) =>
-      `=== BÀI ${i + 1} ===\nTiêu đề gốc: ${String(a.title || '').slice(0, 200)}\n${String(a.text || a.desc || '').slice(0, 2600)}`).join('\n\n');
+      `=== BÀI ${i + 1} ===\nTiêu đề gốc: ${String(a.title || '').slice(0, 200)}\nÝ CHÍNH (sapo): ${String(a.sapo || a.desc || '').slice(0, 600)}\n${String(a.text || a.desc || '').slice(0, 2600)}`).join('\n\n');
     let sys = BT_SYS.replace('SỐ_CÂU', nc);
     if (b.che_do === '60s') {          // cả video đúng 60 giây: chia đều số chữ cho các tin
       const n = arts.length, tong = Math.round((60 - 5.5 - n * 0.75) * 3.8), per = Math.max(10, Math.floor(tong / n));
-      const tt = Math.min(12, Math.max(7, Math.round(per * 0.4))), nd = per - tt;
+      const tt = Math.min(10, Math.max(6, Math.round(per * 0.28))), nd = per - tt;
       sys = sys.replace(/- Tiêu đề: .*\n/, `- Tiêu đề: ${tt - 2}–${tt} chữ, hấp dẫn nhưng đúng sự thật.\n`)
-        .replace(/- Nội dung: .*\n/, nd >= 8 ? `- Nội dung: ${nd >= 18 ? '1–2 câu' : '1 câu'}, khoảng ${nd - 3}–${nd} chữ (không ngắn hơn ${nd - 5} chữ), nêu chi tiết đắt nhất chưa có trong tiêu đề, đủ ý để người xem hiểu đúng. Văn nói nhịp nhanh.\n`
+        .replace(/- Nội dung: .*\n/, nd >= 8 ? `- Nội dung: ${nd >= 18 ? '1–2 câu' : '1 câu'}, khoảng ${nd - 3}–${nd} chữ, chính là ý chính (sapo) của bài nói gọn lại bằng văn nói, đủ ý để người xem hiểu đúng cả tin. Nếu sapo dài hơn số chữ cho phép thì bỏ chi tiết phụ, KHÔNG bỏ ý chính.\n`
           : '- Nội dung: để chuỗi rỗng "" (video chỉ đọc tiêu đề).\n')
         + `\nĐÂY LÀ VIDEO 60 GIÂY gồm ${n} tin: mỗi tin (tiêu đề + nội dung) khoảng ${per} chữ, tổng khoảng ${tong} chữ để video dài gần đủ 60 giây.`;
     }
@@ -1048,11 +1054,11 @@ ${text}
     const tin = (j.tin || []);
     const items = arts.map((a, i) => {
       const t = tin.find(x => +x.so === i + 1) || tin[i] || {};
-      return { link: s(a.link), nguon: s(a.nguon), tieu_de: s(t.tieu_de) || s(a.title), noi_dung: s(t.noi_dung), anh: (t.anh || []).map(s).filter(Boolean).slice(0, 2), hinh: [] };
+      return { link: s(a.link), nguon: s(a.nguon), sapo: s(a.sapo || a.desc).slice(0, 600), tieu_de: s(t.tieu_de) || s(a.title), noi_dung: s(t.noi_dung), anh: (t.anh || []).map(s).filter(Boolean).slice(0, 2), hinh: [] };
     });
     // vòng 2: AI kiểm tra lại từng tin với bài gốc, sửa chỗ sai / nói quá
     try {
-      const ku = arts.map((a, i) => `=== TIN ${i + 1} ===\nĐÃ VIẾT – Tiêu đề: ${items[i].tieu_de}\nĐÃ VIẾT – Nội dung: ${items[i].noi_dung}\nBÀI GỐC (tiêu đề: ${String(a.title || '').slice(0, 200)}):\n${String(a.text || a.desc || '').slice(0, 2600)}`).join('\n\n');
+      const ku = arts.map((a, i) => `=== TIN ${i + 1} ===\nĐÃ VIẾT – Tiêu đề: ${items[i].tieu_de}\nĐÃ VIẾT – Nội dung: ${items[i].noi_dung}\nÝ CHÍNH (sapo) BÀI GỐC: ${items[i].sapo}\nBÀI GỐC (tiêu đề: ${String(a.title || '').slice(0, 200)}):\n${String(a.text || a.desc || '').slice(0, 2600)}`).join('\n\n');
       const o2 = await aiGemini(env, BT_KIEM, ku);
       const r2 = o2.text.replace(/```json|```/g, '');
       const k2 = JSON.parse(r2.slice(r2.indexOf('{'), r2.lastIndexOf('}') + 1));

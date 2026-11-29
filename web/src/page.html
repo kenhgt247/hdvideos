@@ -2359,6 +2359,8 @@ function btDraw() {
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${(it.hinh || []).map((u, j) => `<div style="position:relative;width:60px;height:60px;border-radius:6px;overflow:hidden;background:#0002">
       <img src="${esc(u)}" style="width:100%;height:100%;object-fit:cover" alt=""><button onclick="btHinhDel(${i},${j})" style="position:absolute;right:2px;top:2px;border:0;background:#e2232b;color:#fff;border-radius:50%;width:20px;height:20px;font-size:11px">✕</button></div>`).join('')}
       <button class="btn sm" onclick="btHinhLink(${i})">🔗 Link ảnh</button><button class="btn sm" onclick="btHinhUp(${i})">📁 Tải ảnh</button><button class="btn sm" onclick="btHinhPaste(${i})">📋 Dán ảnh</button></div>
+    ${it.sapo ? `<div class="hint" style="margin-top:6px;background:#f6f7fb;border-radius:8px;padding:6px 8px"><b>Ý chính bài gốc:</b> ${esc(it.sapo)}
+      <button class="btn sm" style="margin-top:4px" onclick="btDungSapo(${i})">Dùng câu này làm nội dung</button></div>` : ''}
     ${it.sua ? `<div class="hint" style="margin-top:4px;color:#b26a00">🔎 AI kiểm tra đã sửa: ${esc(it.sua)}</div>` : ''}
     ${it.loi ? `<div class="hint" style="margin-top:4px;color:#e2232b">⚠️ ${esc(it.loi)}</div>` : ''}
     ${it.link ? `<a class="hint" href="${esc(it.link)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:4px">🔗 Mở bài gốc để đối chiếu</a>` : ''}
@@ -2366,6 +2368,7 @@ function btDraw() {
   </div>`).join('');
   btEst();
 }
+function btDungSapo(i) { BT.items[i].noi_dung = BT.items[i].sapo; btDraw(); btSave(); toast('Đã thay nội dung tin ' + (i + 1)); }
 function btSet(i, k, v) { BT.items[i][k] = v; btSave(); }
 function btMove(i, d) { const L = BT.items; [L[i], L[i + d]] = [L[i + d], L[i]]; btDraw(); btSave(); }
 function btDel(i) { if (!confirm('Bỏ tin ' + (i + 1) + '?')) return; BT.items.splice(i, 1); btDraw(); btSave(); }
