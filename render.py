@@ -60,6 +60,10 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     with open(job_file, encoding='utf-8') as fh:
         job = json.load(fh)
+    if job.get('kind') == 'tin':          # video điểm tin (tintuc.py), luôn ghi nguồn
+        import tintuc
+        tintuc.main(job, out_dir, slug)
+        return
     name = (job.get('name') or '').strip() or 'Video %s' % time.strftime('%d-%m %H:%M')
     info = {'ok': False, 'name': name, 'file': slug(name) + '.mp4', 'created': int(time.time()),
             'by': job.get('by', ''), 'script': job.get('script', '')[:3000],
