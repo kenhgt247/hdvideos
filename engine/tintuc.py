@@ -4,7 +4,8 @@
 job = {
   "kind": "tin",
   "tin": {"nguon": "VnExpress", "link": "https://...", "tieu_de": "...", "kenh": "ĐIỂM TIN 24H",
-          "mo_dau": "câu mở gây chú ý", "cau": ["câu 1", "câu 2", ...], "nhan_xet": "", "ket": "câu kết"},
+          "mo_dau": "câu mở gây chú ý", "cau": ["câu 1", "câu 2", ...], "nhan_xet": "", "ket": "câu kết",
+          "anh": ["từ khoá ảnh tiếng Anh cho từng cảnh", ...]},
   "voice": "vieneu_nam" | "vieneu_nu" | "vieneu" (+ vieneu_voice) | "namminh" | "hoaimy",
   "nen_am": true
 }
@@ -149,7 +150,7 @@ def make_bg():
     return np.clip(g, 0, 255).astype(np.uint8), P
 
 
-def static_layer(tin, date_txt):
+def static_layer(tin, date_txt, photo=False):
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     # tên kênh
@@ -160,6 +161,10 @@ def static_layer(tin, date_txt):
     # ngày
     fd = F(34, 'Bold')
     d.text((W - 60 - fd.getlength(date_txt), 132), date_txt, font=fd, fill=(220, 224, 235))
+    if photo:
+        fm = F(26, 'SemiBold')
+        lab = 'Ảnh minh họa' + ((': ' + STOCK['name']) if STOCK['name'] else '')
+        d.text((W - 60 - fm.getlength(lab), 182), lab, font=fm, fill=(220, 224, 235))
     # tiêu đề bài
     tt = plain(tin.get('tieu_de') or '')
     if tt:
@@ -169,7 +174,7 @@ def static_layer(tin, date_txt):
     # thẻ nội dung
     card = Image.new('RGBA', (CARD_X1 - CARD_X0, CARD_Y1 - CARD_Y0), (0, 0, 0, 0))
     cd = ImageDraw.Draw(card)
-    cd.rounded_rectangle((0, 0, card.width - 1, card.height - 1), radius=34, fill=(255, 255, 255, 18), outline=(255, 255, 255, 40), width=2)
+    cd.rounded_rectangle((0, 0, card.width - 1, card.height - 1), radius=34, fill=(8, 10, 20, 165) if photo else (255, 255, 255, 18), outline=(255, 255, 255, 40), width=2)
     cd.rounded_rectangle((0, 40, 12, card.height - 40), radius=6, fill=RED + (255,))
     im.alpha_composite(card, (CARD_X0, CARD_Y0))
     return im
@@ -179,6 +184,94 @@ def source_badge(nguon):
     """Nguồn luôn hiện ở góc phải dưới."""
     nguon = plain(nguon)[:40] or 'Đang cập nhật'
     return pill('Nguồn: ' + nguon, 40, WHITE, (0, 0, 0, 200), padx=26, pady=14, weight='Bold', radius=16)
+
+
+
+# ------------------------------------------------------------------ ảnh minh họa Pixabay / Pexels (miễn phí bản quyền)
+PW, PH = 1200, 2080        # ảnh to hơn khung một chút để trượt chậm
+
+
+STOCK = {'name': ''}     # tên kho ảnh đã dùng (ghi trên video theo yêu cầu của kho ảnh)
+
+
+def _get_json(url, headers=None):
+    import urllib.request
+    req = urllib.request.Request(url, headers=dict({'User-Agent': 'hdvideos'}, **(headers or {})))
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.loads(r.read().decode('utf-8'))
+
+
+def _search(q):
+    """Trả list (id, url_ảnh) từ Pixabay (ưu tiên) hoặc Pexels."""
+    import urllib.parse
+    pb, px = (os.environ.get('PIXABAY_KEY') or '').strip(), (os.environ.get('PEXELS_KEY') or '').strip()
+    if pb:
+        d = _get_json('https://pixabay.com/api/?' + urllib.parse.urlencode(
+            {'key': pb, 'q': q[:100], 'image_type': 'photo', 'orientation': 'vertical', 'per_page': 12, 'safesearch': 'true'}))
+        hits = [('pb%s' % h['id'], h.get('largeImageURL')) for h in d.get('hits') or [] if h.get('largeImageURL')]
+        if not hits:     # ảnh dọc ít thì lấy cả ảnh ngang (sẽ được cắt giữa)
+            d = _get_json('https://pixabay.com/api/?' + urllib.parse.urlencode(
+                {'key': pb, 'q': q[:100], 'image_type': 'photo', 'per_page': 12, 'safesearch': 'true'}))
+            hits = [('pb%s' % h['id'], h.get('largeImageURL')) for h in d.get('hits') or [] if h.get('largeImageURL')]
+        if hits:
+            STOCK['name'] = 'Pixabay'
+            return hits
+    if px:
+        d = _get_json('https://api.pexels.com/v1/search?' + urllib.parse.urlencode({'query': q, 'orientation': 'portrait', 'per_page': 10}),
+                      {'Authorization': px})
+        hits = [('px%s' % h['id'], h['src'].get('original', '').split('?')[0] + '?auto=compress&cs=tinysrgb&fit=crop&w=%d&h=%d' % (PW, PH))
+                for h in d.get('photos') or []]
+        if hits:
+            STOCK['name'] = STOCK['name'] or 'Pexels'
+        return hits
+    return []
+
+
+def stock_photos(queries, tmp, log):
+    """queries: từ khoá tiếng Anh cho từng cảnh. Trả list đường dẫn ảnh (None nếu không có)."""
+    import urllib.request
+    if not (os.environ.get('PIXABAY_KEY') or os.environ.get('PEXELS_KEY')):
+        log('Chưa có mã PIXABAY_KEY: video dùng nền tối, không có ảnh.')
+        return [None] * len(queries)
+    used, cache, out = set(), {}, []
+    for i, q in enumerate(queries):
+        q = (q or '').strip()
+        path = None
+        if q:
+            try:
+                if q not in cache:
+                    cache[q] = _search(q)
+                    if not cache[q] and len(q.split()) > 2:          # từ khoá dài quá thì rút ngắn
+                        cache[q] = _search(' '.join(q.split()[:2]))
+                ph = next((x for x in cache[q] if x[0] not in used), None)
+                if ph:
+                    used.add(ph[0])
+                    path = os.path.join(tmp, 'p%d.jpg' % i)
+                    with urllib.request.urlopen(urllib.request.Request(ph[1], headers={'User-Agent': 'hdvideos'}), timeout=40) as r, open(path, 'wb') as fh:
+                        fh.write(r.read())
+            except Exception as e:
+                log('Không lấy được ảnh "%s": %s' % (q, e))
+                path = None
+        out.append(path)
+    # cảnh không có ảnh thì mượn ảnh cảnh gần nhất
+    for i in range(len(out)):
+        if out[i] is None:
+            near = [out[j] for j in sorted(range(len(out)), key=lambda j: abs(j - i)) if out[j]]
+            out[i] = near[0] if near else None
+    return out
+
+
+def prep_photo(path):
+    """Cắt vừa khung, làm tối để chữ trắng nổi rõ. Trả mảng uint8 (PH, PW, 3)."""
+    im = Image.open(path).convert('RGB')
+    sc = max(PW / im.width, PH / im.height)
+    im = im.resize((max(PW, int(im.width * sc + 0.5)), max(PH, int(im.height * sc + 0.5))), Image.LANCZOS)
+    x, y = (im.width - PW) // 2, (im.height - PH) // 2
+    a = np.asarray(im.crop((x, y, x + PW, y + PH)), dtype=np.float32)
+    yy = np.linspace(0, 1, PH, dtype=np.float32)[:, None, None]
+    shade = 0.55 - 0.25 * np.clip(1 - np.abs(yy - 0.5) * 2.2, 0, 1)      # giữa sáng hơn, trên/dưới tối hơn
+    a = a * (1 - shade) + np.array([10, 12, 24], np.float32) * shade
+    return np.clip(a * 0.78, 0, 255).astype(np.uint8)
 
 
 # ------------------------------------------------------------------ cảnh
@@ -387,11 +480,29 @@ def build(job, out_dir, log=print):
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
         w.writeframes(mix.astype(np.int16).tobytes())
 
+    # ảnh minh họa
+    qs = [str(x or '') for x in (tin.get('anh') or [])]
+    if qs:
+        qs = [qs[min(k, len(qs) - 1)] for k in range(len(scenes))]
+        log('Đang tìm ảnh minh họa...')
+    photos = stock_photos(qs, tmp, log) if qs else [None] * len(scenes)
+    pcache = {}
+    for sc, ph in zip(scenes, photos):
+        sc.photo = None
+        if ph:
+            try:
+                if ph not in pcache:
+                    pcache[ph] = prep_photo(ph)
+                sc.photo = pcache[ph]
+            except Exception as e:
+                log('Ảnh lỗi: %s' % e)
+    has_photo = any(sc.photo is not None for sc in scenes)
+
     # hình
     log('Đang dựng hình (%.0f giây)...' % total)
     bgarr, P = make_bg()
     date_txt = time.strftime('%d/%m/%Y', time.gmtime(time.time() + 7 * 3600))
-    stat = static_layer(tin, date_txt)
+    stat = static_layer(tin, date_txt, has_photo)
     badge = source_badge(tin.get('nguon'))
     bx, by = W - 40 - badge.width, H - 70 - badge.height
     tag_on = pill('TIN NÓNG', 40, WHITE, RED + (255,), padx=62, weight='Black')
@@ -401,8 +512,19 @@ def build(job, out_dir, log=print):
     nseg = len(scenes)
 
     def frame(t, full_idx=None):
-        o = int(t * 40) % P
-        base = Image.fromarray(bgarr[:, o:o + W], 'RGB').convert('RGBA')
+        if full_idx is not None:
+            i = full_idx
+        else:
+            i = max(k for k in range(nseg) if starts[k] <= t + 1e-6)
+        ph = scenes[i].photo
+        if ph is not None:                       # ảnh trượt chậm chéo trong suốt cảnh
+            k = 0.5 if full_idx is not None else min(1.0, (t - starts[i]) / scenes[i].dur)
+            k = k if i % 2 == 0 else 1 - k
+            ox, oy = int((PW - W) * k), int((PH - H) * (1 - k))
+            base = Image.fromarray(np.ascontiguousarray(ph[oy:oy + H, ox:ox + W]), 'RGB').convert('RGBA')
+        else:
+            o = int(t * 40) % P
+            base = Image.fromarray(bgarr[:, o:o + W], 'RGB').convert('RGBA')
         base.alpha_composite(stat)
         # nhãn TIN NÓNG + chấm nhấp nháy
         base.alpha_composite(tag_on, (60, 118))
@@ -413,10 +535,6 @@ def build(job, out_dir, log=print):
         # thanh tiến độ kiểu story
         gap, x0, x1 = 10, 60, W - 60
         sw = (x1 - x0 - gap * (nseg - 1)) / nseg
-        if full_idx is not None:
-            i = full_idx
-        else:
-            i = max(k for k in range(nseg) if starts[k] <= t + 1e-6)
         for k in range(nseg):
             a = x0 + k * (sw + gap)
             d.rounded_rectangle((a, 56, a + sw, 64), radius=4, fill=(255, 255, 255, 70))

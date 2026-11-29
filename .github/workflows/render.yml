@@ -52,6 +52,8 @@ jobs:
       - name: Dung video
         env:
           JOB: ${{ inputs.job }}
+          PEXELS_KEY: ${{ secrets.PEXELS_KEY }}
+          PIXABAY_KEY: ${{ secrets.PIXABAY_KEY }}
         run: |
           printf '%s' "$JOB" > job.json
           ~/venv/bin/python render.py job.json out
