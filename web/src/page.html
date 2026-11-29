@@ -509,14 +509,18 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
     <h2>🗞 Bản tin nhiều tin (3–5 phút)</h2>
     <label class="f">Khung hình</label>
     <div class="modes" id="btFmt"><button data-f="ngang" class="on">▭ Ngang 16:9<br><small>YouTube</small></button><button data-f="doc">▯ Dọc 9:16<br><small>TikTok, Shorts</small></button></div>
+    <label class="f">Thời lượng</label>
+    <div class="modes" id="btCheDo"><button data-c="60s" class="on">⏱ Đúng 60 giây<br><small>5–10 tin, Shorts/TikTok/Reels</small></button><button data-c="dai">🗞 Bản tin dài<br><small>10–15 tin, 3–5 phút</small></button></div>
+    <div id="btSoBox"><label class="f" for="btSo">Số tin trong 60 giây</label>
+    <select id="btSo"><option value="5" selected>5 tin – mỗi tin tiêu đề + 1 câu (dễ xem nhất)</option><option value="7">7 tin – tiêu đề + 1 câu ngắn</option><option value="10">10 tin – chỉ đọc tiêu đề</option></select></div>
     <label class="f" for="btCd">🔥 Gợi ý tin nóng hôm nay</label>
     <div class="row"><select id="btCd" style="flex:1"><option value="nong">🔥 Nóng nhất – trong nước & thế giới</option><option value="moi">Mới nhất</option><option value="noibat">Nổi bật</option><option value="thoisu">Thời sự – xã hội</option><option value="thegioi">Thế giới</option><option value="kinhdoanh">Kinh doanh</option><option value="phapluat">Pháp luật</option><option value="giaoduc">Giáo dục</option></select>
       <button class="btn sm" id="btGoiy">Lấy tin</button></div>
     <div id="btList" style="max-height:420px;overflow:auto;margin-top:8px"></div>
     <label class="f" for="btLinks">Hoặc dán link bài báo (mỗi dòng 1 link)</label>
     <textarea id="btLinks" rows="4" style="min-height:0" placeholder="https://vnexpress.net/...&#10;https://tuoitre.vn/..."></textarea>
-    <label class="f" for="btCau">Độ dài mỗi tin</label>
-    <select id="btCau"><option value="2">Ngắn – 2 câu (~12 giây)</option><option value="3" selected>Vừa – 2–3 câu (~18 giây)</option><option value="4">Dài – 3–4 câu (~25 giây)</option></select>
+    <div id="btCauBox"><label class="f" for="btCau">Độ dài mỗi tin</label>
+    <select id="btCau"><option value="2">Ngắn – 2 câu (~12 giây)</option><option value="3" selected>Vừa – 2–3 câu (~18 giây)</option><option value="4">Dài – 3–4 câu (~25 giây)</option></select></div>
     <div class="hint" id="btCount"></div>
     <button class="btn main" id="btRead">⚡ ĐỌC CÁC BÀI & VIẾT BẢN TIN</button>
     <div class="hint" id="btProg"></div>
@@ -528,8 +532,10 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
     <label class="f" for="btChao">Câu chào mở đầu</label>
     <textarea id="btChao" rows="2" style="min-height:0"></textarea>
     <div id="btItems"></div>
-    <label class="f" for="btKet">Câu kết</label>
-    <textarea id="btKet" rows="2" style="min-height:0"></textarea>
+    <label class="f" for="btBuoi">Bản tin buổi</label>
+    <select id="btBuoi"><option value="">Không ghi</option><option value="sang">Sáng</option><option value="trua">Trưa</option><option value="toi">Tối</option></select>
+    <div class="hint">Cuối video tự có màn "Thích – Chia sẻ – 🔔 Theo dõi", không cần đọc.</div>
+    <textarea id="btKet" rows="2" style="min-height:0" class="hide"></textarea>
     <label class="f" for="btVoice">Giọng đọc</label>
     <select id="btVoice"></select>
     <label class="f" for="btKieu">Kiểu chữ trên video</label>
@@ -539,7 +545,7 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
     <label class="chk" style="margin-top:12px"><input type="checkbox" id="btBed" checked> Nhạc nền dồn dập kiểu bản tin</label>
     <div class="hint" id="btEst"></div>
     <button class="btn main" id="btGo">TẠO BẢN TIN</button>
-    <div class="hint" style="text-align:center">Bản tin 3–5 phút thường mất khoảng 10–20 phút để dựng.</div>
+    <div class="hint" style="text-align:center" id="btTime">Bản tin 3–5 phút thường mất khoảng 10–20 phút để dựng.</div>
   </div>
   </div>
   <div class="card">
@@ -2281,13 +2287,26 @@ function btOpen() {
   $('btKieu').value = store.get('kieu_chu', 'vien');
   $('btKenh').value = store.get('tin_kenh', '');
   $('btChao').value = BT.chao || ''; $('btKet').value = BT.ket || '';
-  btFmtDraw(); btDraw();
+  $('btSo').value = store.get('bt_so', '5');
+  { const h = new Date().getHours(); $('btBuoi').value = h < 11 ? 'sang' : (h < 16 ? 'trua' : 'toi'); }
+  btFmtDraw(); btDraw(); btCheDoDraw();
   if (BT.items.length) $('btEdit').classList.remove('hide');
 }
+
+function btCheDoDraw() {
+  const c = BT.che_do || '60s';
+  document.querySelectorAll('#btCheDo button').forEach(b => b.classList.toggle('on', b.dataset.c === c));
+  $('btSoBox').classList.toggle('hide', c !== '60s'); $('btCauBox').classList.toggle('hide', c === '60s');
+  $('btTime').textContent = c === '60s' ? 'Video 60 giây thường mất khoảng 3–6 phút để dựng.' : 'Bản tin 3–5 phút thường mất khoảng 10–20 phút để dựng.';
+  btCount(); btEst();
+}
+document.querySelectorAll('#btCheDo button').forEach(b => b.onclick = () => { BT.che_do = b.dataset.c; btCheDoDraw(); btSave(); });
+$('btSo').onchange = () => { store.set('bt_so', $('btSo').value); btCount(); };
 function btChecked() { return [...document.querySelectorAll('#btList input:checked')].map(x => BT_GOIY[+x.dataset.i]); }
 function btCount() {
   const n = btChecked().length + $('btLinks').value.split('\n').filter(x => /^https?:\/\//.test(x.trim())).length;
-  $('btCount').textContent = n ? `Đã chọn ${n} tin${n > 15 ? ' (nên tối đa 15)' : ''}.` : '';
+  const m60 = (BT.che_do || '60s') === '60s', lim = m60 ? +$('btSo').value : 15;
+  $('btCount').textContent = n ? `Đã chọn ${n} tin${n > lim ? ` (chế độ này chỉ lấy ${lim} tin đầu)` : ''}.` : (m60 ? `Hãy chọn ${$('btSo').value} tin.` : '');
 }
 $('btLinks').addEventListener('input', btCount);
 $('btGoiy').onclick = async () => {
@@ -2306,6 +2325,8 @@ $('btRead').onclick = async () => {
   const picks = btChecked().map(x => ({ link: x.link, nguon: x.nguon, title: x.title, desc: x.desc }));
   $('btLinks').value.split('\n').map(x => x.trim()).filter(x => /^https?:\/\//.test(x)).forEach(l => picks.push({ link: l }));
   if (!picks.length) { toast('Hãy chọn tin hoặc dán link'); return; }
+  const m60 = (BT.che_do || '60s') === '60s';
+  if (m60) picks.splice(+$('btSo').value);
   if (picks.length > 20) { toast('Tối đa 20 tin'); return; }
   const b = $('btRead'); b.disabled = true;
   const arts = [];
@@ -2317,7 +2338,7 @@ $('btRead').onclick = async () => {
   $('btProg').textContent = 'AI đang viết bản tin...';
   try {
     $('btKenh').value = $('btKenh').value.trim() || store.get('tin_kenh', '');
-    const d = await api('/api/tin/bantin', { items: arts, cau: $('btCau').value, kenh: $('btKenh').value.trim() });
+    const d = await api('/api/tin/bantin', { items: arts, cau: $('btCau').value, kenh: $('btKenh').value.trim(), che_do: m60 ? '60s' : 'dai' });
     BT.items = d.items; BT.chao = d.chao; BT.ket = d.ket;
     $('btChao').value = d.chao; $('btKet').value = d.ket;
     const loi = arts.filter(a => !a.text && !a.desc).length;
@@ -2366,10 +2387,13 @@ async function btHinhPaste(i) {
   } catch { toast('Máy không cho đọc bộ nhớ copy. Hãy dùng nút Tải ảnh.'); }
 }
 function btEst() {
-  const all = [$('btChao').value, $('btKet').value, ...BT.items.map(i => (i.tieu_de || '') + ' ' + (i.noi_dung || ''))].join(' ').replace(/\*/g, '');
+  const all = [$('btChao').value, ...BT.items.map(i => (i.tieu_de || '') + ' ' + (i.noi_dung || ''))].join(' ').replace(/\*/g, '');
   const w = all.split(/\s+/).filter(Boolean).length;
-  const sec = Math.round(w / 3.6 + BT.items.length * 1.2 + 6);
-  $('btEst').textContent = BT.items.length ? `${BT.items.length} tin · khoảng ${Math.floor(sec / 60)} phút ${sec % 60} giây.` : '';
+  const m60 = (BT.che_do || '60s') === '60s';
+  const sec = Math.round(w / (m60 ? 3.9 : 3.6) + BT.items.length * (m60 ? 0.75 : 1.2) + (m60 ? 4 : 5));
+  $('btEst').textContent = !BT.items.length ? '' : m60
+    ? `${BT.items.length} tin · ${w} chữ ≈ ${sec} giây${sec > 66 ? ' ⚠️ hơi dài, máy sẽ đọc nhanh hơn; nếu vẫn quá 60 giây hãy bớt chữ' : ' ✓'}`
+    : `${BT.items.length} tin · khoảng ${Math.floor(sec / 60)} phút ${sec % 60} giây.`;
 }
 $('btChao').addEventListener('input', btSave); $('btKet').addEventListener('input', btSave);
 $('btKenh').addEventListener('change', () => store.set('tin_kenh', $('btKenh').value.trim()));
@@ -2381,11 +2405,12 @@ $('btGo').onclick = async () => {
   if (voice.startsWith('vn:')) { vieneu_voice = voice.slice(3); voice = 'vieneu'; }
   store.set('tin_kenh', $('btKenh').value.trim()); store.set('tin_voice', $('btVoice').value); store.set('tin_rate', $('btRate').value); store.set('kieu_chu', $('btKieu').value);
   const ngay = new Date().toLocaleDateString('vi-VN');
-  const name = `Bản tin ${ngay} (${BT.items.length} tin${BT.fmt === 'doc' ? ', dọc' : ''})`;
+  const m60 = (BT.che_do || '60s') === '60s';
+  const name = m60 ? `60s – ${BT.items.length} tin nóng ${ngay}${BT.fmt === 'doc' ? '' : ' (ngang)'}` : `Bản tin ${ngay} (${BT.items.length} tin${BT.fmt === 'doc' ? ', dọc' : ''})`;
   const b = $('btGo'); b.disabled = true; b.textContent = 'Đang gửi...';
   try {
     const d = await api('/api/jobs', { kind: 'bantin', fmt: BT.fmt, name, kenh: $('btKenh').value.trim(), chao: $('btChao').value.trim(), ket: $('btKet').value.trim(),
-      items: BT.items, voice, vieneu_voice, kieu_chu: $('btKieu').value, rate: +$('btRate').value, nen_am: $('btBed').checked, by: store.get('by', '') });
+      items: BT.items, che_do: m60 ? '60s' : 'dai', buoi: $('btBuoi').value, voice, vieneu_voice, kieu_chu: $('btKieu').value, rate: +$('btRate').value, nen_am: $('btBed').checked, by: store.get('by', '') });
     const jobs = store.get('tin_jobs', []); jobs.unshift({ id: d.id, name, t: Date.now() }); store.set('tin_jobs', jobs.slice(0, 20));
     toast('Đã gửi! Bản tin đang được dựng.'); tinRenderJobs(); tinPoll(); window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (e) { toast(e.message, 6000); }

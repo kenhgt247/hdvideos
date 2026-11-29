@@ -1023,8 +1023,17 @@ ${text}
     const ngay = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('/');
     const user = `Tên kênh: ${kenh}. Ngày: ${ngay}. Số tin: ${arts.length}.\n\n` + arts.map((a, i) =>
       `=== BÀI ${i + 1} ===\nTiêu đề gốc: ${String(a.title || '').slice(0, 200)}\n${String(a.text || a.desc || '').slice(0, 2600)}`).join('\n\n');
+    let sys = BT_SYS.replace('SỐ_CÂU', nc);
+    if (b.che_do === '60s') {          // cả video đúng 60 giây: chia đều số chữ cho các tin
+      const n = arts.length, per = Math.max(10, Math.floor(165 / n));
+      const tt = Math.min(12, Math.max(7, Math.round(per * 0.45))), nd = per - tt;
+      sys = sys.replace(/- Tiêu đề: .*\n/, `- Tiêu đề: tối đa ${tt} chữ, giật tít vừa phải nhưng đúng sự thật.\n`)
+        .replace(/- Nội dung: .*\n/, nd >= 8 ? `- Nội dung: ĐÚNG 1 câu, tối đa ${nd} chữ, nêu chi tiết đắt nhất chưa có trong tiêu đề. Văn nói nhịp nhanh.\n`
+          : '- Nội dung: để chuỗi rỗng "" (video chỉ đọc tiêu đề).\n')
+        + `\nĐÂY LÀ VIDEO ĐÚNG 60 GIÂY gồm ${n} tin, tổng lời đọc không quá 170 chữ. "chao" tối đa 8 chữ (ví dụ "60 giây, ${n} tin nóng nhất hôm nay!"). "ket" tối đa 8 chữ.`;
+    }
     let out;
-    try { out = await aiGemini(env, BT_SYS.replace('SỐ_CÂU', nc), user); } catch (e) { return err('AI chưa viết được bản tin: ' + e.message, 502); }
+    try { out = await aiGemini(env, sys, user); } catch (e) { return err('AI chưa viết được bản tin: ' + e.message, 502); }
     const raw = out.text.replace(/```json|```/g, '');
     let j;
     try { j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch { return err('AI trả về sai định dạng, hãy bấm lại.', 502); }
@@ -1034,7 +1043,7 @@ ${text}
       const t = tin.find(x => +x.so === i + 1) || tin[i] || {};
       return { link: s(a.link), nguon: s(a.nguon), tieu_de: s(t.tieu_de) || s(a.title), noi_dung: s(t.noi_dung), anh: (t.anh || []).map(s).filter(Boolean).slice(0, 2), hinh: [] };
     });
-    return json({ chao: s(j.chao), ket: s(j.ket), items });
+    return json({ chao: b.che_do === '60s' ? '60 giây, tin nóng nhất!' : s(j.chao).replace(/\s*hôm nay/gi, ''), ket: s(j.ket), items });
   }
   if (p === '/api/tin/nguon' && req.method === 'POST') {
     const b = await req.json().catch(() => ({}));
@@ -1288,7 +1297,8 @@ export default {
           const job = { kind: 'bantin', lv: 'tin', fmt: b.fmt === 'doc' ? 'doc' : 'ngang', name: s(b.name, 80), by: s(b.by, 40),
             kenh: s(b.kenh, 40), chao: s(b.chao, 400), ket: s(b.ket, 300), items,
             voice: ['vieneu_nam', 'vieneu_nu', 'vieneu', 'namminh', 'hoaimy'].includes(b.voice) ? b.voice : 'vieneu_nam',
-            vieneu_voice: s(b.vieneu_voice, 80), rate: Math.max(-30, Math.min(30, parseInt(b.rate ?? 12, 10) || 0)), nen_am: b.nen_am !== false, kieu_chu: ['vien', 'kinh', 'the', 'hop'].includes(b.kieu_chu) ? b.kieu_chu : 'vien' };
+            vieneu_voice: s(b.vieneu_voice, 80), rate: Math.max(-30, Math.min(30, parseInt(b.rate ?? 12, 10) || 0)), nen_am: b.nen_am !== false, kieu_chu: ['vien', 'kinh', 'the', 'hop'].includes(b.kieu_chu) ? b.kieu_chu : 'vien',
+            che_do: b.che_do === '60s' ? '60s' : 'dai', buoi: ['sang', 'trua', 'toi'].includes(b.buoi) ? b.buoi : '' };
           const js = JSON.stringify(job);
           if (js.length > 60000) return err('Bản tin quá dài, hãy bớt tin hoặc rút ngắn nội dung.');
           const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
