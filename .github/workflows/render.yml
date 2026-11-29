@@ -110,7 +110,20 @@ jobs:
           vid = 'out/' + info.get('file', 'video.mp4')
           posts = info.get('posts') or {}
           cap = (posts.get('tiktok') or info.get('name', ''))[:1000]
+          wh = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:format=duration',
+                               '-of', 'json', vid], capture_output=True, text=True).stdout
+          try:
+              pj = json.loads(wh); vw, vh = pj['streams'][0]['width'], pj['streams'][0]['height']; du = int(float(pj['format']['duration']))
+          except Exception:
+              vw, vh, du = (1920, 1080, 60) if info.get('fmt') == 'ngang' else (1080, 1920, 60)
+          extra = []
+          if os.path.exists('out/bia.jpg'):
+              subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', 'out/bia.jpg', '-vf', 'scale=320:320:force_original_aspect_ratio=decrease',
+                              '-q:v', '5', 'out/thumb.jpg'], check=False)
+              if os.path.exists('out/thumb.jpg'):
+                  extra = ['-F', 'thumbnail=@out/thumb.jpg']
           subprocess.run(['curl', '-s', '-F', 'chat_id=%s' % chat, '-F', 'supports_streaming=true',
+                          '-F', 'width=%d' % vw, '-F', 'height=%d' % vh, '-F', 'duration=%d' % du] + extra + [
                           '--form-string', 'caption=%s' % cap, '-F', 'video=@%s' % vid, api + 'sendVideo'], check=False)
           yt = posts.get('youtube')
           if yt:
