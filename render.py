@@ -64,6 +64,10 @@ def main():
         import tintuc
         tintuc.main(job, out_dir, slug)
         return
+    if job.get('kind') == 'bantin':       # bản tin nhiều tin (ngang hoặc dọc)
+        import bantin
+        bantin.main(job, out_dir, slug)
+        return
     name = (job.get('name') or '').strip() or 'Video %s' % time.strftime('%d-%m %H:%M')
     info = {'ok': False, 'name': name, 'file': slug(name) + '.mp4', 'created': int(time.time()),
             'by': job.get('by', ''), 'script': job.get('script', '')[:3000],
