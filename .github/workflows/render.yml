@@ -86,11 +86,22 @@ jobs:
           python3 - <<'PY'
           import json, os, glob, subprocess
           job = json.load(open('job.json'))
+          tok = os.environ['TG_TOKEN']
           chat = job.get('tg_chat')
+          if not chat and job.get('tu_dong'):
+              import urllib.request
+              try:
+                  ups = json.load(urllib.request.urlopen('https://api.telegram.org/bot%s/getUpdates' % tok, timeout=20))
+                  print('getUpdates:', str(ups)[:300])
+                  for u in reversed(ups.get('result', [])):
+                      c = ((u.get('message') or u.get('my_chat_member') or {}).get('chat') or {}).get('id')
+                      if c:
+                          chat = str(c); break
+              except Exception as e:
+                  print('Telegram lỗi:', e)
           if not chat:
               raise SystemExit(0)
           info = json.load(open('out/info.json'))
-          tok = os.environ['TG_TOKEN']
           api = 'https://api.telegram.org/bot%s/' % tok
           if not info.get('ok'):
               subprocess.run(['curl', '-s', api + 'sendMessage', '--data-urlencode', 'chat_id=%s' % chat,
