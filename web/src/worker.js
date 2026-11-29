@@ -898,6 +898,46 @@ TRẢ VỀ DUY NHẤT một khối JSON:
  "anh": ["từ khoá ảnh cho câu mở đầu", "từ khoá ảnh cho câu 1", "..."],
  "luu_y": "để trống nếu ổn; ghi cảnh báo ngắn nếu tin nhạy cảm (án mạng, tai nạn, chính trị, chưa xác minh, quá cũ)"}`;
 const TIN_LEN = { 15: [35, 45, '1–2'], 30: [70, 85, '3–4'], 45: [110, 125, '4–6'], 60: [145, 165, '5–8'] };
+
+// ===================== BẢN TIN NHIỀU TIN =====================
+const BT_RSS = {
+  nong: ['https://vnexpress.net/rss/tin-noi-bat.rss', 'https://vnexpress.net/rss/thoi-su.rss', 'https://vnexpress.net/rss/the-gioi.rss', 'https://tuoitre.vn/rss/tin-moi-nhat.rss', 'https://tuoitre.vn/rss/the-gioi.rss', 'https://dantri.com.vn/rss/home.rss', 'https://dantri.com.vn/rss/the-gioi.rss', 'https://thanhnien.vn/rss/home.rss'],
+  moi: ['https://vnexpress.net/rss/tin-moi-nhat.rss', 'https://tuoitre.vn/rss/tin-moi-nhat.rss', 'https://dantri.com.vn/rss/home.rss', 'https://thanhnien.vn/rss/home.rss', 'https://vietnamnet.vn/rss/tin-moi-nhat.rss'],
+  noibat: ['https://vnexpress.net/rss/tin-noi-bat.rss', 'https://tuoitre.vn/rss/tin-moi-nhat.rss', 'https://dantri.com.vn/rss/home.rss'],
+  thoisu: ['https://vnexpress.net/rss/thoi-su.rss', 'https://tuoitre.vn/rss/thoi-su.rss', 'https://dantri.com.vn/rss/xa-hoi.rss', 'https://thanhnien.vn/rss/thoi-su.rss'],
+  thegioi: ['https://vnexpress.net/rss/the-gioi.rss', 'https://tuoitre.vn/rss/the-gioi.rss', 'https://dantri.com.vn/rss/the-gioi.rss', 'https://thanhnien.vn/rss/the-gioi.rss'],
+  kinhdoanh: ['https://vnexpress.net/rss/kinh-doanh.rss', 'https://tuoitre.vn/rss/kinh-doanh.rss', 'https://dantri.com.vn/rss/kinh-doanh.rss', 'https://thanhnien.vn/rss/kinh-te.rss'],
+  phapluat: ['https://vnexpress.net/rss/phap-luat.rss', 'https://tuoitre.vn/rss/phap-luat.rss', 'https://dantri.com.vn/rss/phap-luat.rss', 'https://thanhnien.vn/rss/thoi-su/phap-luat.rss'],
+  giaoduc: ['https://vnexpress.net/rss/giao-duc.rss', 'https://tuoitre.vn/rss/giao-duc.rss', 'https://dantri.com.vn/rss/giao-duc.rss', 'https://thanhnien.vn/rss/giao-duc.rss'],
+};
+function btTag(x, tag) {
+  const m = x.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i'));
+  return m ? tinDecode(m[1].replace(/<!\[CDATA\[|\]\]>/g, '')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+}
+async function btFeed(u) {
+  try {
+    const r = await fetch(u, { headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124 Safari/537.36' }, cf: { cacheTtl: 300 } });
+    if (!r.ok) return [];
+    const x = (await r.text()).slice(0, 600000);
+    return [...x.matchAll(/<item[\s>][\s\S]*?<\/item>/gi)].slice(0, 25).map(m => {
+      const it = m[0], link = btTag(it, 'link') || ((it.match(/<guid[^>]*>([^<]+)</i) || [])[1] || '').trim();
+      const t = Date.parse(btTag(it, 'pubDate')) || 0;
+      return { title: btTag(it, 'title'), link, t, desc: btTag(it, 'description').slice(0, 220), nguon: tinSourceName(link, '') };
+    }).filter(i => i.title && /^https?:/.test(i.link));
+  } catch { return []; }
+}
+const BT_SYS = `Bạn là biên tập viên bản tin "tin nóng" tổng hợp trên YouTube/TikTok tiếng Việt.
+Nhận nhiều bài báo, viết cho MỖI bài: 1 tiêu đề ngắn và 1 đoạn nội dung chính để đọc thành tiếng.
+QUY TẮC BẮT BUỘC:
+- Chỉ dùng thông tin có trong bài. Không thêm chi tiết, con số, tên, nguyên nhân hay dự đoán. Không phóng đại.
+- Tiêu đề: tối đa 12 chữ, giật tít vừa phải nhưng đúng sự thật, nêu chi tiết đắt nhất.
+- Nội dung: SỐ_CÂU câu ngắn (mỗi câu tối đa 18 chữ), văn nói nhịp nhanh như phát thanh viên, đi thẳng vào điều quan trọng nhất. Viết lại bằng lời của mình.
+- Đánh dấu 1 cụm từ quan trọng mỗi câu bằng *dấu sao*. Viết số bằng chữ số. Không nhắc tên báo.
+- Không tả chi tiết máu me, chém giết. Không xúc phạm cá nhân, cơ quan. Tin chính trị trung lập. Vụ việc chưa kết luận thì dùng "nghi", "theo thông tin ban đầu".
+- "anh": 2 cụm 2–4 từ TIẾNG ANH tả cảnh chung chung để tìm ảnh minh họa trên Pixabay (không tên người thật, không máu me).
+TRẢ VỀ DUY NHẤT JSON:
+{"chao": "câu chào mở đầu bản tin, có tên kênh và ngày, nói có bao nhiêu tin", "tin": [{"so": 1, "tieu_de": "...", "noi_dung": "...", "anh": ["...", "..."]}], "ket": "câu kết mời theo dõi kênh"}`;
+
 async function tinRoute(req, env, url, p, admin) {
   if (!p.startsWith('/api/tin/')) return null;
   if (!admin) return err(ADMIN_ONLY, 403);
@@ -950,6 +990,51 @@ ${text}
     const r = await gh(env, `/contents/${path}`, { method: 'PUT', body: JSON.stringify({ message: 'Ảnh điểm tin', content: data, branch: BR }) });
     if (!r.ok) return err('Không lưu được ảnh (GitHub ' + r.status + ')', 502);
     return json({ url: `https://raw.githubusercontent.com/${env.REPO}/${BR}/${path}` });
+  }
+  if (p === '/api/tin/goiy' && req.method === 'GET') {
+    const cd = url.searchParams.get('cd') || 'nong';
+    const lists = await Promise.all((BT_RSS[cd] || BT_RSS.moi).map(btFeed));
+    const seen = new Set(), all = [];
+    // xen kẽ các báo để danh sách không bị một báo chiếm hết
+    for (let i = 0; i < 25; i++) for (const L of lists) {
+      const it = L[i]; if (!it) continue;
+      const key = it.title.toLowerCase().replace(/[^a-z0-9à-ỹđ]/g, '').slice(0, 40);
+      if (seen.has(key) || seen.has(it.link)) continue;
+      seen.add(key); seen.add(it.link); all.push(it);
+    }
+    return json({ items: all.slice(0, 60), bao: lists.map(L => L.length) });
+  }
+  if (p === '/api/tin/lay' && req.method === 'POST') {
+    // đọc 1 bài (trang gọi lần lượt từng link để mỗi lần xử lý nhẹ)
+    const b = await req.json().catch(() => ({}));
+    const link = String(b.link || '').trim();
+    if (!/^https?:\/\//i.test(link)) return err('Link không hợp lệ');
+    try {
+      const a = await tinRead(link);
+      return json({ link, nguon: tinSourceName(link, a.site), title: a.title, time: a.time, text: a.text.slice(0, 3500) });
+    } catch (e) { return json({ link, nguon: tinSourceName(link, ''), title: '', text: '', loi: e.message }); }
+  }
+  if (p === '/api/tin/bantin' && req.method === 'POST') {
+    const b = await req.json().catch(() => ({}));
+    const arts = (Array.isArray(b.items) ? b.items : []).slice(0, 20);
+    if (!arts.length) return err('Chưa có bài nào.');
+    const nc = +b.cau === 2 ? '2' : (+b.cau === 4 ? '3–4' : '2–3');
+    const kenh = String(b.kenh || '').trim() || 'tin nóng';
+    const ngay = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('/');
+    const user = `Tên kênh: ${kenh}. Ngày: ${ngay}. Số tin: ${arts.length}.\n\n` + arts.map((a, i) =>
+      `=== BÀI ${i + 1} ===\nTiêu đề gốc: ${String(a.title || '').slice(0, 200)}\n${String(a.text || a.desc || '').slice(0, 2600)}`).join('\n\n');
+    let out;
+    try { out = await aiGemini(env, BT_SYS.replace('SỐ_CÂU', nc), user); } catch (e) { return err('AI chưa viết được bản tin: ' + e.message, 502); }
+    const raw = out.text.replace(/```json|```/g, '');
+    let j;
+    try { j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch { return err('AI trả về sai định dạng, hãy bấm lại.', 502); }
+    const s = x => String(x || '').trim();
+    const tin = (j.tin || []);
+    const items = arts.map((a, i) => {
+      const t = tin.find(x => +x.so === i + 1) || tin[i] || {};
+      return { link: s(a.link), nguon: s(a.nguon), tieu_de: s(t.tieu_de) || s(a.title), noi_dung: s(t.noi_dung), anh: (t.anh || []).map(s).filter(Boolean).slice(0, 2), hinh: [] };
+    });
+    return json({ chao: s(j.chao), ket: s(j.ket), items });
   }
   if (p === '/api/tin/nguon' && req.method === 'POST') {
     const b = await req.json().catch(() => ({}));
@@ -1190,6 +1275,29 @@ export default {
       // ---- tạo video
       if (p === '/api/jobs' && req.method === 'POST') {
         const b = await req.json();
+        if (b.kind === 'bantin') {
+          if (!admin) return err(ADMIN_ONLY, 403);
+          const s = (x, n) => String(x || '').trim().slice(0, n);
+          const items = (Array.isArray(b.items) ? b.items : []).slice(0, 20).map(t => ({
+            tieu_de: s(t.tieu_de, 160), noi_dung: s(t.noi_dung, 700), nguon: s(t.nguon, 60), link: s(t.link, 400),
+            hinh: (Array.isArray(t.hinh) ? t.hinh : []).map(x => s(x, 600)).filter(x => /^https?:\/\//i.test(x)).slice(0, 4),
+            anh: (Array.isArray(t.anh) ? t.anh : []).map(x => s(x, 60)).filter(Boolean).slice(0, 2) })).filter(t => t.tieu_de || t.noi_dung);
+          if (!items.length) return err('Bản tin chưa có tin nào.');
+          const thieu = items.findIndex(t => !t.nguon);
+          if (thieu >= 0) return err(`Tin số ${thieu + 1} chưa có nguồn. Bản tin bắt buộc ghi nguồn từng tin.`);
+          const job = { kind: 'bantin', lv: 'tin', fmt: b.fmt === 'doc' ? 'doc' : 'ngang', name: s(b.name, 80), by: s(b.by, 40),
+            kenh: s(b.kenh, 40), chao: s(b.chao, 400), ket: s(b.ket, 300), items,
+            voice: ['vieneu_nam', 'vieneu_nu', 'vieneu', 'namminh', 'hoaimy'].includes(b.voice) ? b.voice : 'vieneu_nam',
+            vieneu_voice: s(b.vieneu_voice, 80), rate: Math.max(-30, Math.min(30, parseInt(b.rate ?? 12, 10) || 0)), nen_am: b.nen_am !== false };
+          const js = JSON.stringify(job);
+          if (js.length > 60000) return err('Bản tin quá dài, hãy bớt tin hoặc rút ngắn nội dung.');
+          const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          const r = await gh(env, `/actions/workflows/${WF}/dispatches`, {
+            method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job: js } }),
+          });
+          if (!r.ok) return err(`Không gửi được lệnh dựng (GitHub ${r.status}): ${(await r.text()).slice(0, 200)}`, 502);
+          return json({ id });
+        }
         if (b.kind === 'tin') {
           if (!admin) return err(ADMIN_ONLY, 403);
           const t = b.tin || {}, s = (x, n) => String(x || '').trim().slice(0, n);

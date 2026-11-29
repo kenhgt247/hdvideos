@@ -451,6 +451,8 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
 <!-- ===== ĐIỂM TIN ===== -->
 <section id="tab-tin" class="hide">
   <div id="tinJobs"></div>
+  <div class="modes" id="tinMode"><button data-m="mot" class="on">📰 Một tin<br><small>15–60 giây</small></button><button data-m="ban">🗞 Bản tin<br><small>10–15 tin, 3–5 phút</small></button></div>
+  <div id="tinMot">
   <div class="card">
     <h2>📰 Điểm tin: dán link báo → video 15–60 giây</h2>
     <label class="f" for="tinLink">Link bài báo</label>
@@ -498,6 +500,43 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
     <div class="hint" id="tinEst"></div>
     <button class="btn main" id="tinGo">TẠO VIDEO TIN</button>
     <div class="hint" style="text-align:center">Thường xong sau khoảng 2–4 phút.</div>
+  </div>
+  </div>
+  <div id="tinBan" class="hide">
+  <div class="card">
+    <h2>🗞 Bản tin nhiều tin (3–5 phút)</h2>
+    <label class="f">Khung hình</label>
+    <div class="modes" id="btFmt"><button data-f="ngang" class="on">▭ Ngang 16:9<br><small>YouTube</small></button><button data-f="doc">▯ Dọc 9:16<br><small>TikTok, Shorts</small></button></div>
+    <label class="f" for="btCd">🔥 Gợi ý tin nóng hôm nay</label>
+    <div class="row"><select id="btCd" style="flex:1"><option value="nong">🔥 Nóng nhất – trong nước & thế giới</option><option value="moi">Mới nhất</option><option value="noibat">Nổi bật</option><option value="thoisu">Thời sự – xã hội</option><option value="thegioi">Thế giới</option><option value="kinhdoanh">Kinh doanh</option><option value="phapluat">Pháp luật</option><option value="giaoduc">Giáo dục</option></select>
+      <button class="btn sm" id="btGoiy">Lấy tin</button></div>
+    <div id="btList" style="max-height:420px;overflow:auto;margin-top:8px"></div>
+    <label class="f" for="btLinks">Hoặc dán link bài báo (mỗi dòng 1 link)</label>
+    <textarea id="btLinks" rows="4" style="min-height:0" placeholder="https://vnexpress.net/...&#10;https://tuoitre.vn/..."></textarea>
+    <label class="f" for="btCau">Độ dài mỗi tin</label>
+    <select id="btCau"><option value="2">Ngắn – 2 câu (~12 giây)</option><option value="3" selected>Vừa – 2–3 câu (~18 giây)</option><option value="4">Dài – 3–4 câu (~25 giây)</option></select>
+    <div class="hint" id="btCount"></div>
+    <button class="btn main" id="btRead">⚡ ĐỌC CÁC BÀI & VIẾT BẢN TIN</button>
+    <div class="hint" id="btProg"></div>
+  </div>
+  <div class="card hide" id="btEdit">
+    <h2>Kiểm tra bản tin</h2>
+    <label class="f" for="btKenh">Tên kênh</label>
+    <input type="text" id="btKenh" placeholder="NÓNG 60S">
+    <label class="f" for="btChao">Câu chào mở đầu</label>
+    <textarea id="btChao" rows="2" style="min-height:0"></textarea>
+    <div id="btItems"></div>
+    <label class="f" for="btKet">Câu kết</label>
+    <textarea id="btKet" rows="2" style="min-height:0"></textarea>
+    <label class="f" for="btVoice">Giọng đọc</label>
+    <select id="btVoice"></select>
+    <label class="f" for="btRate">Tốc độ đọc</label>
+    <select id="btRate"><option value="0">Bình thường</option><option value="12" selected>Nhanh – kiểu tin nóng</option><option value="20">Rất nhanh</option></select>
+    <label class="chk" style="margin-top:12px"><input type="checkbox" id="btBed" checked> Nhạc nền dồn dập kiểu bản tin</label>
+    <div class="hint" id="btEst"></div>
+    <button class="btn main" id="btGo">TẠO BẢN TIN</button>
+    <div class="hint" style="text-align:center">Bản tin 3–5 phút thường mất khoảng 10–20 phút để dựng.</div>
+  </div>
   </div>
   <div class="card">
     <div class="hd"><h2>Video tin đã làm</h2><button class="btn sm" id="tinReload">Làm mới</button></div>
@@ -2121,6 +2160,7 @@ function tinOpen() {
     tinEst();
   }
   tinRenderJobs(); tinPoll(); tinList();
+  if (store.get('tin_mode', 'mot') === 'ban') btMode('ban');
 }
 TIN_F.forEach(k => $(k).addEventListener('input', tinSaveDraft));
 $('tinKenh').addEventListener('change', () => store.set('tin_kenh', $('tinKenh').value.trim()));
@@ -2210,6 +2250,141 @@ function tinPosts(btn, i) {
   card.insertAdjacentHTML('beforeend', postsBox(window._tinItems[i].posts));
 }
 $('tinReload').onclick = tinList;
+
+// ---------- BẢN TIN NHIỀU TIN
+let BT = store.get('bt_draft', null) || { fmt: 'ngang', items: [], chao: '', ket: '' };
+let BT_GOIY = [];
+function btSave() { BT.chao = $('btChao').value; BT.ket = $('btKet').value; store.set('bt_draft', BT); btEst(); }
+function btMode(m) {
+  document.querySelectorAll('#tinMode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('tinMot').classList.toggle('hide', m !== 'mot'); $('tinBan').classList.toggle('hide', m !== 'ban');
+  store.set('tin_mode', m);
+  if (m === 'ban') btOpen();
+}
+document.querySelectorAll('#tinMode button').forEach(b => b.onclick = () => btMode(b.dataset.m));
+document.querySelectorAll('#btFmt button').forEach(b => b.onclick = () => { BT.fmt = b.dataset.f; btFmtDraw(); btSave(); });
+function btFmtDraw() { document.querySelectorAll('#btFmt button').forEach(b => b.classList.toggle('on', b.dataset.f === BT.fmt)); }
+let btOpened = false;
+function btOpen() {
+  if (btOpened) return; btOpened = true;
+  const sel = $('btVoice'); sel.innerHTML = '';
+  VOICES_BASE.forEach(([v, t]) => sel.appendChild(new Option(t, v)));
+  (store.get('voices', []) || []).forEach(l => sel.appendChild(new Option(l.replace(/^⭐\s*/, '★ '), 'vn:' + l)));
+  sel.value = store.get('tin_voice', 'vieneu_nam'); if (!sel.value) sel.value = 'vieneu_nam';
+  $('btRate').value = store.get('tin_rate', '12');
+  $('btKenh').value = store.get('tin_kenh', '');
+  $('btChao').value = BT.chao || ''; $('btKet').value = BT.ket || '';
+  btFmtDraw(); btDraw();
+  if (BT.items.length) $('btEdit').classList.remove('hide');
+}
+function btChecked() { return [...document.querySelectorAll('#btList input:checked')].map(x => BT_GOIY[+x.dataset.i]); }
+function btCount() {
+  const n = btChecked().length + $('btLinks').value.split('\n').filter(x => /^https?:\/\//.test(x.trim())).length;
+  $('btCount').textContent = n ? `Đã chọn ${n} tin${n > 15 ? ' (nên tối đa 15)' : ''}.` : '';
+}
+$('btLinks').addEventListener('input', btCount);
+$('btGoiy').onclick = async () => {
+  const b = $('btGoiy'); b.disabled = true; b.textContent = 'Đang lấy...';
+  try {
+    const d = await api('/api/tin/goiy?cd=' + $('btCd').value);
+    BT_GOIY = d.items;
+    $('btList').innerHTML = d.items.length ? d.items.map((it, i) => `<label class="chk" style="align-items:flex-start;padding:8px 0;border-bottom:1px solid #eee">
+      <input type="checkbox" data-i="${i}" style="margin-top:4px"><span><b>${esc(it.title)}</b><br><small style="color:#777">${esc(it.nguon)}${it.t ? ' · ' + when(Math.floor(it.t / 1000)) : ''}</small></span></label>`).join('')
+      : '<div class="empty">Không lấy được tin từ mục này, thử mục khác.</div>';
+    document.querySelectorAll('#btList input').forEach(x => x.onchange = btCount);
+  } catch (e) { toast(e.message, 5000); }
+  b.disabled = false; b.textContent = 'Lấy tin';
+};
+$('btRead').onclick = async () => {
+  const picks = btChecked().map(x => ({ link: x.link, nguon: x.nguon, title: x.title, desc: x.desc }));
+  $('btLinks').value.split('\n').map(x => x.trim()).filter(x => /^https?:\/\//.test(x)).forEach(l => picks.push({ link: l }));
+  if (!picks.length) { toast('Hãy chọn tin hoặc dán link'); return; }
+  if (picks.length > 20) { toast('Tối đa 20 tin'); return; }
+  const b = $('btRead'); b.disabled = true;
+  const arts = [];
+  for (let i = 0; i < picks.length; i++) {
+    $('btProg').textContent = `Đang đọc bài ${i + 1}/${picks.length}...`;
+    try { const a = await api('/api/tin/lay', { link: picks[i].link }); arts.push({ ...picks[i], ...a, title: a.title || picks[i].title, nguon: a.nguon || picks[i].nguon }); }
+    catch { arts.push(picks[i]); }
+  }
+  $('btProg').textContent = 'AI đang viết bản tin...';
+  try {
+    $('btKenh').value = $('btKenh').value.trim() || store.get('tin_kenh', '');
+    const d = await api('/api/tin/bantin', { items: arts, cau: $('btCau').value, kenh: $('btKenh').value.trim() });
+    BT.items = d.items; BT.chao = d.chao; BT.ket = d.ket;
+    $('btChao').value = d.chao; $('btKet').value = d.ket;
+    const loi = arts.filter(a => !a.text && !a.desc).length;
+    $('btProg').textContent = loi ? `⚠️ ${loi} bài không đọc được nội dung, hãy kiểm tra và tự viết lại các tin đó.` : '';
+    btDraw(); btSave(); $('btEdit').classList.remove('hide');
+    $('btEdit').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { toast(e.message, 6000); $('btProg').textContent = ''; }
+  b.disabled = false;
+};
+function btDraw() {
+  $('btItems').innerHTML = BT.items.map((it, i) => `<div style="border:1px solid #e3e6ee;border-radius:12px;padding:10px;margin:12px 0">
+    <div class="hd"><b style="color:#e2232b">TIN ${i + 1}</b><span>
+      ${i ? `<button class="btn sm" onclick="btMove(${i},-1)">↑</button>` : ''}${i < BT.items.length - 1 ? `<button class="btn sm" onclick="btMove(${i},1)">↓</button>` : ''}
+      <button class="btn sm red" onclick="btDel(${i})">✕</button></span></div>
+    <input type="text" value="${esc(it.tieu_de)}" placeholder="Tiêu đề" oninput="btSet(${i},'tieu_de',this.value)" style="font-weight:700">
+    <textarea rows="3" style="min-height:0;margin-top:6px" placeholder="Nội dung chính" oninput="btSet(${i},'noi_dung',this.value)">${esc(it.noi_dung)}</textarea>
+    <div class="row" style="margin-top:6px"><span class="hint" style="margin:0">Nguồn:</span><input type="text" value="${esc(it.nguon)}" oninput="btSet(${i},'nguon',this.value)" style="flex:1"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${(it.hinh || []).map((u, j) => `<div style="position:relative;width:60px;height:60px;border-radius:6px;overflow:hidden;background:#0002">
+      <img src="${esc(u)}" style="width:100%;height:100%;object-fit:cover" alt=""><button onclick="btHinhDel(${i},${j})" style="position:absolute;right:2px;top:2px;border:0;background:#e2232b;color:#fff;border-radius:50%;width:20px;height:20px;font-size:11px">✕</button></div>`).join('')}
+      <button class="btn sm" onclick="btHinhLink(${i})">🔗 Link ảnh</button><button class="btn sm" onclick="btHinhUp(${i})">📁 Tải ảnh</button><button class="btn sm" onclick="btHinhPaste(${i})">📋 Dán ảnh</button></div>
+    <div class="hint" style="margin-top:4px">${(it.hinh || []).length ? 'Dùng ảnh của bạn' : 'Chưa thêm ảnh: máy tự tìm Pixabay (' + esc((it.anh || []).join(', ') || 'không có từ khoá') + ')'}</div>
+  </div>`).join('');
+  btEst();
+}
+function btSet(i, k, v) { BT.items[i][k] = v; btSave(); }
+function btMove(i, d) { const L = BT.items; [L[i], L[i + d]] = [L[i + d], L[i]]; btDraw(); btSave(); }
+function btDel(i) { if (!confirm('Bỏ tin ' + (i + 1) + '?')) return; BT.items.splice(i, 1); btDraw(); btSave(); }
+function btHinhDel(i, j) { BT.items[i].hinh.splice(j, 1); btDraw(); btSave(); }
+function btHinhAdd(i, u) { const it = BT.items[i]; it.hinh = it.hinh || []; if (it.hinh.length >= 4) { toast('Mỗi tin tối đa 4 ảnh'); return; } it.hinh.push(u); btDraw(); btSave(); }
+function btHinhLink(i) { const u = (prompt('Dán link ảnh cho tin ' + (i + 1)) || '').trim(); if (u) { if (/^https?:\/\//.test(u)) btHinhAdd(i, u); else toast('Link ảnh phải bắt đầu bằng https://'); } }
+async function btUp(i, blobs) {
+  for (const bl of blobs) { try { toast('Đang tải ảnh lên...'); const d = await api('/api/tin/anh', { data: await tinShrink(bl) }); btHinhAdd(i, d.url); } catch (e) { toast(e.message, 5000); } }
+}
+function btHinhUp(i) {
+  const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.multiple = true;
+  f.onchange = () => btUp(i, [...f.files]); f.click();
+}
+async function btHinhPaste(i) {
+  try {
+    const items = await navigator.clipboard.read(); const bl = [];
+    for (const it of items) { const t = it.types.find(x => x.startsWith('image/')); if (t) bl.push(await it.getType(t)); }
+    if (bl.length) { btUp(i, bl); return; }
+    const txt = (await navigator.clipboard.readText()).trim();
+    if (/^https?:\/\//.test(txt)) { btHinhAdd(i, txt); return; }
+    toast('Chưa có ảnh nào được copy');
+  } catch { toast('Máy không cho đọc bộ nhớ copy. Hãy dùng nút Tải ảnh.'); }
+}
+function btEst() {
+  const all = [$('btChao').value, $('btKet').value, ...BT.items.map(i => (i.tieu_de || '') + ' ' + (i.noi_dung || ''))].join(' ').replace(/\*/g, '');
+  const w = all.split(/\s+/).filter(Boolean).length;
+  const sec = Math.round(w / 3.6 + BT.items.length * 1.2 + 6);
+  $('btEst').textContent = BT.items.length ? `${BT.items.length} tin · khoảng ${Math.floor(sec / 60)} phút ${sec % 60} giây.` : '';
+}
+$('btChao').addEventListener('input', btSave); $('btKet').addEventListener('input', btSave);
+$('btKenh').addEventListener('change', () => store.set('tin_kenh', $('btKenh').value.trim()));
+$('btGo').onclick = async () => {
+  if (!BT.items.length) { toast('Chưa có tin nào'); return; }
+  const thieu = BT.items.findIndex(i => !(i.nguon || '').trim());
+  if (thieu >= 0) { toast(`Tin ${thieu + 1} chưa có nguồn`); return; }
+  let voice = $('btVoice').value, vieneu_voice = '';
+  if (voice.startsWith('vn:')) { vieneu_voice = voice.slice(3); voice = 'vieneu'; }
+  store.set('tin_kenh', $('btKenh').value.trim()); store.set('tin_voice', $('btVoice').value); store.set('tin_rate', $('btRate').value);
+  const ngay = new Date().toLocaleDateString('vi-VN');
+  const name = `Bản tin ${ngay} (${BT.items.length} tin${BT.fmt === 'doc' ? ', dọc' : ''})`;
+  const b = $('btGo'); b.disabled = true; b.textContent = 'Đang gửi...';
+  try {
+    const d = await api('/api/jobs', { kind: 'bantin', fmt: BT.fmt, name, kenh: $('btKenh').value.trim(), chao: $('btChao').value.trim(), ket: $('btKet').value.trim(),
+      items: BT.items, voice, vieneu_voice, rate: +$('btRate').value, nen_am: $('btBed').checked, by: store.get('by', '') });
+    const jobs = store.get('tin_jobs', []); jobs.unshift({ id: d.id, name, t: Date.now() }); store.set('tin_jobs', jobs.slice(0, 20));
+    toast('Đã gửi! Bản tin đang được dựng.'); tinRenderJobs(); tinPoll(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (e) { toast(e.message, 6000); }
+  b.disabled = false; b.textContent = 'TẠO BẢN TIN';
+};
+
 // ảnh của người dùng: link hoặc tải lên (thu nhỏ trước khi gửi)
 function tinHinhDraw() {
   const L = TIN_META.hinh || [];
