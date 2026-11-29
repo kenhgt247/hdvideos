@@ -891,9 +891,11 @@ QUY TẮC BẮT BUỘC:
 - Câu ngắn, dễ đọc thành tiếng (tối đa khoảng 20 chữ mỗi câu), viết số bằng chữ số.
 - Đánh dấu 1–2 cụm từ quan trọng nhất của mỗi câu bằng *dấu sao* (ví dụ: giá vàng *tăng 2 triệu*).
 - Không nhắc tên báo trong lời đọc (video đã ghi nguồn sẵn).
+- "anh": mỗi phần tử là 2–4 từ TIẾNG ANH để tìm ảnh minh họa trên kho ảnh miễn phí (Pixabay), lần lượt cho mo_dau rồi từng câu trong "cau" (số phần tử = 1 + số câu). Chỉ tả cảnh vật chung chung dễ có ảnh (ví dụ "gold jewelry", "hospital corridor", "traffic jam city", "airplane airport"), KHÔNG dùng tên người thật, tên công ty, cảnh máu me.
 TRẢ VỀ DUY NHẤT một khối JSON:
 {"tieu_de": "tiêu đề ngắn ≤ 90 ký tự", "mo_dau": "câu mở gây chú ý", "cau": ["câu 1", "câu 2"],
  "ket": "câu kêu gọi theo dõi kênh ngắn gọn", "hashtag": ["#tag1", "#tag2", "#tag3", "#tag4"],
+ "anh": ["từ khoá ảnh cho câu mở đầu", "từ khoá ảnh cho câu 1", "..."],
  "luu_y": "để trống nếu ổn; ghi cảnh báo ngắn nếu tin nhạy cảm (án mạng, tai nạn, chính trị, chưa xác minh, quá cũ)"}`;
 const TIN_LEN = { 15: [35, 45, '1–2'], 30: [70, 85, '3–4'], 45: [110, 125, '4–6'], 60: [145, 165, '5–8'] };
 async function tinRoute(req, env, url, p, admin) {
@@ -928,7 +930,7 @@ ${text}
     try { j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch { return err('AI trả về sai định dạng, hãy bấm lại.', 502); }
     const s = x => String(x || '').trim();
     return json({ nguon, link, ngay: time, tieu_de: s(j.tieu_de) || title, mo_dau: s(j.mo_dau), cau: (j.cau || []).map(s).filter(Boolean).slice(0, 10),
-      ket: s(j.ket), hashtag: (j.hashtag || []).map(s).filter(Boolean).slice(0, 6), luu_y: s(j.luu_y) });
+      ket: s(j.ket), hashtag: (j.hashtag || []).map(s).filter(Boolean).slice(0, 6), anh: (j.anh || []).map(s).slice(0, 12), luu_y: s(j.luu_y) });
   }
   if (p === '/api/tin/nguon' && req.method === 'POST') {
     const b = await req.json().catch(() => ({}));
@@ -1174,7 +1176,8 @@ export default {
           const t = b.tin || {}, s = (x, n) => String(x || '').trim().slice(0, n);
           const tin = { nguon: s(t.nguon, 60), link: s(t.link, 500), tieu_de: s(t.tieu_de, 160), kenh: s(t.kenh, 40),
             mo_dau: s(t.mo_dau, 400), cau: (Array.isArray(t.cau) ? t.cau : []).map(x => s(x, 400)).filter(Boolean).slice(0, 12),
-            nhan_xet: s(t.nhan_xet, 400), ket: s(t.ket, 200), hashtag: (t.hashtag || []).map(x => s(x, 40)).filter(Boolean).slice(0, 6) };
+            nhan_xet: s(t.nhan_xet, 400), ket: s(t.ket, 200), hashtag: (t.hashtag || []).map(x => s(x, 40)).filter(Boolean).slice(0, 6),
+            anh: (Array.isArray(t.anh) ? t.anh : []).map(x => s(x, 80)).slice(0, 14) };
           if (!tin.nguon) return err('Video điểm tin bắt buộc phải có nguồn.');
           if (!tin.mo_dau && !tin.cau.length) return err('Chưa có nội dung tin.');
           const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
