@@ -76,3 +76,35 @@ jobs:
           [ -f out/bia.jpg ] && grep -q '"ok": true' out/info.json && ASSETS="$ASSETS out/bia.jpg"
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$TAG" $ASSETS --title "$TAG" --notes-file out/info.json --prerelease
+
+      - name: Gui video qua Telegram
+        if: always()
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+        run: |
+          [ -n "$TG_TOKEN" ] || exit 0
+          python3 - <<'PY'
+          import json, os, glob, subprocess
+          job = json.load(open('job.json'))
+          chat = job.get('tg_chat')
+          if not chat:
+              raise SystemExit(0)
+          info = json.load(open('out/info.json'))
+          tok = os.environ['TG_TOKEN']
+          api = 'https://api.telegram.org/bot%s/' % tok
+          if not info.get('ok'):
+              subprocess.run(['curl', '-s', api + 'sendMessage', '--data-urlencode', 'chat_id=%s' % chat,
+                              '--data-urlencode', 'text=⚠️ Dựng video lỗi: %s' % info.get('error', '')[:500]])
+              raise SystemExit(0)
+          vid = 'out/' + info.get('file', 'video.mp4')
+          posts = info.get('posts') or {}
+          cap = (posts.get('tiktok') or info.get('name', ''))[:1000]
+          subprocess.run(['curl', '-s', '-F', 'chat_id=%s' % chat, '-F', 'supports_streaming=true',
+                          '--form-string', 'caption=%s' % cap, '-F', 'video=@%s' % vid, api + 'sendVideo'], check=False)
+          yt = posts.get('youtube')
+          if yt:
+              txt = '📝 Tiêu đề YouTube:\n%s\n\n📝 Mô tả YouTube:\n%s' % (posts.get('youtube_title', ''), yt)
+              subprocess.run(['curl', '-s', api + 'sendMessage', '--data-urlencode', 'chat_id=%s' % chat,
+                              '--data-urlencode', 'text=%s' % txt[:4000]], check=False)
+          PY
+

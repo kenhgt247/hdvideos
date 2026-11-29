@@ -951,6 +951,36 @@ QUY TẮC BẮT BUỘC:
 TRẢ VỀ DUY NHẤT JSON:
 {"chao": "câu chào mở đầu bản tin, có tên kênh và ngày, nói có bao nhiêu tin", "tin": [{"so": 1, "tieu_de": "...", "noi_dung": "...", "anh": ["...", "..."]}], "ket": "câu kết mời theo dõi kênh"}`;
 
+
+// ===================== TIN ĐÃ ĐĂNG (chống lặp) & TỰ ĐỘNG HẰNG NGÀY =====================
+const TIN_DD = 'tin/da_dang.json';
+const TIN_TD = 'tin/tu_dong.json';
+const TIN_TD_WF = 'tu-dong.yml';
+function ddKey(t) {
+  return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd')
+    .replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length > 1);
+}
+function ddSim(a, b) {               // độ giống nhau của 2 tiêu đề (0..1)
+  const A = new Set(ddKey(a)), B = new Set(ddKey(b));
+  if (!A.size || !B.size) return 0;
+  let n = 0; A.forEach(w => { if (B.has(w)) n++; });
+  return n / Math.min(A.size, B.size);
+}
+async function ddRead(env) {
+  const { data } = await readJson(env, TIN_DD);
+  return Array.isArray(data.items) ? data.items : [];
+}
+async function ddAdd(env, list) {
+  try {
+    const now = Date.now(), old = (await ddRead(env)).filter(x => now - (x.t || 0) < 4 * 86400e3);
+    for (const it of list) if (it && (it.link || it.title)) old.push({ t: now, link: String(it.link || '').slice(0, 400), title: String(it.title || '').slice(0, 200) });
+    await trSave(env, TIN_DD, { items: old.slice(-600) }, 'Ghi tin đã làm video');
+  } catch (e) { /* không ghi được thì thôi */ }
+}
+function ddMatch(it, dd) {
+  return dd.find(x => (it.link && x.link && x.link === it.link) || ddSim(it.title, x.title) >= 0.6) || null;
+}
+
 async function tinRoute(req, env, url, p, admin) {
   if (!p.startsWith('/api/tin/')) return null;
   if (!admin) return err(ADMIN_ONLY, 403);
@@ -1015,7 +1045,14 @@ ${text}
       if (seen.has(key) || seen.has(it.link)) continue;
       seen.add(key); seen.add(it.link); all.push(it);
     }
-    return json({ items: all.slice(0, 60), bao: lists.map(L => L.length) });
+    const list = all.slice(0, 80), dd = await ddRead(env).catch(() => []);
+    for (const it of list) {
+      // độ "nóng": số báo khác cùng đưa tin giống tiêu đề này + độ mới
+      it.nong = list.filter(o => o !== it && o.nguon !== it.nguon && ddSim(o.title, it.title) >= 0.35).length;
+      const m = ddMatch(it, dd);
+      if (m) it.da_dang = m.t;
+    }
+    return json({ items: list, bao: lists.map(L => L.length) });
   }
   if (p === '/api/tin/lay' && req.method === 'POST') {
     // đọc 1 bài (trang gọi lần lượt từng link để mỗi lần xử lý nhẹ)
@@ -1072,6 +1109,31 @@ ${text}
     } catch (e) { /* kiểm tra lỗi thì giữ bản đầu */ }
     arts.forEach((a, i) => { if (!a.text && !a.desc) items[i].loi = 'Không đọc được bài gốc – hãy tự kiểm tra tin này'; });
     return json({ chao: b.che_do === '60s' ? '60 giây, tin nóng nhất!' : s(j.chao).replace(/\s*hôm nay/gi, ''), ket: s(j.ket), items });
+  }
+  if (p === '/api/tin/tudong' && req.method === 'GET') {
+    const { data } = await readJson(env, TIN_TD);
+    return json(data || {});
+  }
+  if (p === '/api/tin/tudong' && req.method === 'POST') {
+    const b = await req.json().catch(() => ({}));
+    const { data: cur } = await readJson(env, TIN_TD);
+    const s = (x, n) => String(x || '').trim().slice(0, n);
+    const gio = (Array.isArray(b.gio) ? b.gio : []).map(x => s(x, 5)).filter(x => /^\d{2}:\d{2}$/.test(x)).slice(0, 6);
+    const cfg = { ...(cur || {}), bat: !!b.bat, gio, so_tin: [5, 6, 7, 10].includes(+b.so_tin) ? +b.so_tin : 6,
+      chu_de: BT_RSS[b.chu_de] ? b.chu_de : 'nong', fmt: b.fmt === 'ngang' ? 'ngang' : 'doc',
+      kieu_chu: ['vien', 'kinh', 'the', 'hop'].includes(b.kieu_chu) ? b.kieu_chu : 'vien', kenh: s(b.kenh, 40),
+      voice: s(b.voice, 20) || 'vieneu_nam', vieneu_voice: s(b.vieneu_voice, 80), rate: parseInt(b.rate ?? 12, 10) || 0, nen_am: b.nen_am !== false };
+    await trSave(env, TIN_TD, cfg, 'Cài đặt bản tin tự động');
+    if (b.chay_ngay) {
+      const r = await gh(env, `/actions/workflows/${TIN_TD_WF}/dispatches`, { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { chay_ngay: '1' } }) });
+      if (!r.ok) return err('Đã lưu nhưng chưa chạy thử được (GitHub ' + r.status + ')', 502);
+    }
+    return json(cfg);
+  }
+  if (p === '/api/tin/da-dang' && req.method === 'POST') {          // máy tự động báo các tin đã dùng
+    const b = await req.json().catch(() => ({}));
+    await ddAdd(env, (b.items || []).slice(0, 30));
+    return json({ ok: true });
   }
   if (p === '/api/tin/nguon' && req.method === 'POST') {
     const b = await req.json().catch(() => ({}));
@@ -1326,7 +1388,8 @@ export default {
             kenh: s(b.kenh, 40), chao: s(b.chao, 400), ket: s(b.ket, 300), items,
             voice: ['vieneu_nam', 'vieneu_nu', 'vieneu', 'namminh', 'hoaimy'].includes(b.voice) ? b.voice : 'vieneu_nam',
             vieneu_voice: s(b.vieneu_voice, 80), rate: Math.max(-30, Math.min(30, parseInt(b.rate ?? 12, 10) || 0)), nen_am: b.nen_am !== false, kieu_chu: ['vien', 'kinh', 'the', 'hop'].includes(b.kieu_chu) ? b.kieu_chu : 'vien',
-            che_do: b.che_do === '60s' ? '60s' : 'dai', buoi: ['sang', 'trua', 'toi'].includes(b.buoi) ? b.buoi : '' };
+            che_do: b.che_do === '60s' ? '60s' : 'dai', buoi: ['sang', 'trua', 'toi'].includes(b.buoi) ? b.buoi : '',
+            tu_dong: !!b.tu_dong, tg_chat: s(b.tg_chat, 30) };
           const js = JSON.stringify(job);
           if (js.length > 60000) return err('Bản tin quá dài, hãy bớt tin hoặc rút ngắn nội dung.');
           const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -1334,6 +1397,7 @@ export default {
             method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job: js } }),
           });
           if (!r.ok) return err(`Không gửi được lệnh dựng (GitHub ${r.status}): ${(await r.text()).slice(0, 200)}`, 502);
+          ctx.waitUntil(ddAdd(env, items.map(t => ({ link: t.link, title: t.tieu_de }))));
           return json({ id });
         }
         if (b.kind === 'tin') {
@@ -1364,6 +1428,7 @@ export default {
             method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job: JSON.stringify(job) } }),
           });
           if (!r.ok) return err(`Không gửi được lệnh dựng (GitHub ${r.status}): ${(await r.text()).slice(0, 200)}`, 502);
+          ctx.waitUntil(ddAdd(env, [{ link: tin.link, title: tin.tieu_de }]));
           return json({ id });
         }
         const script = (b.script || '').trim();
