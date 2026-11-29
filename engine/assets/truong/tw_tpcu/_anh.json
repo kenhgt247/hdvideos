@@ -12,5 +12,19 @@
   "ngay": "2026-11-29",
   "w": 591,
   "h": 591
+ },
+ "anh_hoat_dong_sinh_vien": {
+  "ten": "ảnh hoạt động sinh viên",
+  "chu_de": "hoat_dong",
+  "tu_khoa": [
+   "hoạt động sinh viên"
+  ],
+  "url_anh": "https://ieec.tpcu.edu.tw/var/file/9/1009/randimg/mobileadv_2377_1104922_26736.png",
+  "url_trang": "https://ieec.tpcu.edu.tw/",
+  "nguon": "ieec.tpcu.edu.tw",
+  "ban_quyen": "Ảnh từ website chính thức của trường, ghi nguồn khi đăng",
+  "ngay": "2026-11-29",
+  "w": 1301,
+  "h": 635
  }
 }
