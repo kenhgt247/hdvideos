@@ -28,7 +28,7 @@ jobs:
       - name: Lam ban tin
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          HDV_PASS: ${{ secrets.HDV_PASS }}
+          HDV_PASS: ${{ secrets.ADMIN_PASSWORD || secrets.HDV_PASS }}
           HDV_URL: ${{ vars.HDV_URL }}
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           CHAY_NGAY: ${{ inputs.chay_ngay }}
