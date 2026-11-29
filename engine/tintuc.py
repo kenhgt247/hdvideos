@@ -25,9 +25,11 @@ FONT = os.path.join(HERE, 'assets', 'fonts', 'Montserrat.ttf')
 YELLOW = (255, 212, 0)
 RED = (226, 35, 43)
 WHITE = (255, 255, 255)
-TEXT_X0, TEXT_MAXW = 70, 940
-TEXT_MID = 1130            # giữa khối chữ (nửa dưới màn hình, trên phần TikTok che)
-TEXT_MAXH = 560
+TEXT_X0, TEXT_MAXW = 50, 860    # chừa bên phải cho nút của TikTok
+TEXT_MID = 1000            # giữa khối chữ (nửa dưới màn hình, trên phần TikTok che)
+TEXT_MAXH = 470
+TICK_Y = 1390             # dải chữ chạy: ngay trên phần chữ mô tả của TikTok
+TOP = 150                  # đẩy phần đầu xuống dưới thanh menu của TikTok
 
 _fc = {}
 
@@ -97,17 +99,73 @@ def fit_words(toks, maxw, maxh, big, small):
     return small, lines, lh, sp
 
 
+STYLE = {'kieu': 'vien'}    # kiểu chữ: vien (viền đen) | kinh (khung kính mờ) | the (thẻ trắng) | hop (hộp đen từng chữ)
+KIEU_CHU = ('vien', 'kinh', 'the', 'hop')
+
+
 def word_img(w, hl, size, space):
-    """Mỗi từ có nền riêng (đen mờ hoặc vàng); các từ liền nhau ghép thành dải chữ kiểu TikTok."""
+    """Ảnh một từ theo kiểu chữ đang chọn. Trả (ảnh, lề trái) để ghép các từ thành dòng."""
     f = F(size)
     b = f.getbbox(w)
-    padx = int(space / 2) + 1
+    kieu = STYLE['kieu']
     hgt = int(size * 1.34)
-    im = Image.new('RGBA', (int(b[2] - b[0]) + padx * 2, hgt), (0, 0, 0, 0))
+    if kieu == 'hop':
+        padx = int(space / 2) + 1
+        im = Image.new('RGBA', (int(b[2] - b[0]) + padx * 2, hgt), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        d.rectangle((0, 0, im.width - 1, hgt - 1), fill=YELLOW + (255,) if hl else (0, 0, 0, 205))
+        d.text((padx - b[0], int(size * 0.16)), w, font=f, fill=(15, 15, 18) if hl else WHITE)
+        return im, padx
+    sw = max(4, int(size * 0.085)) if kieu == 'vien' else 0
+    padx = sw + 8
+    im = Image.new('RGBA', (int(b[2] - b[0]) + padx * 2, hgt + sw * 2), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.rectangle((0, 0, im.width - 1, hgt - 1), fill=YELLOW + (255,) if hl else (0, 0, 0, 205))
-    d.text((padx - b[0], int(size * 0.16)), w, font=f, fill=(15, 15, 18) if hl else WHITE)
+    x, y = padx - b[0], int(size * 0.16) + sw
+    if kieu == 'vien':
+        d.text((x, y + int(sw * 0.8)), w, font=f, fill=(0, 0, 0, 120), stroke_width=sw, stroke_fill=(0, 0, 0, 120))
+        d.text((x, y), w, font=f, fill=YELLOW if hl else WHITE, stroke_width=sw, stroke_fill=(10, 10, 12))
+    elif kieu == 'kinh':
+        d.text((x + 2, y + 3), w, font=f, fill=(0, 0, 0, 110))
+        d.text((x, y), w, font=f, fill=YELLOW if hl else WHITE)
+    else:  # the
+        d.text((x, y), w, font=f, fill=RED if hl else (22, 22, 28))
     return im, padx
+
+
+def make_panel(words, kieu, padx=36, pady=26):
+    """Khung nền chung cho cả khối chữ (kiểu kính mờ / thẻ trắng). Trả dict hoặc None."""
+    if kieu not in ('kinh', 'the') or not words:
+        return None
+    x0 = min(w['x'] for w in words) - padx
+    y0 = min(w['y'] for w in words) - pady
+    x1 = max(w['x'] + w['img'].width for w in words) + padx
+    y1 = max(w['y'] + w['img'].height for w in words) + pady
+    box = (int(x0), int(y0), int(x1), int(y1))
+    mask = Image.new('L', (box[2] - box[0], box[3] - box[1]), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, mask.width - 1, mask.height - 1), radius=28, fill=255)
+    if kieu == 'the':
+        im = Image.new('RGBA', mask.size, (255, 255, 255, 240))
+        bar = ImageDraw.Draw(im)
+        bar.rectangle((0, 0, 12, im.height), fill=RED + (255,))
+        im.putalpha(Image.composite(im.getchannel('A'), Image.new('L', mask.size, 0), mask))
+        return {'box': box, 'img': im}
+    return {'box': box, 'mask': mask}
+
+
+def draw_panel(base, pn):
+    if not pn:
+        return
+    x0, y0, x1, y1 = pn['box']
+    x0c, y0c = max(0, x0), max(0, y0)
+    if 'img' in pn:
+        base.alpha_composite(pn['img'], (x0, y0))
+        return
+    reg = base.crop((x0c, y0c, x1, y1)).filter(ImageFilter.GaussianBlur(16))
+    dark = Image.new('RGBA', reg.size, (8, 10, 22, 150))
+    reg.alpha_composite(dark)
+    m = pn['mask'].crop((x0c - x0, y0c - y0, x0c - x0 + reg.width, y0c - y0 + reg.height))
+    base.paste(reg, (x0c, y0c), m)
+    ImageDraw.Draw(base).rounded_rectangle((x0, y0, x1 - 1, y1 - 1), radius=28, outline=(255, 255, 255, 70), width=2)
 
 
 def pill(text, size, fg, bg, padx=26, pady=12, weight='ExtraBold', radius=None):
@@ -141,36 +199,61 @@ def overlay_layer(tin, date_txt, stock):
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     a = np.zeros((H, W, 4), np.uint8)
     yy = np.arange(H, dtype=np.float32)
-    top = np.clip(1 - yy / 520, 0, 1) ** 1.3 * 200
+    top = np.clip(1 - yy / (520 + TOP), 0, 1) ** 1.3 * 200
     bot = np.clip((yy - 1350) / 570, 0, 1) ** 1.5 * 190
     a[..., 3] = np.maximum(top, bot).astype(np.uint8)[:, None]
     im = Image.fromarray(a, 'RGBA')
     d = ImageDraw.Draw(im)
     kenh = (tin.get('kenh') or 'ĐIỂM TIN').upper()[:28]
     fk = F(54, 'Black')
-    d.text((60, 218), kenh, font=fk, fill=YELLOW, stroke_width=2, stroke_fill=(0, 0, 0))
+    d.text((60, 218 + TOP), kenh, font=fk, fill=YELLOW, stroke_width=2, stroke_fill=(0, 0, 0))
     fd = F(34, 'Bold')
-    d.text((W - 60 - fd.getlength(date_txt), 132), date_txt, font=fd, fill=WHITE, stroke_width=2, stroke_fill=(0, 0, 0))
+    d.text((W - 60 - fd.getlength(date_txt), 132 + TOP), date_txt, font=fd, fill=WHITE, stroke_width=2, stroke_fill=(0, 0, 0))
     if stock:
         fm = F(26, 'SemiBold')
         lab = stock
-        d.text((W - 60 - fm.getlength(lab), 182), lab, font=fm, fill=(235, 235, 240), stroke_width=2, stroke_fill=(0, 0, 0))
+        d.text((W - 60 - fm.getlength(lab), 182 + TOP), lab, font=fm, fill=(235, 235, 240), stroke_width=2, stroke_fill=(0, 0, 0))
     return im
 
 
-def ticker_strip(text):
-    """Dải chữ chạy tiêu đề tin (đen - vàng), trả ảnh dài để cắt trượt."""
-    f = F(38, 'ExtraBold')
-    text = '   •   '.join([plain(text).upper()] * 2) + '   •   '
-    tw = int(f.getlength(text))
-    im = Image.new('RGBA', (tw * 2 + W, 64), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.rectangle((0, 0, im.width, 63), fill=(0, 0, 0, 215))
+def ticker_bar(texts, w, h, label='ĐIỂM TIN'):
+    """Dải chữ chạy kiểu truyền hình: ô đỏ cố định bên trái + chữ vàng chạy trên nền đen."""
+    f = F(int(h * .56), 'ExtraBold')
+    text = '   •   '.join(plain(x).upper() for x in texts if plain(x)) + '   •   '
+    tw = max(1, int(f.getlength(text)))
+    strip = Image.new('RGBA', (tw * 2 + w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(strip)
     x = 0
-    while x < im.width:
-        d.text((x, 9), text, font=f, fill=YELLOW)
+    while x < strip.width:
+        d.text((x, int(h * .17)), text, font=f, fill=YELLOW)
         x += tw
-    return im, tw
+    fl = F(int(h * .5), 'Black')
+    lw = int(fl.getlength(label)) + 44
+    lab = Image.new('RGBA', (lw + 22, h), (0, 0, 0, 0))
+    dl = ImageDraw.Draw(lab)
+    dl.polygon([(0, 0), (lw + 22, 0), (lw, h), (0, h)], fill=RED + (255,))
+    dl.text((20, int(h * .2)), label, font=fl, fill=WHITE)
+    return {'strip': strip, 'tw': tw, 'label': lab, 'h': h, 'w': w}
+
+
+def draw_ticker(base, tk, t, y, speed=140):
+    """Thanh mở dần từ giữa ra hai bên trong 0,6 giây đầu, rồi chữ chạy."""
+    w, h = tk['w'], tk['h']
+    k = min(1.0, max(0.0, t / 0.6))
+    k = k * k * (3 - 2 * k)
+    bw = int(w * k)
+    if bw < 4:
+        return
+    x0 = (w - bw) // 2
+    d = ImageDraw.Draw(base)
+    d.rectangle((x0, y, x0 + bw, y + h), fill=(0, 0, 0, 225))
+    d.rectangle((x0, y - 4, x0 + bw, y), fill=YELLOW + (255,))
+    if k < 1:
+        return
+    lw = tk['label'].width
+    tx = int(max(0, t - 0.6) * speed) % tk['tw']
+    base.alpha_composite(tk['strip'].crop((tx, 0, tx + w - lw + 22, h)), (lw - 22, y))
+    base.alpha_composite(tk['label'], (0, y))
 
 
 def source_badge(nguon):
@@ -303,7 +386,7 @@ class Scene:
         self.kind, self.text, self.dur, self.vdur = kind, text, dur, voice_dur
         self.photo = None
         toks = tokens(text)
-        big, small = (104, 70) if kind == 'hook' else (86, 58)
+        big, small = (90, 62) if kind == 'hook' else (74, 52)
         size, lines, lh, sp = fit_words(toks, TEXT_MAXW, TEXT_MAXH, big, small)
         total_h = len(lines) * lh
         y0 = TEXT_MID - total_h // 2
@@ -327,11 +410,13 @@ class Scene:
             self.label = pill('GÓC NHÌN', 40, (15, 15, 18), YELLOW + (255,), weight='Black', radius=10)
         elif kind == 'ket':
             self.label = pill('THEO DÕI KÊNH', 40, WHITE, RED + (255,), weight='Black', radius=10)
-        self.lab_xy = (int((W - self.label.width) / 2), int(lab_y)) if self.label is not None else None
+        self.lab_xy = (int(TEXT_X0 + (TEXT_MAXW - self.label.width) / 2), int(lab_y)) if self.label is not None else None
+        self.panel = make_panel(self.words, STYLE['kieu'])
 
 
 def draw_scene(base, sc, t, full=False):
     """t: giây tính từ đầu cảnh."""
+    draw_panel(base, sc.panel)
     if sc.label is not None:
         k = 1.0 if full else min(1.0, t / 0.15)
         if k < 1:
@@ -534,6 +619,7 @@ INTRO = 0.55          # giây mở đầu 'TIN NÓNG' trước khi đọc
 
 def build(job, out_dir, log=print):
     tin = job.get('tin') or {}
+    STYLE['kieu'] = job.get('kieu_chu') if job.get('kieu_chu') in KIEU_CHU else 'vien'
     hook = (tin.get('mo_dau') or '').strip()
     body = [c.strip() for c in (tin.get('cau') or []) if c and c.strip()]
     nx = (tin.get('nhan_xet') or '').strip()
@@ -630,10 +716,10 @@ def build(job, out_dir, log=print):
     date_txt = time.strftime('%d/%m/%Y', time.gmtime(time.time() + 7 * 3600))
     over = overlay_layer(tin, date_txt, ('Ảnh minh họa' + ((': ' + STOCK['name']) if STOCK['name'] and not user_imgs else '')) if has_photo else '')
     badge = source_badge(tin.get('nguon'))
-    bx, by = W - 40 - badge.width, H - 70 - badge.height
+    bx, by = W - 40 - badge.width, TICK_Y - 18 - badge.height     # nguồn: góc phải dưới, ngay trên dải chữ chạy
     tag_on = pill('TIN NÓNG', 40, WHITE, RED + (255,), padx=62, weight='Black')
     big_tag = pill('TIN NÓNG', 120, WHITE, RED + (255,), padx=60, pady=26, weight='Black', radius=24)
-    tick_im, tick_w = ticker_strip(tin.get('tieu_de') or hook)
+    tk = ticker_bar([tin.get('tieu_de') or hook], W, 64)
     starts, acc = [], 0.0
     for sc in scenes:
         starts.append(acc); acc += sc.dur
@@ -655,13 +741,12 @@ def build(job, out_dir, log=print):
         base.alpha_composite(over)
         d = ImageDraw.Draw(base)
         # nhãn TIN NÓNG + chấm nhấp nháy
-        base.alpha_composite(tag_on, (60, 118))
+        base.alpha_composite(tag_on, (60, 118 + TOP))
         on = (int(t * 3) % 2 == 0)
-        cy = 118 + tag_on.height // 2
+        cy = 118 + TOP + tag_on.height // 2
         d.ellipse((60 + 26, cy - 11, 60 + 48, cy + 11), fill=WHITE if on else (255, 150, 150))
         # dải chữ chạy tiêu đề
-        tx = int(t * 150) % tick_w
-        base.alpha_composite(tick_im.crop((tx, 0, tx + W, tick_im.height)), (0, 302))
+        draw_ticker(base, tk, t, TICK_Y)
         # thanh tiến độ kiểu story
         gap, x0, x1 = 10, 60, W - 60
         sw = (x1 - x0 - gap * (nseg - 1)) / nseg

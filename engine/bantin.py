@@ -28,9 +28,9 @@ LAYOUT = {
                   title_mid=540, title_maxw=1600, title_maxh=420, title_size=(92, 58),
                   lt_y=820, lt_x=60, lt_w=1420, tick_y=1018, tick_h=62, top_y=40, num_size=150),
     # dọc 1080x1920: giống video điểm tin một tin
-    'doc': dict(W=1080, H=1920, text_mid=1130, text_maxw=940, text_maxh=520, big=(90, 60), body=(76, 52),
-                title_mid=1050, title_maxw=960, title_maxh=640, title_size=(100, 64),
-                lt_y=470, lt_x=60, lt_w=960, tick_y=330, tick_h=64, top_y=60, num_size=170),
+    'doc': dict(W=1080, H=1920, text_mid=1060, text_maxw=860, text_maxh=440, big=(80, 56), body=(66, 48),
+                title_mid=1000, title_maxw=860, title_maxh=560, title_size=(84, 58), text_x0=50,
+                lt_y=470, lt_x=40, lt_w=1000, tick_y=1390, tick_h=64, top_y=210, num_size=170),
 }
 
 
@@ -57,6 +57,7 @@ class Words:
         y0 = mid - len(lines) * lh // 2
         self.top = y0
         self.words = []
+        self.panel = None
         chars = sum(len(w) + 1 for w, _ in toks) or 1
         acc = 0
         for li, ln in enumerate(lines):
@@ -67,8 +68,10 @@ class Words:
                 self.words.append({'img': img, 'x': int(x - pad), 'y': int(y0 + li * lh), 'frac': acc / chars, 'hl': hl})
                 acc += len(w) + 1
                 x += ww + sp
+        self.panel = T.make_panel(self.words, T.STYLE['kieu'])
 
     def draw(self, base, t, span, full=False):
+        T.draw_panel(base, self.panel)
         for wd in self.words:
             ta = 0.05 + wd['frac'] * span
             if not full and t < ta:
@@ -192,6 +195,7 @@ def fmt_ts(s):
 # ------------------------------------------------------------------ dựng
 def build(job, out_dir, log=print):
     fmt = 'doc' if job.get('fmt') == 'doc' else 'ngang'
+    T.STYLE['kieu'] = job.get('kieu_chu') if job.get('kieu_chu') in T.KIEU_CHU else 'vien'
     L = LAYOUT[fmt]
     W, H = L['W'], L['H']
     kenh = (job.get('kenh') or 'BẢN TIN').strip()
@@ -247,13 +251,13 @@ def build(job, out_dir, log=print):
         sc = {'kind': kind, 'text': text, 'k': k, 'dur': dur, 'vd': vd, 'vstart': vstart}
         if kind == 'title':
             # chữ hiện là tiêu đề (không có "Tin thứ ..."), thời gian đọc phần tiêu đề ~ phần sau của câu
-            sc['w'] = Words(text, L['title_maxw'], L['title_maxh'], *L['title_size'], L['title_mid'], (W - L['title_maxw']) // 2)
+            sc['w'] = Words(text, L['title_maxw'], L['title_maxh'], *L['title_size'], L['title_mid'], L.get('text_x0', (W - L['title_maxw']) // 2))
             sc['lead'] = 0
         elif kind == 'body':
-            sc['w'] = Words(text, L['text_maxw'], L['text_maxh'], *L['body'], L['text_mid'], (W - L['text_maxw']) // 2)
+            sc['w'] = Words(text, L['text_maxw'], L['text_maxh'], *L['body'], L['text_mid'], L.get('text_x0', (W - L['text_maxw']) // 2))
             sc['lead'] = 0
         else:
-            sc['w'] = Words(text, L['text_maxw'], L['text_maxh'], *L['body'], L['text_mid'] + (60 if fmt == 'ngang' else 120), (W - L['text_maxw']) // 2)
+            sc['w'] = Words(text, L['text_maxw'], L['text_maxh'], *L['body'], L['text_mid'] + (60 if fmt == 'ngang' else 120), L.get('text_x0', (W - L['text_maxw']) // 2))
             sc['lead'] = 0
         scenes.append(sc)
     starts, acc = [], 0.0
@@ -342,7 +346,7 @@ def build(job, out_dir, log=print):
     if lab:
         fm = F(24, 'SemiBold')
         d.text((W - 60 - fm.getlength(lab), L['top_y'] + 96), lab, font=fm, fill=(230, 230, 235), stroke_width=2, stroke_fill=(0, 0, 0))
-    tick_im, tick_w = ticker([it.get('tieu_de') for it in items], W, L['tick_h'])
+    tk = T.ticker_bar([it.get('tieu_de') for it in items], W, L['tick_h'])
     badges = [T.pill('Nguồn: ' + plain(it.get('nguon'))[:40], 36, WHITE, (0, 0, 0, 215), padx=24, pady=12, weight='Bold', radius=14) for it in items]
     lts = [lower_third(k + 1, n_it, it.get('tieu_de'), L) for k, it in enumerate(items)]
     trans_tag = pill(kenh.upper()[:24], 96 if fmt == 'ngang' else 84, (15, 15, 18), YELLOW + (255,), padx=50, pady=22, weight='Black', radius=18)
@@ -371,8 +375,7 @@ def build(job, out_dir, log=print):
         dd.rectangle((0, 0, W, 8), fill=(255, 255, 255, 60))
         dd.rectangle((0, 0, int(W * min(1, t / total)), 8), fill=RED)
         # dải chữ chạy các tiêu đề
-        tx = int(t * 140) % tick_w
-        base.alpha_composite(tick_im.crop((tx, 0, tx + W, tick_im.height)), (0, L['tick_y']))
+        T.draw_ticker(base, tk, t, L['tick_y'])
         kind, k = sc['kind'], sc['k']
         if kind == 'intro':
             kk = 1 if cover else min(1, st / 0.35)
@@ -397,10 +400,7 @@ def build(job, out_dir, log=print):
             sc['w'].draw(base, st, max(.4, sc['vd'] * .92), full=cover)
         if k >= 0:
             b = badges[k]
-            if fmt == 'ngang':
-                base.alpha_composite(b, (W - 40 - b.width, L['tick_y'] - 18 - b.height))
-            else:
-                base.alpha_composite(b, (W - 40 - b.width, H - 70 - b.height))
+            base.alpha_composite(b, (W - 40 - b.width, L['tick_y'] - 18 - b.height))
         return base.convert('RGB')
 
     def trans_frame(i, p):

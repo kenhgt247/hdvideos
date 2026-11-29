@@ -494,6 +494,8 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
       <div class="hint">Ảnh lấy từ kho ảnh miễn phí bản quyền (Pixabay). Muốn đổi ảnh cảnh nào thì sửa từ khoá dòng đó. Để trống = không dùng ảnh.</div></details>
     <label class="f" for="tinVoice">Giọng đọc</label>
     <select id="tinVoice"></select>
+    <label class="f" for="tinKieu">Kiểu chữ trên video</label>
+    <select id="tinKieu"><option value="vien">1. Viền đen – chữ trắng, viền đen (gọn, kiểu TikTok)</option><option value="kinh">2. Kính mờ – khung tối mờ phía sau</option><option value="the">3. Thẻ trắng – chữ đen, từ khoá đỏ</option><option value="hop">4. Hộp đen từng chữ (kiểu cũ)</option></select>
     <label class="f" for="tinRate">Tốc độ đọc</label>
     <select id="tinRate"><option value="0">Bình thường</option><option value="12" selected>Nhanh – kiểu tin nóng</option><option value="20">Rất nhanh</option></select>
     <label class="chk" style="margin-top:12px"><input type="checkbox" id="tinBed" checked> Nhạc nền dồn dập kiểu bản tin</label>
@@ -530,6 +532,8 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
     <textarea id="btKet" rows="2" style="min-height:0"></textarea>
     <label class="f" for="btVoice">Giọng đọc</label>
     <select id="btVoice"></select>
+    <label class="f" for="btKieu">Kiểu chữ trên video</label>
+    <select id="btKieu"><option value="vien">1. Viền đen – chữ trắng, viền đen (gọn, kiểu TikTok)</option><option value="kinh">2. Kính mờ – khung tối mờ phía sau</option><option value="the">3. Thẻ trắng – chữ đen, từ khoá đỏ</option><option value="hop">4. Hộp đen từng chữ (kiểu cũ)</option></select>
     <label class="f" for="btRate">Tốc độ đọc</label>
     <select id="btRate"><option value="0">Bình thường</option><option value="12" selected>Nhanh – kiểu tin nóng</option><option value="20">Rất nhanh</option></select>
     <label class="chk" style="margin-top:12px"><input type="checkbox" id="btBed" checked> Nhạc nền dồn dập kiểu bản tin</label>
@@ -2157,6 +2161,7 @@ function tinOpen() {
     if (!$('tinKenh').value) $('tinKenh').value = store.get('tin_kenh', '');
     $('tinLen').value = store.get('tin_len', '30');
     $('tinRate').value = store.get('tin_rate', '12');
+    $('tinKieu').value = store.get('kieu_chu', 'vien');
     tinEst();
   }
   tinRenderJobs(); tinPoll(); tinList();
@@ -2202,7 +2207,8 @@ $('tinGo').onclick = async () => {
   if (voice.startsWith('vn:')) { vieneu_voice = voice.slice(3); voice = 'vieneu'; }
   const name = ($('tinTitle').value.trim() || $('tinHook').value.replace(/\*/g, '').trim()).slice(0, 80);
   store.set('tin_rate', $('tinRate').value);
-  const body = { kind: 'tin', name, voice, vieneu_voice, rate: +$('tinRate').value, nen_am: $('tinBed').checked, by: store.get('by', ''),
+  store.set('kieu_chu', $('tinKieu').value);
+  const body = { kind: 'tin', name, voice, vieneu_voice, kieu_chu: $('tinKieu').value, rate: +$('tinRate').value, nen_am: $('tinBed').checked, by: store.get('by', ''),
     tin: { nguon, link: TIN_META.link || $('tinLink').value.trim(), tieu_de: $('tinTitle').value.trim(), kenh: $('tinKenh').value.trim(),
       mo_dau: $('tinHook').value.trim(), cau, nhan_xet: $('tinNx').value.trim(), ket: $('tinKet').value.trim(), hashtag: TIN_META.hashtag || [],
       anh: $('tinAnh').value.split('\n').map(x => x.trim()), hinh: (TIN_META.hinh || []).slice() } };
@@ -2272,6 +2278,7 @@ function btOpen() {
   (store.get('voices', []) || []).forEach(l => sel.appendChild(new Option(l.replace(/^⭐\s*/, '★ '), 'vn:' + l)));
   sel.value = store.get('tin_voice', 'vieneu_nam'); if (!sel.value) sel.value = 'vieneu_nam';
   $('btRate').value = store.get('tin_rate', '12');
+  $('btKieu').value = store.get('kieu_chu', 'vien');
   $('btKenh').value = store.get('tin_kenh', '');
   $('btChao').value = BT.chao || ''; $('btKet').value = BT.ket || '';
   btFmtDraw(); btDraw();
@@ -2372,13 +2379,13 @@ $('btGo').onclick = async () => {
   if (thieu >= 0) { toast(`Tin ${thieu + 1} chưa có nguồn`); return; }
   let voice = $('btVoice').value, vieneu_voice = '';
   if (voice.startsWith('vn:')) { vieneu_voice = voice.slice(3); voice = 'vieneu'; }
-  store.set('tin_kenh', $('btKenh').value.trim()); store.set('tin_voice', $('btVoice').value); store.set('tin_rate', $('btRate').value);
+  store.set('tin_kenh', $('btKenh').value.trim()); store.set('tin_voice', $('btVoice').value); store.set('tin_rate', $('btRate').value); store.set('kieu_chu', $('btKieu').value);
   const ngay = new Date().toLocaleDateString('vi-VN');
   const name = `Bản tin ${ngay} (${BT.items.length} tin${BT.fmt === 'doc' ? ', dọc' : ''})`;
   const b = $('btGo'); b.disabled = true; b.textContent = 'Đang gửi...';
   try {
     const d = await api('/api/jobs', { kind: 'bantin', fmt: BT.fmt, name, kenh: $('btKenh').value.trim(), chao: $('btChao').value.trim(), ket: $('btKet').value.trim(),
-      items: BT.items, voice, vieneu_voice, rate: +$('btRate').value, nen_am: $('btBed').checked, by: store.get('by', '') });
+      items: BT.items, voice, vieneu_voice, kieu_chu: $('btKieu').value, rate: +$('btRate').value, nen_am: $('btBed').checked, by: store.get('by', '') });
     const jobs = store.get('tin_jobs', []); jobs.unshift({ id: d.id, name, t: Date.now() }); store.set('tin_jobs', jobs.slice(0, 20));
     toast('Đã gửi! Bản tin đang được dựng.'); tinRenderJobs(); tinPoll(); window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (e) { toast(e.message, 6000); }
