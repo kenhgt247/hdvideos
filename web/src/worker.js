@@ -884,6 +884,7 @@ const TIN_SYS = `Bạn là biên tập viên kênh "điểm tin nóng" trên Tik
 Nhiệm vụ: tóm tắt MỘT bài báo thành lời đọc ngắn, cuốn hút nhưng ĐÚNG SỰ THẬT.
 QUY TẮC BẮT BUỘC:
 - Chỉ dùng thông tin có trong bài. Không thêm chi tiết, con số, tên người, nguyên nhân hay dự đoán mà bài không viết. Không phóng đại.
+- KHÔNG ĐƯỢC NÓI MẠNH HƠN BÀI: dự báo/khảo sát/ý kiến chia rẽ phải nói đúng là chia rẽ hoặc "có thể"; tin bài dẫn từ nguồn khác chưa xác nhận phải ghi "theo ..." (ví dụ "theo Washington Post").
 - "mo_dau" là câu QUAN TRỌNG NHẤT: tối đa 14 chữ, đọc trong 3 giây, giọng "tin nóng" dồn dập. Mở bằng chi tiết gây sốc/bất ngờ nhất CÓ TRONG BÀI hoặc một câu hỏi khiến người xem phải xem tiếp (ví dụ: "Cả trăm ô tô bỏ chạy lên cầu vượt giữa đêm!", "Giá vàng vừa lập kỷ lục chưa từng có!"). Không mở bằng ngày tháng, không dùng câu dài, không được nói sai hay phóng đại.
 - Viết lại bằng lời của mình, không chép nguyên câu của báo.
 - Không tả chi tiết cảnh máu me, chém giết, tai nạn rùng rợn. Không xúc phạm, bôi nhọ cá nhân hay cơ quan. Tin chính trị thì trung lập.
@@ -926,11 +927,17 @@ async function btFeed(u) {
     }).filter(i => i.title && /^https?:/.test(i.link));
   } catch { return []; }
 }
+const BT_KIEM = `Bạn là biên tập viên KIỂM TRA SỰ THẬT. Đối chiếu từng tin đã viết với bài báo gốc.
+Sửa tin nếu: sai số liệu/tên/thời gian; tiêu đề hoặc nội dung nói mạnh hơn bài (dự báo thành khẳng định, ý kiến chia rẽ thành một chiều, tin chưa xác nhận thành sự thật); thiếu "theo ..." khi bài dẫn nguồn khác chưa xác nhận; thêm chi tiết không có trong bài; câu bị cụt, khó hiểu.
+Giữ giọng văn nói nhanh, giữ độ dài gần như cũ (không dài hơn quá 3 chữ), giữ *dấu sao* đánh dấu cụm từ quan trọng. Tin đã đúng thì giữ nguyên.
+TRẢ VỀ DUY NHẤT JSON: {"tin": [{"so": 1, "tieu_de": "...", "noi_dung": "...", "sua": "ghi rất ngắn đã sửa gì, hoặc rỗng nếu không sửa"}]}`;
 const BT_SYS = `Bạn là biên tập viên bản tin "tin nóng" tổng hợp trên YouTube/TikTok tiếng Việt.
 Nhận nhiều bài báo, viết cho MỖI bài: 1 tiêu đề ngắn và 1 đoạn nội dung chính để đọc thành tiếng.
 QUY TẮC BẮT BUỘC:
 - Chỉ dùng thông tin có trong bài. Không thêm chi tiết, con số, tên, nguyên nhân hay dự đoán. Không phóng đại.
-- Tiêu đề: tối đa 12 chữ, giật tít vừa phải nhưng đúng sự thật, nêu chi tiết đắt nhất.
+- KHÔNG ĐƯỢC NÓI MẠNH HƠN BÀI: dự báo, khảo sát, ý kiến chuyên gia mà bài cho thấy chia rẽ thì phải nói đúng là chia rẽ / "có thể", không biến thành khẳng định. Thông tin bài dẫn lại từ nguồn khác mà chưa được xác nhận thì phải ghi "theo ..." (ví dụ "theo Washington Post"). Không dùng "rộ tin", "sốc", "chấn động", "kinh hoàng" nếu bài không nói vậy.
+- Mỗi câu phải trọn ý, không cụt; con số phải kèm đơn vị và đúng như bài.
+- Tiêu đề: tối đa 12 chữ, hấp dẫn nhưng đúng sự thật, nêu chi tiết đắt nhất.
 - Nội dung: SỐ_CÂU câu ngắn (mỗi câu tối đa 18 chữ), văn nói nhịp nhanh như phát thanh viên, đi thẳng vào điều quan trọng nhất. Viết lại bằng lời của mình.
 - Đánh dấu 1 cụm từ quan trọng mỗi câu bằng *dấu sao*. Viết số bằng chữ số. Không nhắc tên báo.
 - Không tả chi tiết máu me, chém giết. Không xúc phạm cá nhân, cơ quan. Tin chính trị trung lập. Vụ việc chưa kết luận thì dùng "nghi", "theo thông tin ban đầu".
@@ -1025,12 +1032,12 @@ ${text}
       `=== BÀI ${i + 1} ===\nTiêu đề gốc: ${String(a.title || '').slice(0, 200)}\n${String(a.text || a.desc || '').slice(0, 2600)}`).join('\n\n');
     let sys = BT_SYS.replace('SỐ_CÂU', nc);
     if (b.che_do === '60s') {          // cả video đúng 60 giây: chia đều số chữ cho các tin
-      const n = arts.length, per = Math.max(10, Math.floor(165 / n));
-      const tt = Math.min(12, Math.max(7, Math.round(per * 0.45))), nd = per - tt;
-      sys = sys.replace(/- Tiêu đề: .*\n/, `- Tiêu đề: tối đa ${tt} chữ, giật tít vừa phải nhưng đúng sự thật.\n`)
-        .replace(/- Nội dung: .*\n/, nd >= 8 ? `- Nội dung: ĐÚNG 1 câu, tối đa ${nd} chữ, nêu chi tiết đắt nhất chưa có trong tiêu đề. Văn nói nhịp nhanh.\n`
+      const n = arts.length, tong = Math.round((60 - 5.5 - n * 0.75) * 3.8), per = Math.max(10, Math.floor(tong / n));
+      const tt = Math.min(12, Math.max(7, Math.round(per * 0.4))), nd = per - tt;
+      sys = sys.replace(/- Tiêu đề: .*\n/, `- Tiêu đề: ${tt - 2}–${tt} chữ, hấp dẫn nhưng đúng sự thật.\n`)
+        .replace(/- Nội dung: .*\n/, nd >= 8 ? `- Nội dung: ${nd >= 18 ? '1–2 câu' : '1 câu'}, khoảng ${nd - 3}–${nd} chữ (không ngắn hơn ${nd - 5} chữ), nêu chi tiết đắt nhất chưa có trong tiêu đề, đủ ý để người xem hiểu đúng. Văn nói nhịp nhanh.\n`
           : '- Nội dung: để chuỗi rỗng "" (video chỉ đọc tiêu đề).\n')
-        + `\nĐÂY LÀ VIDEO ĐÚNG 60 GIÂY gồm ${n} tin, tổng lời đọc không quá 170 chữ. "chao" tối đa 8 chữ (ví dụ "60 giây, ${n} tin nóng nhất hôm nay!"). "ket" tối đa 8 chữ.`;
+        + `\nĐÂY LÀ VIDEO 60 GIÂY gồm ${n} tin: mỗi tin (tiêu đề + nội dung) khoảng ${per} chữ, tổng khoảng ${tong} chữ để video dài gần đủ 60 giây.`;
     }
     let out;
     try { out = await aiGemini(env, sys, user); } catch (e) { return err('AI chưa viết được bản tin: ' + e.message, 502); }
@@ -1043,6 +1050,21 @@ ${text}
       const t = tin.find(x => +x.so === i + 1) || tin[i] || {};
       return { link: s(a.link), nguon: s(a.nguon), tieu_de: s(t.tieu_de) || s(a.title), noi_dung: s(t.noi_dung), anh: (t.anh || []).map(s).filter(Boolean).slice(0, 2), hinh: [] };
     });
+    // vòng 2: AI kiểm tra lại từng tin với bài gốc, sửa chỗ sai / nói quá
+    try {
+      const ku = arts.map((a, i) => `=== TIN ${i + 1} ===\nĐÃ VIẾT – Tiêu đề: ${items[i].tieu_de}\nĐÃ VIẾT – Nội dung: ${items[i].noi_dung}\nBÀI GỐC (tiêu đề: ${String(a.title || '').slice(0, 200)}):\n${String(a.text || a.desc || '').slice(0, 2600)}`).join('\n\n');
+      const o2 = await aiGemini(env, BT_KIEM, ku);
+      const r2 = o2.text.replace(/```json|```/g, '');
+      const k2 = JSON.parse(r2.slice(r2.indexOf('{'), r2.lastIndexOf('}') + 1));
+      for (const t of (k2.tin || [])) {
+        const it = items[+t.so - 1];
+        if (!it || !s(t.sua)) continue;
+        if (s(t.tieu_de)) it.tieu_de = s(t.tieu_de);
+        if (s(t.noi_dung) || !it.noi_dung) it.noi_dung = s(t.noi_dung);
+        it.sua = s(t.sua).slice(0, 200);
+      }
+    } catch (e) { /* kiểm tra lỗi thì giữ bản đầu */ }
+    arts.forEach((a, i) => { if (!a.text && !a.desc) items[i].loi = 'Không đọc được bài gốc – hãy tự kiểm tra tin này'; });
     return json({ chao: b.che_do === '60s' ? '60 giây, tin nóng nhất!' : s(j.chao).replace(/\s*hôm nay/gi, ''), ket: s(j.ket), items });
   }
   if (p === '/api/tin/nguon' && req.method === 'POST') {
