@@ -932,6 +932,25 @@ ${text}
     return json({ nguon, link, ngay: time, tieu_de: s(j.tieu_de) || title, mo_dau: s(j.mo_dau), cau: (j.cau || []).map(s).filter(Boolean).slice(0, 10),
       ket: s(j.ket), hashtag: (j.hashtag || []).map(s).filter(Boolean).slice(0, 6), anh: (j.anh || []).map(s).slice(0, 12), luu_y: s(j.luu_y) });
   }
+  if (p === '/api/tin/anh' && req.method === 'POST') {
+    // ảnh người dùng tải lên: lưu vào nhánh riêng 'anh-tin' (không làm rối nhánh chính), trả link ảnh
+    const b = await req.json().catch(() => ({}));
+    const data = String(b.data || '').replace(/^data:[^,]+,/, '');
+    if (data.length < 200) return err('Ảnh trống.');
+    if (data.length > 4_000_000) return err('Ảnh quá lớn (tối đa khoảng 3 MB).');
+    const BR = 'anh-tin';
+    let ref = await ghJson(env, `/git/ref/heads/${BR}`);
+    if (!ref) {
+      const main = await ghJson(env, '/git/ref/heads/main');
+      const r0 = await gh(env, '/git/refs', { method: 'POST', body: JSON.stringify({ ref: `refs/heads/${BR}`, sha: main.object.sha }) });
+      if (!r0.ok && r0.status !== 422) return err('Không tạo được chỗ lưu ảnh (GitHub ' + r0.status + ')', 502);
+    }
+    const d = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+    const path = `tin_anh/${d}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.jpg`;
+    const r = await gh(env, `/contents/${path}`, { method: 'PUT', body: JSON.stringify({ message: 'Ảnh điểm tin', content: data, branch: BR }) });
+    if (!r.ok) return err('Không lưu được ảnh (GitHub ' + r.status + ')', 502);
+    return json({ url: `https://raw.githubusercontent.com/${env.REPO}/${BR}/${path}` });
+  }
   if (p === '/api/tin/nguon' && req.method === 'POST') {
     const b = await req.json().catch(() => ({}));
     return json({ nguon: tinSourceName(String(b.link || '').trim(), '') });
@@ -1177,10 +1196,11 @@ export default {
           const tin = { nguon: s(t.nguon, 60), link: s(t.link, 500), tieu_de: s(t.tieu_de, 160), kenh: s(t.kenh, 40),
             mo_dau: s(t.mo_dau, 400), cau: (Array.isArray(t.cau) ? t.cau : []).map(x => s(x, 400)).filter(Boolean).slice(0, 12),
             nhan_xet: s(t.nhan_xet, 400), ket: s(t.ket, 200), hashtag: (t.hashtag || []).map(x => s(x, 40)).filter(Boolean).slice(0, 6),
-            anh: (Array.isArray(t.anh) ? t.anh : []).map(x => s(x, 80)).slice(0, 14) };
+            anh: (Array.isArray(t.anh) ? t.anh : []).map(x => s(x, 80)).slice(0, 14),
+            hinh: (Array.isArray(t.hinh) ? t.hinh : []).map(x => s(x, 600)).filter(x => /^https?:\/\//i.test(x)).slice(0, 14) };
           if (!tin.nguon) return err('Video điểm tin bắt buộc phải có nguồn.');
           if (!tin.mo_dau && !tin.cau.length) return err('Chưa có nội dung tin.');
-          if (!tin.anh.some(Boolean)) {               // bản nháp cũ chưa có từ khoá ảnh -> nhờ AI chọn nhanh
+          if (!tin.hinh.length && !tin.anh.some(Boolean)) {               // bản nháp cũ chưa có từ khoá ảnh -> nhờ AI chọn nhanh
             try {
               const lines = [tin.mo_dau, ...tin.cau].filter(Boolean);
               const o = await aiGemini(env, 'Bạn chọn từ khoá tìm ảnh minh họa trên Pixabay. Trả về DUY NHẤT JSON {"anh": [...]} gồm đúng ' + lines.length +

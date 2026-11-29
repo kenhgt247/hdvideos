@@ -481,7 +481,13 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
     <textarea id="tinNx" rows="2" style="min-height:0" placeholder="Ví dụ: Theo tôi, ai định đi Đài Loan năm sau nên chuẩn bị hồ sơ sớm."></textarea>
     <label class="f" for="tinKet">Câu kết</label>
     <input type="text" id="tinKet" placeholder="Theo dõi kênh để cập nhật tin nóng mỗi ngày!">
-    <details><summary class="hint" style="cursor:pointer">🖼 Từ khoá ảnh minh họa (tiếng Anh, mỗi dòng 1 cảnh – máy tự điền)</summary>
+    <label class="f">🖼 Ảnh minh họa của bạn</label>
+    <div id="tinHinh" style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0"></div>
+    <div class="row"><input type="url" id="tinHinhLink" placeholder="Dán link ảnh (https://...jpg)" style="flex:1"><button class="btn sm" id="tinHinhAdd">Thêm</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" id="tinHinhUp">📁 Tải ảnh lên</button><button class="btn sm" id="tinHinhPaste">📋 Dán ảnh đã copy</button>
+      <input type="file" id="tinHinhFile" accept="image/*" multiple class="hide"></div>
+    <div class="hint">Ảnh 1 cho câu mở đầu, các ảnh sau chia đều cho các câu tiếp theo. Không thêm ảnh nào thì máy tự tìm ảnh trên Pixabay. Lưu ý: ảnh lấy từ báo có bản quyền, đăng lên có thể bị khiếu nại.</div>
+    <details><summary class="hint" style="cursor:pointer">🖼 Từ khoá ảnh tự tìm (Pixabay) (tiếng Anh, mỗi dòng 1 cảnh – máy tự điền)</summary>
       <textarea id="tinAnh" rows="4" style="min-height:0" placeholder="gold jewelry&#10;people queue shop"></textarea>
       <div class="hint">Ảnh lấy từ kho ảnh miễn phí bản quyền (Pixabay). Muốn đổi ảnh cảnh nào thì sửa từ khoá dòng đó. Để trống = không dùng ảnh.</div></details>
     <label class="f" for="tinVoice">Giọng đọc</label>
@@ -2108,7 +2114,7 @@ function tinOpen() {
   if (!tinOpened) {
     tinOpened = true; tinVoices();
     const d = store.get('tin_draft', null);
-    if (d) { TIN_F.forEach(k => { if (d[k] != null) $(k).value = d[k]; }); TIN_META = d.meta || TIN_META; if ($('tinHook').value) $('tinEdit').classList.remove('hide'); }
+    if (d) { TIN_F.forEach(k => { if (d[k] != null) $(k).value = d[k]; }); TIN_META = d.meta || TIN_META; tinHinhDraw(); if ($('tinHook').value) $('tinEdit').classList.remove('hide'); }
     if (!$('tinKenh').value) $('tinKenh').value = store.get('tin_kenh', '');
     $('tinLen').value = store.get('tin_len', '30');
     $('tinRate').value = store.get('tin_rate', '12');
@@ -2132,7 +2138,7 @@ $('tinRead').onclick = async () => {
   const b = $('tinRead'); b.disabled = true; b.textContent = 'Đang đọc bài & tóm tắt...';
   try {
     const d = await api('/api/tin/doc', { link, text, len: $('tinLen').value, nguon: link ? '' : $('tinNguon').value.trim() });
-    TIN_META = { link: d.link || link, hashtag: d.hashtag || [] };
+    TIN_META = { link: d.link || link, hashtag: d.hashtag || [], hinh: [] }; tinHinhDraw();
     $('tinNguon').value = d.nguon || ''; $('tinTitle').value = d.tieu_de || '';
     $('tinHook').value = d.mo_dau || ''; $('tinBody').value = (d.cau || []).join('\n');
     $('tinKet').value = d.ket || $('tinKet').value || 'Theo dõi kênh để cập nhật tin nóng mỗi ngày!';
@@ -2159,7 +2165,7 @@ $('tinGo').onclick = async () => {
   const body = { kind: 'tin', name, voice, vieneu_voice, rate: +$('tinRate').value, nen_am: $('tinBed').checked, by: store.get('by', ''),
     tin: { nguon, link: TIN_META.link || $('tinLink').value.trim(), tieu_de: $('tinTitle').value.trim(), kenh: $('tinKenh').value.trim(),
       mo_dau: $('tinHook').value.trim(), cau, nhan_xet: $('tinNx').value.trim(), ket: $('tinKet').value.trim(), hashtag: TIN_META.hashtag || [],
-      anh: $('tinAnh').value.split('\n').map(x => x.trim()) } };
+      anh: $('tinAnh').value.split('\n').map(x => x.trim()), hinh: (TIN_META.hinh || []).slice() } };
   store.set('tin_kenh', $('tinKenh').value.trim());
   const b = $('tinGo'); b.disabled = true; b.textContent = 'Đang gửi...';
   try {
@@ -2204,6 +2210,58 @@ function tinPosts(btn, i) {
   card.insertAdjacentHTML('beforeend', postsBox(window._tinItems[i].posts));
 }
 $('tinReload').onclick = tinList;
+// ảnh của người dùng: link hoặc tải lên (thu nhỏ trước khi gửi)
+function tinHinhDraw() {
+  const L = TIN_META.hinh || [];
+  $('tinHinh').innerHTML = L.map((u, i) => `<div style="position:relative;width:74px;height:110px;border-radius:8px;overflow:hidden;background:#0002">
+    <img src="${esc(u)}" style="width:100%;height:100%;object-fit:cover" onerror="this.style.opacity=.3" alt="">
+    <span style="position:absolute;left:4px;top:4px;background:#000a;color:#fff;font-size:11px;padding:1px 5px;border-radius:6px">${i + 1}</span>
+    <button onclick="tinHinhDel(${i})" style="position:absolute;right:3px;top:3px;border:0;background:#e2232b;color:#fff;border-radius:50%;width:22px;height:22px;font-size:12px">✕</button>
+    ${i ? `<button onclick="tinHinhUpOne(${i})" style="position:absolute;left:3px;bottom:3px;border:0;background:#000a;color:#fff;border-radius:6px;font-size:11px;padding:2px 6px">◀</button>` : ''}</div>`).join('');
+}
+function tinHinhDel(i) { TIN_META.hinh.splice(i, 1); tinHinhDraw(); tinSaveDraft(); }
+function tinHinhUpOne(i) { const L = TIN_META.hinh; [L[i - 1], L[i]] = [L[i], L[i - 1]]; tinHinhDraw(); tinSaveDraft(); }
+function tinHinhPush(u) { TIN_META.hinh = TIN_META.hinh || []; if (TIN_META.hinh.length >= 14) { toast('Tối đa 14 ảnh'); return; } TIN_META.hinh.push(u); tinHinhDraw(); tinSaveDraft(); }
+$('tinHinhAdd').onclick = () => {
+  const u = $('tinHinhLink').value.trim();
+  if (!/^https?:\/\//i.test(u)) { toast('Link ảnh phải bắt đầu bằng https://'); return; }
+  tinHinhPush(u); $('tinHinhLink').value = '';
+};
+function tinShrink(blob) {
+  return new Promise((ok, no) => {
+    const img = new Image(), url = URL.createObjectURL(blob);
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      ok(c.toDataURL('image/jpeg', 0.86).split(',')[1]);
+    };
+    img.onerror = () => no(new Error('Không đọc được ảnh này'));
+    img.src = url;
+  });
+}
+async function tinUpload(blobs) {
+  for (const bl of blobs) {
+    try { toast('Đang tải ảnh lên...'); const d = await api('/api/tin/anh', { data: await tinShrink(bl) }); tinHinhPush(d.url); }
+    catch (e) { toast(e.message, 5000); }
+  }
+}
+$('tinHinhUp').onclick = () => $('tinHinhFile').click();
+$('tinHinhFile').onchange = e => { tinUpload([...e.target.files]); e.target.value = ''; };
+$('tinHinhPaste').onclick = async () => {
+  try {
+    const items = await navigator.clipboard.read(); const bl = [];
+    for (const it of items) { const t = it.types.find(x => x.startsWith('image/')); if (t) bl.push(await it.getType(t)); }
+    if (bl.length) { tinUpload(bl); return; }
+    const txt = (await navigator.clipboard.readText()).trim();
+    if (/^https?:\/\//.test(txt)) { tinHinhPush(txt); return; }
+    toast('Chưa có ảnh nào được copy');
+  } catch { toast('Máy không cho đọc bộ nhớ copy. Hãy dùng nút Tải ảnh lên.'); }
+};
+$('tinHinhLink').addEventListener('paste', e => {
+  const f = [...(e.clipboardData && e.clipboardData.files || [])].filter(x => x.type.startsWith('image/'));
+  if (f.length) { e.preventDefault(); tinUpload(f); }
+});
 
 function showCover(btn, id) {
   const card = btn.closest('.card'), old = card.querySelector('.cover');
