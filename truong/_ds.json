@@ -984,7 +984,8 @@
    "viet_tat": "TPCU",
    "web": "https://www.tpcu.edu.tw",
    "tap": 0,
-   "web_kt": false
+   "web_kt": false,
+   "anh": 1
   },
   "tw_cute": {
    "id": "tw_cute",
