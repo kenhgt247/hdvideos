@@ -186,6 +186,111 @@ def trans_sting(seed=0):
     return out
 
 
+END_T = {'pop': (0.15, 0.35, 0.55), 'like': 0.95, 'bell': 1.35}
+
+
+def _heart(r):
+    t = np.linspace(0, 2 * np.pi, 120)
+    x = 16 * np.sin(t) ** 3
+    y = 13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)
+    k = r / 17.0
+    return [(float(a * k), float(-b * k)) for a, b in zip(x, y)]
+
+
+def icon_img(kind, R, on):
+    """Nút tròn có biểu tượng: tim (thích), mũi tên (chia sẻ), chuông (theo dõi)."""
+    S = R * 2 + 8
+    im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    c = S / 2
+    bg = RED + (255,) if on else (255, 255, 255, 235)
+    fg = WHITE if on else (25, 25, 30)
+    d.ellipse((4, 4, S - 4, S - 4), fill=bg)
+    if kind == 'like':
+        d.polygon([(c + x, c + y + R * .06) for x, y in _heart(R * .5)], fill=fg)
+    elif kind == 'share':
+        u = R / 50
+        pts = [(-26, 18), (-26, 4), (-14, -10), (8, -12), (8, -26), (32, -2), (8, 22), (8, 8), (-8, 8), (-20, 14)]
+        d.polygon([(c + x * u, c + y * u) for x, y in pts], fill=fg)
+    else:
+        u = R / 50
+        d.pieslice((c - 24 * u, c - 30 * u, c + 24 * u, c + 18 * u), 180, 360, fill=fg)
+        d.rectangle((c - 24 * u, c - 6 * u, c + 24 * u, c + 14 * u), fill=fg)
+        d.polygon([(c - 24 * u, c + 14 * u), (c - 32 * u, c + 22 * u), (c + 32 * u, c + 22 * u), (c + 24 * u, c + 14 * u)], fill=fg)
+        d.ellipse((c - 8 * u, c + 22 * u, c + 8 * u, c + 34 * u), fill=fg)
+        d.ellipse((c - 5 * u, c - 38 * u, c + 5 * u, c - 28 * u), fill=fg)
+    return im
+
+
+_EC = {}
+
+
+def draw_endcard(base, st, kenh):
+    """Màn kết không lời: 'Đừng bỏ lỡ tin nóng!', 3 nút bật lên, chạm tim, chạm chuông (chuông rung, nút đổi màu)."""
+    W, H = base.size
+    ngang = W > H
+    R = 78 if ngang else 92
+    gap = 300 if ngang else 300
+    key = (W, H, kenh)
+    if key not in _EC:
+        _EC[key] = {
+            'h1': pill('ĐỪNG BỎ LỠ TIN NÓNG!', 64 if ngang else 58, WHITE, RED + (255,), padx=40, pady=18, weight='Black', radius=16),
+            'kenh': F(56, 'Black'),
+            'ic': {(k, on): icon_img(k, R, on) for k in ('like', 'share', 'bell') for on in (0, 1)},
+            'lab': F(38, 'Black'),
+        }
+    ec = _EC[key]
+    d = ImageDraw.Draw(base)
+    cy = int(H * (0.5 if ngang else 0.47))
+    # tiêu đề
+    k = min(1.0, st / 0.25)
+    h1 = ec['h1']
+    if k > 0:
+        s = 1.4 - 0.4 * k
+        im = h1.resize((int(h1.width * s), int(h1.height * s)), Image.BILINEAR)
+        base.alpha_composite(im, ((W - im.width) // 2, cy - R - 230 - (im.height - h1.height) // 2))
+        kn = kenh.upper()[:24]
+        d.text(((W - ec['kenh'].getlength(kn)) / 2, cy - R - 120), kn, font=ec['kenh'], fill=YELLOW, stroke_width=3, stroke_fill=(0, 0, 0))
+    labels = [('like', 'THÍCH'), ('share', 'CHIA SẺ'), ('bell', 'THEO DÕI')]
+    for j, (kind, lab) in enumerate(labels):
+        t0 = END_T['pop'][j]
+        if st < t0:
+            continue
+        p = min(1.0, (st - t0) / 0.25)
+        s = 1 + 0.35 * np.sin(p * np.pi) * (1 - p * 0.5) if p < 1 else 1.0
+        on = (kind == 'like' and st >= END_T['like']) or (kind == 'bell' and st >= END_T['bell'])
+        ic = ec['ic'][(kind, int(on))]
+        if kind == 'bell' and st >= END_T['bell']:
+            a = (st - END_T['bell'])
+            ang = 22 * np.sin(a * 28) * np.exp(-a * 3.5)
+            ic = ic.rotate(ang, resample=Image.BICUBIC)
+        if s != 1.0:
+            ic = ic.resize((int(ic.width * s), int(ic.height * s)), Image.BILINEAR)
+        cx = W // 2 + (j - 1) * gap
+        base.alpha_composite(ic, (int(cx - ic.width / 2), int(cy - ic.height / 2)))
+        if kind == 'bell' and on:
+            lab = 'ĐÃ THEO DÕI'
+        f = ec['lab']
+        d.text((cx - f.getlength(lab) / 2, cy + R + 22), lab, font=f, fill=YELLOW if on else WHITE, stroke_width=3, stroke_fill=(0, 0, 0))
+        # vòng sóng khi chạm
+        for tap, kk in ((END_T['like'], 'like'), (END_T['bell'], 'bell')):
+            if kind == kk and tap <= st < tap + 0.45:
+                q = (st - tap) / 0.45
+                rr = R * (0.6 + 1.0 * q)
+                d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), outline=(255, 255, 255, int(255 * (1 - q))), width=8)
+
+
+def click():
+    n = int(SR * 0.03); t = np.arange(n) / SR
+    return (np.sin(2 * np.pi * 2200 * t) * np.exp(-t * 180) * 9000).astype(np.float32)
+
+
+def ding():
+    n = int(SR * 1.2); t = np.arange(n) / SR
+    x = sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t * dcy) for f, a, dcy in ((1318.5, 1.0, 3.0), (1975.5, 0.55, 4.0), (2637, 0.3, 6.0), (659.3, 0.25, 2.5)))
+    return (x * 6500).astype(np.float32)
+
+
 def stretch(a, f, tmp):
     """Đọc nhanh hơn f lần, giữ nguyên cao độ giọng (ffmpeg atempo)."""
     if f <= 1.005:
@@ -219,7 +324,8 @@ def build(job, out_dir, log=print):
     n_it = len(items)
     date_txt = time.strftime('%d/%m/%Y', time.gmtime(time.time() + 7 * 3600))
     m60 = job.get('che_do') == '60s'
-    chao = (job.get('chao') or '').strip() or ('60 giây, %d tin nóng nhất hôm nay!' % n_it if m60 else None) or 'Chào mừng bạn đến với bản tin %s ngày %s. Dưới đây là %d tin đáng chú ý.' % (kenh, date_txt[:5], n_it)
+    BUOI = {'sang': 'SÁNG', 'trua': 'TRƯA', 'toi': 'TỐI'}.get(job.get('buoi') or '', '')
+    chao = (job.get('chao') or '').strip() or ('60 giây, tin nóng nhất!' if m60 else None) or 'Chào mừng bạn đến với bản tin %s ngày %s. Dưới đây là %d tin đáng chú ý.' % (kenh, date_txt[:5], n_it)
     ket = (job.get('ket') or '').strip() or ('Theo dõi %s để cập nhật tin nóng!' % kenh if m60 else None) or 'Cảm ơn bạn đã theo dõi. Hãy theo dõi kênh để cập nhật tin nóng mỗi ngày!'
 
     # danh sách cảnh: (loại, chữ, chỉ số tin)
@@ -229,14 +335,15 @@ def build(job, out_dir, log=print):
         plan.append(('title', plain(it.get('tieu_de')) or 'Tin tiếp theo', k))
         for sct in sentences(it.get('noi_dung')):
             plan.append(('body', sct, k))
-    plan.append(('outro', ket, -1))
+    plan.append(('end', '', -1))           # màn kết: thích - chia sẻ - chuông theo dõi, không đọc
 
     tmp = tempfile.mkdtemp(prefix='bantin_')
     log('Đang tạo giọng đọc %d đoạn...' % len(plan))
-    say = [text for kind, text, k in plan if kind != 'trans']
+    say = [text for kind, text, k in plan if kind not in ('trans', 'end')]
     wl, voice_name, fallback = T.tts_all(say, job, tmp, log)
     wl = iter(wl)
-    wavs = [None if kind == 'trans' else next(wl) for kind, text, k in plan]
+    wavs = [None if kind in ('trans', 'end') else next(wl) for kind, text, k in plan]
+    END = 2.8
 
     if m60:       # đúng 60 giây: mở đầu, chuyển cảnh, nghỉ đều rút ngắn
         INTRO_PAD, TRANS, OUT_MIN = 0.6, 0.55, 1.6
@@ -256,7 +363,7 @@ def build(job, out_dir, log=print):
     canh_bao = ''
     if m60:
         LIMIT = 59.4
-        fixed = sum(TRANS if v is None else pad[kind] + (INTRO_PAD if kind == 'intro' else 0) + (0.05 if kind == 'title' else 0)
+        fixed = sum((END if kind == 'end' else TRANS) if v is None else pad[kind] + (INTRO_PAD if kind == 'intro' else 0) + (0.05 if kind == 'title' else 0)
                     for (kind, _, _), v in zip(plan, voices))
         vsum = sum(len(v) / SR for v in voices if v is not None)
         if fixed + vsum > LIMIT:
@@ -268,9 +375,10 @@ def build(job, out_dir, log=print):
                 canh_bao = 'Video dài %d giây (quá 60 giây). Hãy bớt chữ hoặc bớt tin.' % round(fixed + vsum)
     scenes, tracks = [], []
     for (kind, text, k), a in zip(plan, voices):
-        if kind == 'trans':
-            tracks.append(np.zeros(int(round(TRANS * SR)), np.float32))
-            scenes.append({'kind': 'trans', 'text': '', 'k': k, 'dur': TRANS, 'vd': 0, 'vstart': 0})
+        if kind in ('trans', 'end'):
+            dd_ = TRANS if kind == 'trans' else END
+            tracks.append(np.zeros(int(round(dd_ * SR)), np.float32))
+            scenes.append({'kind': kind, 'text': '', 'k': k, 'dur': dd_, 'vd': 0, 'vstart': 0})
             continue
         vd = len(a) / SR
         vstart = INTRO_PAD if kind == 'intro' else (0.05 if kind == 'title' else 0.0)
@@ -313,11 +421,14 @@ def build(job, out_dir, log=print):
             s = max(0, int((starts[i] + TRANS * 0.5) * SR) - int(0.4 * SR))
             e = min(len(mix), s + len(snd))
             mix[s:e] += snd[:e - s]
-        elif sc['kind'] == 'outro':
-            s = int(starts[i] * SR)
-            for snd, g in ((T.whoosh(i), .6), (T.hit(), .9)):
+        elif sc['kind'] == 'end':
+            s0 = int(starts[i] * SR)
+            for at, snd, g in [(0, T.whoosh(i), .6)] + [(END_T['pop'][j], T.hit(), .8) for j in range(3)] + \
+                    [(END_T['like'], click(), 1.0), (END_T['bell'], click(), 1.0), (END_T['bell'] + 0.05, ding(), 1.0)]:
+                s = s0 + int(at * SR)
                 e = min(len(mix), s + len(snd))
-                mix[s:e] += snd[:e - s] * g
+                if s < e:
+                    mix[s:e] += snd[:e - s] * g
     mix *= min(1.0, 31000 / (float(np.abs(mix).max()) or 1))
     audio = os.path.join(tmp, 'mix.wav')
     with wave.open(audio, 'wb') as w:
@@ -357,7 +468,7 @@ def build(job, out_dir, log=print):
     if first is not None:
         first_blur = first.filter(ImageFilter.GaussianBlur(14))
         for sc in scenes:
-            if sc['kind'] in ('intro', 'outro'):
+            if sc['kind'] in ('intro', 'outro', 'end'):
                 sc['photo'] = first_blur
 
     # ---- lớp cố định
@@ -383,8 +494,8 @@ def build(job, out_dir, log=print):
     badges = [T.pill('Nguồn: ' + plain(it.get('nguon'))[:40], 36, WHITE, (0, 0, 0, 215), padx=24, pady=12, weight='Bold', radius=14) for it in items]
     lts = [lower_third(k + 1, n_it, it.get('tieu_de'), L) for k, it in enumerate(items)]
     trans_tag = pill(kenh.upper()[:24], 96 if fmt == 'ngang' else 84, (15, 15, 18), YELLOW + (255,), padx=50, pady=22, weight='Black', radius=18)
-    big_tag = pill(('60 GIÂY • %d TIN' % n_it) if m60 else 'BẢN TIN NÓNG', 110 if fmt == 'ngang' else (84 if m60 else 96), WHITE, RED + (255,), padx=56, pady=26, weight='Black', radius=22)
-    date_big = pill(date_txt, 54, (15, 15, 18), YELLOW + (255,), padx=30, pady=12, weight='Black', radius=12)
+    big_tag = pill('60S • TIN NÓNG NHẤT' if m60 else 'BẢN TIN NÓNG', 110 if fmt == 'ngang' else (76 if m60 else 96), WHITE, RED + (255,), padx=50, pady=26, weight='Black', radius=22)
+    date_big = pill(('BẢN TIN %s • ' % BUOI if BUOI else '') + date_txt[:5 if BUOI else 10], 54, (15, 15, 18), YELLOW + (255,), padx=30, pady=12, weight='Black', radius=12)
     follow = pill('THEO DÕI KÊNH', 54, WHITE, RED + (255,), padx=40, pady=16, weight='Black', radius=14)
 
     def frame(t, cover=False):
@@ -431,6 +542,8 @@ def build(job, out_dir, log=print):
                 sc['w'].draw(base, st - sc['vstart'], max(.4, sc['vd'] * .92), full=cover)
             if not cover and st < 0.12:
                 base.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, int(255 * (1 - st / .12)))))
+        elif kind == 'end':
+            draw_endcard(base, st, kenh)
         elif kind == 'outro':
             yb = L['text_mid'] - (200 if fmt == 'ngang' else 300)
             base.alpha_composite(follow, ((W - follow.width) // 2, yb))
@@ -509,7 +622,7 @@ def build(job, out_dir, log=print):
     yt = '%s\n\n⏱ Nội dung:\n0:00 Mở đầu\n%s\n\n📰 Nguồn tin:\n%s\n\n#tintuc #bantin #tinnong' % (chao, '\n'.join(marks), '\n'.join(srcs))
     fb = '🔥 BẢN TIN %s – %s\n\n%s\n\n📰 Nguồn: %s\n#tintuc #tinnong' % (kenh.upper(), date_txt, '\n'.join('▪️ ' + plain(it.get('tieu_de')) for it in items),
                                                               ', '.join(dict.fromkeys(plain(it.get('nguon')) for it in items)))
-    tt = '🔥 %d tin nóng hôm nay %s 👇\n📰 Nguồn: %s\n#tintuc #tinnong #xuhuong' % (n_it, date_txt, ', '.join(dict.fromkeys(plain(it.get('nguon')) for it in items)))
+    tt = '🔥 %d tin nóng %s 👇\n📰 Nguồn: %s\n#tintuc #tinnong #xuhuong' % (n_it, ('bản tin ' + BUOI.lower() + ' ' + date_txt[:5]) if BUOI else date_txt, ', '.join(dict.fromkeys(plain(it.get('nguon')) for it in items)))
     posts = {'facebook': fb, 'tiktok': tt, 'youtube_title': title[:95], 'youtube': yt}
     return {'voice': voice_name, 'fallback': fallback, 'posts': posts, 'seconds_video': round(total, 1), 'canh_bao': canh_bao}
 

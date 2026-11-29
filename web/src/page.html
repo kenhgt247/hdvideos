@@ -532,8 +532,10 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
     <label class="f" for="btChao">Câu chào mở đầu</label>
     <textarea id="btChao" rows="2" style="min-height:0"></textarea>
     <div id="btItems"></div>
-    <label class="f" for="btKet">Câu kết</label>
-    <textarea id="btKet" rows="2" style="min-height:0"></textarea>
+    <label class="f" for="btBuoi">Bản tin buổi</label>
+    <select id="btBuoi"><option value="">Không ghi</option><option value="sang">Sáng</option><option value="trua">Trưa</option><option value="toi">Tối</option></select>
+    <div class="hint">Cuối video tự có màn "Thích – Chia sẻ – 🔔 Theo dõi", không cần đọc.</div>
+    <textarea id="btKet" rows="2" style="min-height:0" class="hide"></textarea>
     <label class="f" for="btVoice">Giọng đọc</label>
     <select id="btVoice"></select>
     <label class="f" for="btKieu">Kiểu chữ trên video</label>
@@ -2286,6 +2288,7 @@ function btOpen() {
   $('btKenh').value = store.get('tin_kenh', '');
   $('btChao').value = BT.chao || ''; $('btKet').value = BT.ket || '';
   $('btSo').value = store.get('bt_so', '5');
+  { const h = new Date().getHours(); $('btBuoi').value = h < 11 ? 'sang' : (h < 16 ? 'trua' : 'toi'); }
   btFmtDraw(); btDraw(); btCheDoDraw();
   if (BT.items.length) $('btEdit').classList.remove('hide');
 }
@@ -2384,10 +2387,10 @@ async function btHinhPaste(i) {
   } catch { toast('Máy không cho đọc bộ nhớ copy. Hãy dùng nút Tải ảnh.'); }
 }
 function btEst() {
-  const all = [$('btChao').value, $('btKet').value, ...BT.items.map(i => (i.tieu_de || '') + ' ' + (i.noi_dung || ''))].join(' ').replace(/\*/g, '');
+  const all = [$('btChao').value, ...BT.items.map(i => (i.tieu_de || '') + ' ' + (i.noi_dung || ''))].join(' ').replace(/\*/g, '');
   const w = all.split(/\s+/).filter(Boolean).length;
   const m60 = (BT.che_do || '60s') === '60s';
-  const sec = Math.round(w / (m60 ? 3.9 : 3.6) + BT.items.length * (m60 ? 0.75 : 1.2) + (m60 ? 3 : 6));
+  const sec = Math.round(w / (m60 ? 3.9 : 3.6) + BT.items.length * (m60 ? 0.75 : 1.2) + (m60 ? 4 : 5));
   $('btEst').textContent = !BT.items.length ? '' : m60
     ? `${BT.items.length} tin · ${w} chữ ≈ ${sec} giây${sec > 66 ? ' ⚠️ hơi dài, máy sẽ đọc nhanh hơn; nếu vẫn quá 60 giây hãy bớt chữ' : ' ✓'}`
     : `${BT.items.length} tin · khoảng ${Math.floor(sec / 60)} phút ${sec % 60} giây.`;
@@ -2407,7 +2410,7 @@ $('btGo').onclick = async () => {
   const b = $('btGo'); b.disabled = true; b.textContent = 'Đang gửi...';
   try {
     const d = await api('/api/jobs', { kind: 'bantin', fmt: BT.fmt, name, kenh: $('btKenh').value.trim(), chao: $('btChao').value.trim(), ket: $('btKet').value.trim(),
-      items: BT.items, che_do: m60 ? '60s' : 'dai', voice, vieneu_voice, kieu_chu: $('btKieu').value, rate: +$('btRate').value, nen_am: $('btBed').checked, by: store.get('by', '') });
+      items: BT.items, che_do: m60 ? '60s' : 'dai', buoi: $('btBuoi').value, voice, vieneu_voice, kieu_chu: $('btKieu').value, rate: +$('btRate').value, nen_am: $('btBed').checked, by: store.get('by', '') });
     const jobs = store.get('tin_jobs', []); jobs.unshift({ id: d.id, name, t: Date.now() }); store.set('tin_jobs', jobs.slice(0, 20));
     toast('Đã gửi! Bản tin đang được dựng.'); tinRenderJobs(); tinPoll(); window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (e) { toast(e.message, 6000); }

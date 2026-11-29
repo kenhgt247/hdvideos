@@ -1043,7 +1043,7 @@ ${text}
       const t = tin.find(x => +x.so === i + 1) || tin[i] || {};
       return { link: s(a.link), nguon: s(a.nguon), tieu_de: s(t.tieu_de) || s(a.title), noi_dung: s(t.noi_dung), anh: (t.anh || []).map(s).filter(Boolean).slice(0, 2), hinh: [] };
     });
-    return json({ chao: s(j.chao), ket: s(j.ket), items });
+    return json({ chao: b.che_do === '60s' ? '60 giây, tin nóng nhất!' : s(j.chao).replace(/\s*hôm nay/gi, ''), ket: s(j.ket), items });
   }
   if (p === '/api/tin/nguon' && req.method === 'POST') {
     const b = await req.json().catch(() => ({}));
@@ -1298,7 +1298,7 @@ export default {
             kenh: s(b.kenh, 40), chao: s(b.chao, 400), ket: s(b.ket, 300), items,
             voice: ['vieneu_nam', 'vieneu_nu', 'vieneu', 'namminh', 'hoaimy'].includes(b.voice) ? b.voice : 'vieneu_nam',
             vieneu_voice: s(b.vieneu_voice, 80), rate: Math.max(-30, Math.min(30, parseInt(b.rate ?? 12, 10) || 0)), nen_am: b.nen_am !== false, kieu_chu: ['vien', 'kinh', 'the', 'hop'].includes(b.kieu_chu) ? b.kieu_chu : 'vien',
-            che_do: b.che_do === '60s' ? '60s' : 'dai' };
+            che_do: b.che_do === '60s' ? '60s' : 'dai', buoi: ['sang', 'trua', 'toi'].includes(b.buoi) ? b.buoi : '' };
           const js = JSON.stringify(job);
           if (js.length > 60000) return err('Bản tin quá dài, hãy bớt tin hoặc rút ngắn nội dung.');
           const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
