@@ -2355,7 +2355,7 @@ function btDraw() {
       <button class="btn sm red" onclick="btDel(${i})">✕</button></span></div>
     <input type="text" value="${esc(it.tieu_de)}" placeholder="Tiêu đề" oninput="btSet(${i},'tieu_de',this.value)" style="font-weight:700">
     <textarea rows="3" style="min-height:0;margin-top:6px" placeholder="Nội dung chính" oninput="btSet(${i},'noi_dung',this.value)">${esc(it.noi_dung)}</textarea>
-    <div class="row" style="margin-top:6px"><span class="hint" style="margin:0">Nguồn:</span><input type="text" value="${esc(it.nguon)}" oninput="btSet(${i},'nguon',this.value)" style="flex:1"></div>
+    <div class="row" style="margin-top:6px"><span class="hint" style="margin:0">Nguồn:</span><input type="text" value="${esc(it.nguon)}" oninput="btSet(${i},'nguon',this.value)" style="flex:1">${it.link ? `<a class="btn sm" href="${esc(it.link)}" target="_blank" rel="noopener" style="text-decoration:none;white-space:nowrap">🔗 Bài gốc</a>` : ''}</div>
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${(it.hinh || []).map((u, j) => `<div style="position:relative;width:60px;height:60px;border-radius:6px;overflow:hidden;background:#0002">
       <img src="${esc(u)}" style="width:100%;height:100%;object-fit:cover" alt=""><button onclick="btHinhDel(${i},${j})" style="position:absolute;right:2px;top:2px;border:0;background:#e2232b;color:#fff;border-radius:50%;width:20px;height:20px;font-size:11px">✕</button></div>`).join('')}
       <button class="btn sm" onclick="btHinhLink(${i})">🔗 Link ảnh</button><button class="btn sm" onclick="btHinhUp(${i})">📁 Tải ảnh</button><button class="btn sm" onclick="btHinhPaste(${i})">📋 Dán ảnh</button></div>
@@ -2363,7 +2363,6 @@ function btDraw() {
       <button class="btn sm" style="margin-top:4px" onclick="btDungSapo(${i})">Dùng câu này làm nội dung</button></div>` : ''}
     ${it.sua ? `<div class="hint" style="margin-top:4px;color:#b26a00">🔎 AI kiểm tra đã sửa: ${esc(it.sua)}</div>` : ''}
     ${it.loi ? `<div class="hint" style="margin-top:4px;color:#e2232b">⚠️ ${esc(it.loi)}</div>` : ''}
-    ${it.link ? `<a class="hint" href="${esc(it.link)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:4px">🔗 Mở bài gốc để đối chiếu</a>` : ''}
     <div class="hint" style="margin-top:4px">${(it.hinh || []).length ? 'Dùng ảnh của bạn' : 'Chưa thêm ảnh: máy tự tìm Pixabay (' + esc((it.anh || []).join(', ') || 'không có từ khoá') + ')'}</div>
   </div>`).join('');
   btEst();
