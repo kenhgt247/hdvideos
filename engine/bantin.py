@@ -166,6 +166,24 @@ def T_wrap(text, f, maxw, maxlines):
     return lines
 
 
+def trans_sting(seed=0):
+    """Nhạc chuyển tin ~1 giây: tiếng vút lên, nện trống, hợp âm kèn ngắn, đuôi vang."""
+    rng = np.random.default_rng(100 + seed)
+    ln = int(SR * 1.3)
+    out = np.zeros(ln, np.float32)
+    rn = int(SR * 0.4)
+    noise = rng.standard_normal(rn).astype(np.float32)
+    hp = noise - np.convolve(noise, np.ones(8) / 8, 'same')
+    out[:rn] += hp * np.linspace(0, 1, rn) ** 2.5 * 9000
+    t = np.arange(ln - rn) / SR
+    boom = np.sin(2 * np.pi * (55 * t + 110 * (1 - np.exp(-t * 20)) / 20)) * np.exp(-t * 6) * 15000
+    crash = rng.standard_normal(ln - rn).astype(np.float32)
+    crash = (crash - np.convolve(crash, np.ones(3) / 3, 'same')) * np.exp(-t * 5) * 3500
+    stab = sum(np.sign(np.sin(2 * np.pi * f * t)) * 0.5 + np.sin(2 * np.pi * f * t) for f in (246.9, 293.7, 370.0)) * np.exp(-t * 7) * 1300
+    out[rn:] += (boom + crash + stab).astype(np.float32)
+    return out
+
+
 def fmt_ts(s):
     s = int(s)
     return '%d:%02d' % (s // 60, s % 60)
@@ -191,6 +209,7 @@ def build(job, out_dir, log=print):
     # danh sách cảnh: (loại, chữ, chỉ số tin)
     plan = [('intro', chao, -1)]
     for k, it in enumerate(items):
+        plan.append(('trans', '', k))                 # chuyển cảnh + nhạc chuyển, không đọc "tin thứ..."
         plan.append(('title', plain(it.get('tieu_de')) or 'Tin tiếp theo', k))
         for sct in sentences(it.get('noi_dung')):
             plan.append(('body', sct, k))
@@ -198,21 +217,26 @@ def build(job, out_dir, log=print):
 
     tmp = tempfile.mkdtemp(prefix='bantin_')
     log('Đang tạo giọng đọc %d đoạn...' % len(plan))
-    say = []
-    for kind, text, k in plan:
-        say.append(('Tin thứ %d. ' % (k + 1) + text) if kind == 'title' else text)
-    wavs, voice_name, fallback = T.tts_all(say, job, tmp, log)
+    say = [text for kind, text, k in plan if kind != 'trans']
+    wl, voice_name, fallback = T.tts_all(say, job, tmp, log)
+    wl = iter(wl)
+    wavs = [None if kind == 'trans' else next(wl) for kind, text, k in plan]
 
     INTRO_PAD = 1.2
-    pad = {'intro': 0.5, 'title': 0.35, 'body': 0.15, 'outro': 0.8}
+    pad = {'intro': 0.5, 'title': 0.3, 'body': 0.15, 'outro': 0.8}
+    TRANS = 0.9
     scenes, tracks = [], []
     for (kind, text, k), wv in zip(plan, wavs):
+        if kind == 'trans':
+            tracks.append(np.zeros(int(round(TRANS * SR)), np.float32))
+            scenes.append({'kind': 'trans', 'text': '', 'k': k, 'dur': TRANS, 'vd': 0, 'vstart': 0})
+            continue
         a = T.read_wav(wv)
         nz = np.nonzero(np.abs(a) > 300)[0]
         if len(nz):
             a = a[max(0, nz[0] - int(.03 * SR)):nz[-1] + int(.06 * SR)]
         vd = len(a) / SR
-        vstart = INTRO_PAD if kind == 'intro' else (0.25 if kind == 'title' else 0.0)
+        vstart = INTRO_PAD if kind == 'intro' else (0.05 if kind == 'title' else 0.0)
         dur = vstart + vd + pad[kind]
         if kind == 'outro':
             dur = max(dur, 3.0)
@@ -224,7 +248,7 @@ def build(job, out_dir, log=print):
         if kind == 'title':
             # chữ hiện là tiêu đề (không có "Tin thứ ..."), thời gian đọc phần tiêu đề ~ phần sau của câu
             sc['w'] = Words(text, L['title_maxw'], L['title_maxh'], *L['title_size'], L['title_mid'], (W - L['title_maxw']) // 2)
-            sc['lead'] = vd * min(0.4, 2.5 / max(1, len(say[len(scenes)].split())))
+            sc['lead'] = 0
         elif kind == 'body':
             sc['w'] = Words(text, L['text_maxw'], L['text_maxh'], *L['body'], L['text_mid'], (W - L['text_maxw']) // 2)
             sc['lead'] = 0
@@ -247,7 +271,12 @@ def build(job, out_dir, log=print):
     st, _ = T.sting()
     mix[:len(st)] += st[:len(mix)] * 0.9
     for i, sc in enumerate(scenes):
-        if sc['kind'] in ('title', 'outro'):
+        if sc['kind'] == 'trans':                 # nhạc chuyển tin: vút lên - nện - kèn ngắn
+            snd = trans_sting(i)
+            s = max(0, int((starts[i] + TRANS * 0.5) * SR) - int(0.4 * SR))
+            e = min(len(mix), s + len(snd))
+            mix[s:e] += snd[:e - s]
+        elif sc['kind'] == 'outro':
             s = int(starts[i] * SR)
             for snd, g in ((T.whoosh(i), .6), (T.hit(), .9)):
                 e = min(len(mix), s + len(snd))
@@ -316,7 +345,7 @@ def build(job, out_dir, log=print):
     tick_im, tick_w = ticker([it.get('tieu_de') for it in items], W, L['tick_h'])
     badges = [T.pill('Nguồn: ' + plain(it.get('nguon'))[:40], 36, WHITE, (0, 0, 0, 215), padx=24, pady=12, weight='Bold', radius=14) for it in items]
     lts = [lower_third(k + 1, n_it, it.get('tieu_de'), L) for k, it in enumerate(items)]
-    big_num = [pill('TIN %d' % (k + 1), L['num_size'] // 2, WHITE, RED + (255,), padx=40, pady=18, weight='Black', radius=16) for k in range(n_it)]
+    trans_tag = pill(kenh.upper()[:24], 96 if fmt == 'ngang' else 84, (15, 15, 18), YELLOW + (255,), padx=50, pady=22, weight='Black', radius=18)
     big_tag = pill('BẢN TIN NÓNG', 110 if fmt == 'ngang' else 96, WHITE, RED + (255,), padx=56, pady=26, weight='Black', radius=22)
     date_big = pill(date_txt, 54, (15, 15, 18), YELLOW + (255,), padx=30, pady=12, weight='Black', radius=12)
     follow = pill('THEO DÕI KÊNH', 54, WHITE, RED + (255,), padx=40, pady=16, weight='Black', radius=14)
@@ -325,6 +354,8 @@ def build(job, out_dir, log=print):
         i = 0 if cover else max(j for j in range(len(scenes)) if starts[j] <= t + 1e-6)
         sc = scenes[i]
         st = 1.0 if cover else t - starts[i]
+        if sc['kind'] == 'trans':
+            return trans_frame(i, st / sc['dur'])
         if sc['photo'] is not None:
             k = 0.5 if cover else min(1.0, st / sc['dur'])
             base = kb(sc['photo'], W, H, k, i % 2 == 1).convert('RGBA')
@@ -360,16 +391,7 @@ def build(job, out_dir, log=print):
             base.alpha_composite(follow, ((W - follow.width) // 2, yb))
             sc['w'].draw(base, st - sc['vstart'], max(.4, sc['vd'] * .92), full=cover)
         elif kind == 'title':
-            bn = big_num[k]
-            kk = 1 if cover else min(1, st / 0.2)
-            s = 1.6 - 0.6 * kk
-            im = bn.resize((int(bn.width * s), int(bn.height * s)), Image.BILINEAR)
-            top = sc['w'].top - bn.height - 36
-            base.alpha_composite(im, ((W - im.width) // 2, top - (im.height - bn.height) // 2))
-            if not cover and st < 0.14:          # vệt đỏ quét khi sang tin mới
-                xa = int(-W * .3 + st / .14 * 1.6 * W)
-                dd.polygon([(xa, 0), (xa + W * .22, 0), (xa + W * .12, H), (xa - W * .1, H)], fill=RED + (235,))
-            sc['w'].draw(base, st - sc['vstart'] - sc['lead'], max(.4, (sc['vd'] - sc['lead']) * .92), full=cover)
+            sc['w'].draw(base, st - sc['vstart'], max(.4, sc['vd'] * .92), full=cover)
         else:
             base.alpha_composite(lts[k], (L['lt_x'], L['lt_y']))
             sc['w'].draw(base, st, max(.4, sc['vd'] * .92), full=cover)
@@ -379,6 +401,35 @@ def build(job, out_dir, log=print):
                 base.alpha_composite(b, (W - 40 - b.width, L['tick_y'] - 18 - b.height))
             else:
                 base.alpha_composite(b, (W - 40 - b.width, H - 70 - b.height))
+        return base.convert('RGB')
+
+    def trans_frame(i, p):
+        """Chuyển tin: 2 dải chéo đỏ - vàng quét qua, giữa có tên kênh, rồi mở ra tin mới."""
+        e = lambda x: x * x * (3 - 2 * x)
+        if p < 0.5:
+            base = Image.fromarray(np.asarray(frame(starts[i] - 1e-3)), 'RGB').convert('RGBA')
+            lead = -0.3 * W + e(p / 0.5) * 1.75 * W
+            poly = [(-W, 0), (lead + 0.18 * W, 0), (lead, H), (-W, H)]
+        else:
+            base = Image.fromarray(np.asarray(frame(starts[i + 1] + 1e-3)), 'RGB').convert('RGBA')
+            tr = -0.3 * W + e((p - 0.5) / 0.5) * 1.75 * W
+            poly = [(tr + 0.18 * W, 0), (2 * W, 0), (2 * W, H), (tr, H)]
+        lay = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        dl = ImageDraw.Draw(lay)
+        dl.polygon(poly, fill=RED + (255,))
+        # sọc vàng + đen dọc mép dải
+        edge = poly[1][0] if p < 0.5 else poly[0][0]
+        sg = 1 if p < 0.5 else -1
+        for off, col, wd in ((0, YELLOW, 0.035), (0.035, (15, 15, 18), 0.05)):
+            x0 = edge - sg * off * W
+            x1 = x0 - sg * wd * W
+            dl.polygon([(x0, 0), (x1, 0), (x1 - 0.18 * W, H), (x0 - 0.18 * W, H)], fill=col + (255,))
+        base.alpha_composite(lay)
+        if 0.32 < p < 0.68:
+            a = 1 - abs(p - 0.5) / 0.18
+            im = trans_tag.copy()
+            im.putalpha(im.getchannel('A').point(lambda v: int(v * a)))
+            base.alpha_composite(im, ((W - im.width) // 2, (H - im.height) // 2))
         return base.convert('RGB')
 
     try:

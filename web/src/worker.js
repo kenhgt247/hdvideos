@@ -901,6 +901,7 @@ const TIN_LEN = { 15: [35, 45, '1–2'], 30: [70, 85, '3–4'], 45: [110, 125, '
 
 // ===================== BẢN TIN NHIỀU TIN =====================
 const BT_RSS = {
+  nong: ['https://vnexpress.net/rss/tin-noi-bat.rss', 'https://vnexpress.net/rss/thoi-su.rss', 'https://vnexpress.net/rss/the-gioi.rss', 'https://tuoitre.vn/rss/tin-moi-nhat.rss', 'https://tuoitre.vn/rss/the-gioi.rss', 'https://dantri.com.vn/rss/home.rss', 'https://dantri.com.vn/rss/the-gioi.rss', 'https://thanhnien.vn/rss/home.rss'],
   moi: ['https://vnexpress.net/rss/tin-moi-nhat.rss', 'https://tuoitre.vn/rss/tin-moi-nhat.rss', 'https://dantri.com.vn/rss/home.rss', 'https://thanhnien.vn/rss/home.rss', 'https://vietnamnet.vn/rss/tin-moi-nhat.rss'],
   noibat: ['https://vnexpress.net/rss/tin-noi-bat.rss', 'https://tuoitre.vn/rss/tin-moi-nhat.rss', 'https://dantri.com.vn/rss/home.rss'],
   thoisu: ['https://vnexpress.net/rss/thoi-su.rss', 'https://tuoitre.vn/rss/thoi-su.rss', 'https://dantri.com.vn/rss/xa-hoi.rss', 'https://thanhnien.vn/rss/thoi-su.rss'],
@@ -908,7 +909,6 @@ const BT_RSS = {
   kinhdoanh: ['https://vnexpress.net/rss/kinh-doanh.rss', 'https://tuoitre.vn/rss/kinh-doanh.rss', 'https://dantri.com.vn/rss/kinh-doanh.rss', 'https://thanhnien.vn/rss/kinh-te.rss'],
   phapluat: ['https://vnexpress.net/rss/phap-luat.rss', 'https://tuoitre.vn/rss/phap-luat.rss', 'https://dantri.com.vn/rss/phap-luat.rss', 'https://thanhnien.vn/rss/thoi-su/phap-luat.rss'],
   giaoduc: ['https://vnexpress.net/rss/giao-duc.rss', 'https://tuoitre.vn/rss/giao-duc.rss', 'https://dantri.com.vn/rss/giao-duc.rss', 'https://thanhnien.vn/rss/giao-duc.rss'],
-  haiphong: ['https://baohaiphong.vn/rss/home.rss', 'https://baohaiphong.vn/rss'],
 };
 function btTag(x, tag) {
   const m = x.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i'));
@@ -992,7 +992,7 @@ ${text}
     return json({ url: `https://raw.githubusercontent.com/${env.REPO}/${BR}/${path}` });
   }
   if (p === '/api/tin/goiy' && req.method === 'GET') {
-    const cd = url.searchParams.get('cd') || 'moi';
+    const cd = url.searchParams.get('cd') || 'nong';
     const lists = await Promise.all((BT_RSS[cd] || BT_RSS.moi).map(btFeed));
     const seen = new Set(), all = [];
     // xen kẽ các báo để danh sách không bị một báo chiếm hết
