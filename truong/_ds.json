@@ -980,12 +980,13 @@
    "qg": "tw",
    "ten_vi": "Đại học Khoa học và Công nghệ Thành phố Đài Bắc",
    "ten_en": "Taipei City University of Science and Technology",
-   "ten_bd": "",
+   "ten_bd": "臺北城市科技大學",
    "viet_tat": "TPCU",
    "web": "https://www.tpcu.edu.tw",
-   "tap": 0,
-   "web_kt": false,
-   "anh": 2
+   "tap": 3,
+   "web_kt": true,
+   "anh": 2,
+   "nc": "2026-11-29"
   },
   "tw_cute": {
    "id": "tw_cute",
@@ -3511,6 +3512,7 @@
   }
  },
  "phut_ai": {
-  "2026-11-28": 1
+  "2026-11-28": 1,
+  "2026-11-29": 1
  }
 }
