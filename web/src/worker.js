@@ -1288,7 +1288,7 @@ export default {
           const job = { kind: 'bantin', lv: 'tin', fmt: b.fmt === 'doc' ? 'doc' : 'ngang', name: s(b.name, 80), by: s(b.by, 40),
             kenh: s(b.kenh, 40), chao: s(b.chao, 400), ket: s(b.ket, 300), items,
             voice: ['vieneu_nam', 'vieneu_nu', 'vieneu', 'namminh', 'hoaimy'].includes(b.voice) ? b.voice : 'vieneu_nam',
-            vieneu_voice: s(b.vieneu_voice, 80), rate: Math.max(-30, Math.min(30, parseInt(b.rate ?? 12, 10) || 0)), nen_am: b.nen_am !== false };
+            vieneu_voice: s(b.vieneu_voice, 80), rate: Math.max(-30, Math.min(30, parseInt(b.rate ?? 12, 10) || 0)), nen_am: b.nen_am !== false, kieu_chu: ['vien', 'kinh', 'the', 'hop'].includes(b.kieu_chu) ? b.kieu_chu : 'vien' };
           const js = JSON.stringify(job);
           if (js.length > 60000) return err('Bản tin quá dài, hãy bớt tin hoặc rút ngắn nội dung.');
           const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -1321,7 +1321,7 @@ export default {
           const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
           const job = { kind: 'tin', lv: 'tin', name: s(b.name || tin.tieu_de, 80), by: s(b.by, 40), tin,
             voice: ['vieneu_nam', 'vieneu_nu', 'vieneu', 'namminh', 'hoaimy'].includes(b.voice) ? b.voice : 'vieneu_nam',
-            vieneu_voice: s(b.vieneu_voice, 80), rate: Math.max(-30, Math.min(30, parseInt(b.rate ?? 12, 10) || 0)), nen_am: b.nen_am !== false };
+            vieneu_voice: s(b.vieneu_voice, 80), rate: Math.max(-30, Math.min(30, parseInt(b.rate ?? 12, 10) || 0)), nen_am: b.nen_am !== false, kieu_chu: ['vien', 'kinh', 'the', 'hop'].includes(b.kieu_chu) ? b.kieu_chu : 'vien' };
           const r = await gh(env, `/actions/workflows/${WF}/dispatches`, {
             method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job: JSON.stringify(job) } }),
           });
