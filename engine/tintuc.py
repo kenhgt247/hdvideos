@@ -153,7 +153,7 @@ def overlay_layer(tin, date_txt, stock):
     d.text((W - 60 - fd.getlength(date_txt), 132), date_txt, font=fd, fill=WHITE, stroke_width=2, stroke_fill=(0, 0, 0))
     if stock:
         fm = F(26, 'SemiBold')
-        lab = 'Ảnh minh họa: ' + stock
+        lab = stock
         d.text((W - 60 - fm.getlength(lab), 182), lab, font=fm, fill=(235, 235, 240), stroke_width=2, stroke_fill=(0, 0, 0))
     return im
 
@@ -217,6 +217,28 @@ def _search(q):
             STOCK['name'] = STOCK['name'] or 'Pexels'
         return hits
     return []
+
+
+def user_photos(urls, tmp, log):
+    """Tải ảnh người dùng đưa (link hoặc ảnh đã tải lên). Bỏ qua ảnh lỗi."""
+    import urllib.request, urllib.parse
+    out = []
+    for i, u in enumerate(urls[:14]):
+        u = str(u or '').strip()
+        if not re.match(r'^https?://', u, re.I):
+            continue
+        try:
+            pu = urllib.parse.urlsplit(u)
+            req = urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36',
+                                                     'Referer': '%s://%s/' % (pu.scheme, pu.netloc), 'Accept': 'image/*,*/*'})
+            path = os.path.join(tmp, 'u%d.img' % i)
+            with urllib.request.urlopen(req, timeout=40) as r, open(path, 'wb') as fh:
+                fh.write(r.read(25_000_000))
+            Image.open(path).convert('RGB').save(path + '.jpg', quality=92)    # kiểm tra đúng là ảnh (cả webp)
+            out.append(path + '.jpg')
+        except Exception as e:
+            log('Không tải được ảnh %d (%s): %s' % (i + 1, u[:80], e))
+    return out
 
 
 def stock_photos(queries, tmp, log):
@@ -578,14 +600,19 @@ def build(job, out_dir, log=print):
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
         w.writeframes(mix.astype(np.int16).tobytes())
 
-    # ---- ảnh minh họa
-    qs = [str(x or '').strip() for x in (tin.get('anh') or [])]
+    # ---- ảnh minh họa: ưu tiên ảnh người dùng thêm (link / tải lên), không có thì tìm Pixabay
+    user_imgs = user_photos(tin.get('hinh') or [], tmp, log)
+    qs = [] if user_imgs else [str(x or '').strip() for x in (tin.get('anh') or [])]
     if not any(qs):
         qs = []
     if qs:
         qs = [qs[min(k, len(qs) - 1)] for k in range(len(scenes))]
         log('Đang tìm ảnh minh họa...')
-    photos = stock_photos(qs, tmp, log) if qs else [None] * len(scenes)
+    if user_imgs:          # ảnh 1 cho câu mở đầu, các ảnh còn lại chia đều cho các câu sau
+        m, nsc = len(user_imgs), len(scenes)
+        photos = [user_imgs[0]] + [user_imgs[min(m - 1, 1 + (k * (m - 1)) // max(1, nsc - 1))] if m > 1 else user_imgs[0] for k in range(nsc - 1)]
+    else:
+        photos = stock_photos(qs, tmp, log) if qs else [None] * len(scenes)
     pcache = {}
     for sc, ph in zip(scenes, photos):
         if ph:
@@ -601,7 +628,7 @@ def build(job, out_dir, log=print):
     log('Đang dựng hình (%.0f giây)...' % total)
     bgarr, P = make_bg()
     date_txt = time.strftime('%d/%m/%Y', time.gmtime(time.time() + 7 * 3600))
-    over = overlay_layer(tin, date_txt, STOCK['name'] if has_photo else '')
+    over = overlay_layer(tin, date_txt, ('Ảnh minh họa' + ((': ' + STOCK['name']) if STOCK['name'] and not user_imgs else '')) if has_photo else '')
     badge = source_badge(tin.get('nguon'))
     bx, by = W - 40 - badge.width, H - 70 - badge.height
     tag_on = pill('TIN NÓNG', 40, WHITE, RED + (255,), padx=62, weight='Black')
