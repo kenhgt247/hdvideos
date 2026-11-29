@@ -137,19 +137,18 @@ def ticker(texts, w, h):
 
 
 def lower_third(num, total, title, L):
-    """Thanh tiêu đề tin đang đọc: ô đỏ 'TIN 3' + nền trắng chữ đen."""
+    """Thanh tiêu đề tin đang đọc: nền trắng, viền đỏ bên trái, chữ đen (không ghi số tin)."""
     w = L['lt_w']
-    tag = pill('TIN %d/%d' % (num, total), 34 if L['W'] > L['H'] else 36, WHITE, RED + (255,), padx=22, pady=10, weight='Black', radius=8)
     f = F(44 if L['W'] > L['H'] else 46, 'ExtraBold')
     lines = T_wrap(plain(title), f, w - 48, 2)
     h = 26 + len(lines) * 58
-    im = Image.new('RGBA', (w, tag.height + h), (0, 0, 0, 0))
-    im.alpha_composite(tag, (0, 0))
+    tw = min(w, int(max(f.getlength(x) for x in lines)) + 60)
+    im = Image.new('RGBA', (tw, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.rectangle((0, tag.height, w, tag.height + h), fill=(255, 255, 255, 240))
-    d.rectangle((0, tag.height, 10, tag.height + h), fill=RED)
+    d.rectangle((0, 0, tw, h), fill=(255, 255, 255, 240))
+    d.rectangle((0, 0, 12, h), fill=RED)
     for i, ln in enumerate(lines):
-        d.text((26, tag.height + 12 + i * 58), ln, font=f, fill=(15, 15, 20))
+        d.text((30, 12 + i * 58), ln, font=f, fill=(15, 15, 20))
     return im
 
 
@@ -187,6 +186,18 @@ def trans_sting(seed=0):
     return out
 
 
+def stretch(a, f, tmp):
+    """Đọc nhanh hơn f lần, giữ nguyên cao độ giọng (ffmpeg atempo)."""
+    if f <= 1.005:
+        return a
+    i = os.path.join(tmp, 'st_in.wav'); o = os.path.join(tmp, 'st_out.wav')
+    with wave.open(i, 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes(np.clip(a, -32768, 32767).astype(np.int16).tobytes())
+    E.run_ff(['-i', i, '-filter:a', 'atempo=%.4f' % f, '-ar', str(SR), '-ac', '1', o])
+    return T.read_wav(o)
+
+
 def fmt_ts(s):
     s = int(s)
     return '%d:%02d' % (s // 60, s % 60)
@@ -207,8 +218,9 @@ def build(job, out_dir, log=print):
             raise E.VideoError('Tin số %d chưa có nguồn. Bản tin luôn phải ghi nguồn từng tin.' % (k + 1))
     n_it = len(items)
     date_txt = time.strftime('%d/%m/%Y', time.gmtime(time.time() + 7 * 3600))
-    chao = (job.get('chao') or '').strip() or 'Chào mừng bạn đến với bản tin %s ngày %s. Dưới đây là %d tin đáng chú ý.' % (kenh, date_txt[:5], n_it)
-    ket = (job.get('ket') or '').strip() or 'Cảm ơn bạn đã theo dõi. Hãy theo dõi kênh để cập nhật tin nóng mỗi ngày!'
+    m60 = job.get('che_do') == '60s'
+    chao = (job.get('chao') or '').strip() or ('60 giây, %d tin nóng nhất hôm nay!' % n_it if m60 else None) or 'Chào mừng bạn đến với bản tin %s ngày %s. Dưới đây là %d tin đáng chú ý.' % (kenh, date_txt[:5], n_it)
+    ket = (job.get('ket') or '').strip() or ('Theo dõi %s để cập nhật tin nóng!' % kenh if m60 else None) or 'Cảm ơn bạn đã theo dõi. Hãy theo dõi kênh để cập nhật tin nóng mỗi ngày!'
 
     # danh sách cảnh: (loại, chữ, chỉ số tin)
     plan = [('intro', chao, -1)]
@@ -226,24 +238,45 @@ def build(job, out_dir, log=print):
     wl = iter(wl)
     wavs = [None if kind == 'trans' else next(wl) for kind, text, k in plan]
 
-    INTRO_PAD = 1.2
-    pad = {'intro': 0.5, 'title': 0.3, 'body': 0.15, 'outro': 0.8}
-    TRANS = 0.9
-    scenes, tracks = [], []
+    if m60:       # đúng 60 giây: mở đầu, chuyển cảnh, nghỉ đều rút ngắn
+        INTRO_PAD, TRANS, OUT_MIN = 0.6, 0.55, 1.6
+        pad = {'intro': 0.2, 'title': 0.12, 'body': 0.08, 'outro': 0.4}
+    else:
+        INTRO_PAD, TRANS, OUT_MIN = 1.2, 0.9, 3.0
+        pad = {'intro': 0.5, 'title': 0.3, 'body': 0.15, 'outro': 0.8}
+    voices = []
     for (kind, text, k), wv in zip(plan, wavs):
-        if kind == 'trans':
-            tracks.append(np.zeros(int(round(TRANS * SR)), np.float32))
-            scenes.append({'kind': 'trans', 'text': '', 'k': k, 'dur': TRANS, 'vd': 0, 'vstart': 0})
-            continue
+        if wv is None:
+            voices.append(None); continue
         a = T.read_wav(wv)
         nz = np.nonzero(np.abs(a) > 300)[0]
         if len(nz):
             a = a[max(0, nz[0] - int(.03 * SR)):nz[-1] + int(.06 * SR)]
+        voices.append(a)
+    canh_bao = ''
+    if m60:
+        LIMIT = 59.4
+        fixed = sum(TRANS if v is None else pad[kind] + (INTRO_PAD if kind == 'intro' else 0) + (0.05 if kind == 'title' else 0)
+                    for (kind, _, _), v in zip(plan, voices))
+        vsum = sum(len(v) / SR for v in voices if v is not None)
+        if fixed + vsum > LIMIT:
+            f = min(1.3, vsum / max(1.0, LIMIT - fixed))
+            log('Dài %.1f giây, đọc nhanh thêm %d%% cho vừa 60 giây' % (fixed + vsum, round((f - 1) * 100)))
+            voices = [None if v is None else stretch(v, f, tmp) for v in voices]
+            vsum = sum(len(v) / SR for v in voices if v is not None)
+            if fixed + vsum > 60.5:
+                canh_bao = 'Video dài %d giây (quá 60 giây). Hãy bớt chữ hoặc bớt tin.' % round(fixed + vsum)
+    scenes, tracks = [], []
+    for (kind, text, k), a in zip(plan, voices):
+        if kind == 'trans':
+            tracks.append(np.zeros(int(round(TRANS * SR)), np.float32))
+            scenes.append({'kind': 'trans', 'text': '', 'k': k, 'dur': TRANS, 'vd': 0, 'vstart': 0})
+            continue
         vd = len(a) / SR
         vstart = INTRO_PAD if kind == 'intro' else (0.05 if kind == 'title' else 0.0)
         dur = vstart + vd + pad[kind]
         if kind == 'outro':
-            dur = max(dur, 3.0)
+            dur = max(dur, OUT_MIN)
         seg = np.zeros(int(round(dur * SR)), np.float32)
         s0 = int(vstart * SR)
         seg[s0:s0 + len(a)] = a[:len(seg) - s0]
@@ -350,7 +383,7 @@ def build(job, out_dir, log=print):
     badges = [T.pill('Nguồn: ' + plain(it.get('nguon'))[:40], 36, WHITE, (0, 0, 0, 215), padx=24, pady=12, weight='Bold', radius=14) for it in items]
     lts = [lower_third(k + 1, n_it, it.get('tieu_de'), L) for k, it in enumerate(items)]
     trans_tag = pill(kenh.upper()[:24], 96 if fmt == 'ngang' else 84, (15, 15, 18), YELLOW + (255,), padx=50, pady=22, weight='Black', radius=18)
-    big_tag = pill('BẢN TIN NÓNG', 110 if fmt == 'ngang' else 96, WHITE, RED + (255,), padx=56, pady=26, weight='Black', radius=22)
+    big_tag = pill(('60 GIÂY • %d TIN' % n_it) if m60 else 'BẢN TIN NÓNG', 110 if fmt == 'ngang' else (84 if m60 else 96), WHITE, RED + (255,), padx=56, pady=26, weight='Black', radius=22)
     date_big = pill(date_txt, 54, (15, 15, 18), YELLOW + (255,), padx=30, pady=12, weight='Black', radius=12)
     follow = pill('THEO DÕI KÊNH', 54, WHITE, RED + (255,), padx=40, pady=16, weight='Black', radius=14)
 
@@ -376,6 +409,15 @@ def build(job, out_dir, log=print):
         dd.rectangle((0, 0, int(W * min(1, t / total)), 8), fill=RED)
         # dải chữ chạy các tiêu đề
         T.draw_ticker(base, tk, t, L['tick_y'])
+        if m60 and not cover:            # đồng hồ đếm ngược 60 -> 0
+            r = 50
+            cx, cyy = W - 60 - r, L['top_y'] + 130 + r
+            left = max(0, total - t)
+            dd.ellipse((cx - r, cyy - r, cx + r, cyy + r), fill=(0, 0, 0, 190))
+            dd.arc((cx - r + 4, cyy - r + 4, cx + r - 4, cyy + r - 4), -90, -90 + 360 * left / total, fill=RED + (255,), width=9)
+            ftx = F(44, 'Black')
+            sv = '%d' % int(np.ceil(left))
+            dd.text((cx - ftx.getlength(sv) / 2, cyy - 30), sv, font=ftx, fill=YELLOW if left > 10 else WHITE)
         kind, k = sc['kind'], sc['k']
         if kind == 'intro':
             kk = 1 if cover else min(1, st / 0.35)
@@ -462,12 +504,14 @@ def build(job, out_dir, log=print):
     for k, it in enumerate(items):
         srcs.append('%d. %s – %s%s' % (k + 1, plain(it.get('tieu_de'))[:80], plain(it.get('nguon')), (' ' + it['link']) if it.get('link') else ''))
     title = 'Bản tin %s ngày %s: %s' % (kenh, date_txt, plain(items[0].get('tieu_de'))[:60])
+    if m60:
+        title = '%d tin nóng trong 60 giây (%s): %s' % (n_it, date_txt[:5], plain(items[0].get('tieu_de'))[:50]) + ' #shorts'
     yt = '%s\n\n⏱ Nội dung:\n0:00 Mở đầu\n%s\n\n📰 Nguồn tin:\n%s\n\n#tintuc #bantin #tinnong' % (chao, '\n'.join(marks), '\n'.join(srcs))
     fb = '🔥 BẢN TIN %s – %s\n\n%s\n\n📰 Nguồn: %s\n#tintuc #tinnong' % (kenh.upper(), date_txt, '\n'.join('▪️ ' + plain(it.get('tieu_de')) for it in items),
                                                               ', '.join(dict.fromkeys(plain(it.get('nguon')) for it in items)))
     tt = '🔥 %d tin nóng hôm nay %s 👇\n📰 Nguồn: %s\n#tintuc #tinnong #xuhuong' % (n_it, date_txt, ', '.join(dict.fromkeys(plain(it.get('nguon')) for it in items)))
     posts = {'facebook': fb, 'tiktok': tt, 'youtube_title': title[:95], 'youtube': yt}
-    return {'voice': voice_name, 'fallback': fallback, 'posts': posts, 'seconds_video': round(total, 1)}
+    return {'voice': voice_name, 'fallback': fallback, 'posts': posts, 'seconds_video': round(total, 1), 'canh_bao': canh_bao}
 
 
 def main(job, out_dir, slug):
@@ -486,6 +530,9 @@ def main(job, out_dir, slug):
                     size=os.path.getsize(os.path.join(out_dir, 'video.mp4')))
         if r['fallback']:
             info['fallback'] = r['fallback']
+        info['seconds_video'] = r['seconds_video']
+        if r.get('canh_bao'):
+            info['fallback'] = (info.get('fallback', '') + ' ' + r['canh_bao']).strip()
     except E.VideoError as e:
         info['error'] = str(e)
     except Exception as e:
