@@ -447,6 +447,53 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
   </div>
 </section>
 
+
+<!-- ===== ĐIỂM TIN ===== -->
+<section id="tab-tin" class="hide">
+  <div id="tinJobs"></div>
+  <div class="card">
+    <h2>📰 Điểm tin: dán link báo → video 15–60 giây</h2>
+    <label class="f" for="tinLink">Link bài báo</label>
+    <div class="row"><input type="url" id="tinLink" placeholder="https://vnexpress.net/..." style="flex:1"><button class="btn sm" id="tinPaste">📋 Dán</button></div>
+    <div class="hint" id="tinSrcHint"></div>
+    <details id="tinTextBox"><summary class="hint" style="cursor:pointer">✍️ Hoặc dán nội dung bài (khi trang báo không cho đọc)</summary>
+      <textarea id="tinText" rows="5" style="min-height:0" placeholder="Copy phần chữ của bài báo rồi dán vào đây"></textarea></details>
+    <label class="f" for="tinLen">Độ dài video</label>
+    <select id="tinLen"><option value="15">15 giây</option><option value="30" selected>30 giây</option><option value="45">45 giây</option><option value="60">60 giây</option></select>
+    <button class="btn main" id="tinRead">⚡ ĐỌC BÀI & VIẾT TÓM TẮT</button>
+    <div class="hint">Chỉ nên lấy tin từ báo chính thống. AI chỉ được tóm tắt đúng nội dung bài, không thêm thắt.</div>
+  </div>
+  <div class="card hide" id="tinEdit">
+    <h2>Kiểm tra lại trước khi làm video</h2>
+    <div class="tag e hide" id="tinWarn" style="display:block;white-space:normal;margin-top:8px"></div>
+    <label class="f" for="tinNguon">Nguồn tin (luôn hiện ở góc phải dưới video)</label>
+    <input type="text" id="tinNguon" placeholder="VnExpress">
+    <label class="f" for="tinKenh">Tên kênh của bạn</label>
+    <input type="text" id="tinKenh" placeholder="ĐIỂM TIN 24H">
+    <label class="f" for="tinTitle">Tiêu đề (hiện nhỏ trên đầu video)</label>
+    <input type="text" id="tinTitle">
+    <label class="f" for="tinHook">Câu mở đầu (2 giây đầu – phải gây tò mò)</label>
+    <textarea id="tinHook" rows="2" style="min-height:0"></textarea>
+    <label class="f" for="tinBody">Nội dung – mỗi dòng 1 câu</label>
+    <textarea id="tinBody" rows="6" style="min-height:0"></textarea>
+    <div class="hint">Cụm từ trong <b>*dấu sao*</b> sẽ được tô vàng. Số liệu tự tô vàng.</div>
+    <label class="f" for="tinNx">Góc nhìn của bạn (không bắt buộc, nên có để kênh có bản sắc riêng)</label>
+    <textarea id="tinNx" rows="2" style="min-height:0" placeholder="Ví dụ: Theo tôi, ai định đi Đài Loan năm sau nên chuẩn bị hồ sơ sớm."></textarea>
+    <label class="f" for="tinKet">Câu kết</label>
+    <input type="text" id="tinKet" placeholder="Theo dõi kênh để cập nhật tin nóng mỗi ngày!">
+    <label class="f" for="tinVoice">Giọng đọc</label>
+    <select id="tinVoice"></select>
+    <label class="chk" style="margin-top:12px"><input type="checkbox" id="tinBed" checked> Nhạc nền tích tắc kiểu bản tin</label>
+    <div class="hint" id="tinEst"></div>
+    <button class="btn main" id="tinGo">TẠO VIDEO TIN</button>
+    <div class="hint" style="text-align:center">Thường xong sau khoảng 2–4 phút.</div>
+  </div>
+  <div class="card">
+    <div class="hd"><h2>Video tin đã làm</h2><button class="btn sm" id="tinReload">Làm mới</button></div>
+  </div>
+  <div id="tinList"></div>
+</section>
+
 <!-- ===== VIDEO ĐÃ LÀM ===== -->
 <section id="tab-video" class="hide">
   <div class="card">
@@ -643,6 +690,7 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
   <button data-t="video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>Video</button>
   <button data-t="kho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>Kho hình</button>
   <button data-t="truong" id="navTruong" class="hide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M9 21v-6h6v6"/></svg>Trường</button>
+  <button data-t="tin" class="adm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h13v16H6a2 2 0 0 1-2-2Z"/><path d="M17 8h3v10a2 2 0 0 1-2 2"/><path d="M8 8h5M8 12h5M8 16h3"/></svg>Tin</button>
   <button data-t="cai" id="navCai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Cài đặt</button>
 </nav>
 <div id="toast"></div>
@@ -691,6 +739,7 @@ function showTab(t) {
   if (t === 'kho') { loadKho(); loadMiss(); }
   if (t === 'cai') { loadNv(); loadMedia(); loadPa(); }
   if (t === 'truong') trDrawList();
+  if (t === 'tin') tinOpen();
 }
 
 // ---------- form
@@ -2033,6 +2082,121 @@ async function loadList() {
   } catch (e) { $('vlist').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
 $('bReload').onclick = loadList;
+
+// ---------- ĐIỂM TIN (chỉ quản lý): dán link báo -> tóm tắt -> video có ghi nguồn
+const TIN_F = ['tinNguon', 'tinKenh', 'tinTitle', 'tinHook', 'tinBody', 'tinNx', 'tinKet'];
+let TIN_META = { link: '', hashtag: [] };
+function tinSaveDraft() { const d = { meta: TIN_META }; TIN_F.forEach(k => d[k] = $(k).value); store.set('tin_draft', d); tinEst(); }
+function tinVoices() {
+  const sel = $('tinVoice'), cur = store.get('tin_voice', 'vieneu_nam'); sel.innerHTML = '';
+  VOICES_BASE.forEach(([v, t]) => sel.appendChild(new Option(t, v)));
+  (store.get('voices', []) || []).forEach(l => sel.appendChild(new Option(l.replace(/^⭐\s*/, '★ '), 'vn:' + l)));
+  sel.value = cur; if (!sel.value) sel.value = 'vieneu_nam';
+}
+function tinEst() {
+  const all = [$('tinHook').value, $('tinBody').value, $('tinNx').value, $('tinKet').value].join(' ').replace(/\*/g, '');
+  const w = all.split(/\s+/).filter(Boolean).length;
+  $('tinEst').textContent = w ? `Khoảng ${w} chữ ≈ ${Math.round(w / 3.4 + 2)} giây video.` : '';
+}
+let tinOpened = false;
+function tinOpen() {
+  if (!tinOpened) {
+    tinOpened = true; tinVoices();
+    const d = store.get('tin_draft', null);
+    if (d) { TIN_F.forEach(k => { if (d[k] != null) $(k).value = d[k]; }); TIN_META = d.meta || TIN_META; if ($('tinHook').value) $('tinEdit').classList.remove('hide'); }
+    if (!$('tinKenh').value) $('tinKenh').value = store.get('tin_kenh', '');
+    $('tinLen').value = store.get('tin_len', '30');
+    tinEst();
+  }
+  tinRenderJobs(); tinPoll(); tinList();
+}
+TIN_F.forEach(k => $(k).addEventListener('input', tinSaveDraft));
+$('tinKenh').addEventListener('change', () => store.set('tin_kenh', $('tinKenh').value.trim()));
+$('tinLen').onchange = () => store.set('tin_len', $('tinLen').value);
+$('tinVoice').onchange = () => store.set('tin_voice', $('tinVoice').value);
+$('tinPaste').onclick = async () => { try { $('tinLink').value = (await navigator.clipboard.readText()).trim(); tinGuess(); } catch { toast('Hãy nhấn giữ ô link rồi chọn Dán'); } };
+async function tinGuess() {
+  const link = $('tinLink').value.trim(); if (!/^https?:\/\//.test(link)) { $('tinSrcHint').textContent = ''; return; }
+  try { const d = await api('/api/tin/nguon', { link }); $('tinSrcHint').textContent = 'Nguồn: ' + d.nguon; } catch {}
+}
+$('tinLink').addEventListener('change', tinGuess);
+$('tinRead').onclick = async () => {
+  const link = $('tinLink').value.trim(), text = $('tinText').value.trim();
+  if (!link && !text) { toast('Hãy dán link bài báo'); return; }
+  const b = $('tinRead'); b.disabled = true; b.textContent = 'Đang đọc bài & tóm tắt...';
+  try {
+    const d = await api('/api/tin/doc', { link, text, len: $('tinLen').value, nguon: link ? '' : $('tinNguon').value.trim() });
+    TIN_META = { link: d.link || link, hashtag: d.hashtag || [] };
+    $('tinNguon').value = d.nguon || ''; $('tinTitle').value = d.tieu_de || '';
+    $('tinHook').value = d.mo_dau || ''; $('tinBody').value = (d.cau || []).join('\n');
+    $('tinKet').value = d.ket || $('tinKet').value || 'Theo dõi kênh để cập nhật tin nóng mỗi ngày!';
+    $('tinNx').value = '';
+    $('tinWarn').textContent = d.luu_y ? '⚠️ Lưu ý: ' + d.luu_y : '';
+    $('tinWarn').classList.toggle('hide', !d.luu_y);
+    $('tinEdit').classList.remove('hide'); tinSaveDraft();
+    $('tinEdit').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    toast(e.message, 7000);
+    if (/dán vào ô/.test(e.message)) $('tinTextBox').open = true;
+  }
+  b.disabled = false; b.textContent = '⚡ ĐỌC BÀI & VIẾT TÓM TẮT';
+};
+$('tinGo').onclick = async () => {
+  const nguon = $('tinNguon').value.trim();
+  if (!nguon) { toast('Bắt buộc ghi nguồn tin'); $('tinNguon').focus(); return; }
+  const cau = $('tinBody').value.split('\n').map(x => x.trim()).filter(Boolean);
+  if (!$('tinHook').value.trim() && !cau.length) { toast('Chưa có nội dung'); return; }
+  let voice = $('tinVoice').value, vieneu_voice = '';
+  if (voice.startsWith('vn:')) { vieneu_voice = voice.slice(3); voice = 'vieneu'; }
+  const name = ($('tinTitle').value.trim() || $('tinHook').value.replace(/\*/g, '').trim()).slice(0, 80);
+  const body = { kind: 'tin', name, voice, vieneu_voice, nen_am: $('tinBed').checked, by: store.get('by', ''),
+    tin: { nguon, link: TIN_META.link || $('tinLink').value.trim(), tieu_de: $('tinTitle').value.trim(), kenh: $('tinKenh').value.trim(),
+      mo_dau: $('tinHook').value.trim(), cau, nhan_xet: $('tinNx').value.trim(), ket: $('tinKet').value.trim(), hashtag: TIN_META.hashtag || [] } };
+  store.set('tin_kenh', $('tinKenh').value.trim());
+  const b = $('tinGo'); b.disabled = true; b.textContent = 'Đang gửi...';
+  try {
+    const d = await api('/api/jobs', body);
+    const jobs = store.get('tin_jobs', []); jobs.unshift({ id: d.id, name, t: Date.now() }); store.set('tin_jobs', jobs.slice(0, 20));
+    toast('Đã gửi! Video tin đang được dựng.'); tinRenderJobs(); tinPoll(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (e) { toast(e.message, 5000); }
+  b.disabled = false; b.textContent = 'TẠO VIDEO TIN';
+};
+function tinRenderJobs() {
+  $('tinJobs').innerHTML = store.get('tin_jobs', []).map(j => jobCard(j).replace(`dismiss('${j.id}')`, `tinDismiss('${j.id}')`)).join('');
+}
+function tinDismiss(id) { store.set('tin_jobs', store.get('tin_jobs', []).filter(j => j.id !== id)); delete jobState[id]; tinRenderJobs(); }
+let tinTimer = null;
+async function tinPoll() {
+  clearTimeout(tinTimer);
+  const open = store.get('tin_jobs', []).filter(j => !jobState[j.id] || !['done', 'error'].includes(jobState[j.id].state));
+  for (const j of open) { try { jobState[j.id] = await api('/api/jobs/' + j.id); } catch {} }
+  if (open.length) { tinRenderJobs(); if (open.some(j => jobState[j.id] && jobState[j.id].state === 'done')) tinList(); tinTimer = setTimeout(tinPoll, 8000); }
+}
+async function tinList() {
+  $('tinList').innerHTML = '<div class="empty">Đang tải...</div>';
+  try {
+    const d = await api('/api/list?lv=tin');
+    window._tinItems = d.items;
+    if (!d.items.length) { $('tinList').innerHTML = '<div class="empty">Chưa có video tin nào.</div>'; return; }
+    $('tinList').innerHTML = d.items.map((v, i) => `<div class="card"><div class="vid"><div class="meta">
+      <div class="n">${v.ok ? '' : '✗ '}${esc(v.name)}</div>
+      <div class="d">${when(v.created)}${v.voice ? ' · ' + esc(v.voice) : ''}</div>
+      ${v.ok ? '' : `<span class="tag e">${esc(v.error || 'Lỗi')}</span>`}
+      <div class="acts">
+        ${v.ok ? `<button class="btn sm" onclick="play(this,'${v.id}')">Xem</button><button class="btn sm" style="background:var(--ok);color:#fff" onclick="saveVideo(this,'${v.id}',${esc(JSON.stringify(v.name))})">💾 Lưu</button>` : ''}
+        ${v.cover ? `<button class="btn sm" onclick="showCover(this,'${v.id}')">🖼 Ảnh bìa</button>` : ''}
+        ${v.posts ? `<button class="btn sm" onclick="tinPosts(this,${i})">📝 Bài đăng</button>` : ''}
+        <button class="btn sm red adm" onclick="delVid('${v.id}').then(tinList)">Xoá</button>
+      </div></div></div></div>`).join('');
+  } catch (e) { $('tinList').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+function tinPosts(btn, i) {
+  const card = btn.closest('.card'); const old = card.querySelector('.posts');
+  if (old) { old.remove(); return; }
+  card.insertAdjacentHTML('beforeend', postsBox(window._tinItems[i].posts));
+}
+$('tinReload').onclick = tinList;
+
 function showCover(btn, id) {
   const card = btn.closest('.card'), old = card.querySelector('.cover');
   if (old) { old.remove(); return; }
