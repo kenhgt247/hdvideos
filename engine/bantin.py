@@ -293,7 +293,7 @@ def ding():
 
 def stretch(a, f, tmp):
     """Đọc nhanh hơn f lần, giữ nguyên cao độ giọng (ffmpeg atempo)."""
-    if f <= 1.005:
+    if abs(f - 1) <= 0.005:
         return a
     i = os.path.join(tmp, 'st_in.wav'); o = os.path.join(tmp, 'st_out.wav')
     with wave.open(i, 'wb') as w:
@@ -361,8 +361,9 @@ def build(job, out_dir, log=print):
             a = a[max(0, nz[0] - int(.03 * SR)):nz[-1] + int(.06 * SR)]
         voices.append(a)
     canh_bao = ''
+    extra = {}                       # giây thêm cho từng cảnh để tròn đúng 60 giây
     if m60:
-        LIMIT = 59.4
+        LIMIT = 60.0
         fixed = sum((END if kind == 'end' else TRANS) if v is None else pad[kind] + (INTRO_PAD if kind == 'intro' else 0) + (0.05 if kind == 'title' else 0)
                     for (kind, _, _), v in zip(plan, voices))
         vsum = sum(len(v) / SR for v in voices if v is not None)
@@ -373,16 +374,35 @@ def build(job, out_dir, log=print):
             vsum = sum(len(v) / SR for v in voices if v is not None)
             if fixed + vsum > 60.5:
                 canh_bao = 'Video dài %d giây (quá 60 giây). Hãy bớt chữ hoặc bớt tin.' % round(fixed + vsum)
+        slack = LIMIT - (fixed + vsum)
+        if slack > 0.3:
+            # ngắn hơn 60 giây: (1) đọc chậm lại một chút (tối đa 10%), (2) phần còn lại chia vào khoảng nghỉ giữa câu
+            # (tối đa +0,6 giây mỗi câu, để chữ và ảnh ở lâu hơn), (3) còn dư nữa thì kéo dài màn kết
+            f = max(0.9, vsum / (vsum + slack * 0.6))
+            if f < 0.995:
+                log('Ngắn %.1f giây, đọc chậm lại %d%% cho đủ 60 giây' % (fixed + vsum, round((1 - f) * 100)))
+                voices = [None if v is None else stretch(v, f, tmp) for v in voices]
+                vsum = sum(len(v) / SR for v in voices if v is not None)
+            slack = LIMIT - (fixed + vsum)
+            idx = [i for i, (kind, _, _) in enumerate(plan) if kind in ('title', 'body')]
+            if idx and slack > 0:
+                per = min(0.9, slack * 0.85 / len(idx))
+                for i in idx:
+                    extra[i] = per
+                slack -= per * len(idx)
+            if slack > 0:
+                ie = next(i for i, (kind, _, _) in enumerate(plan) if kind == 'end')
+                extra[ie] = slack
     scenes, tracks = [], []
-    for (kind, text, k), a in zip(plan, voices):
+    for pi, ((kind, text, k), a) in enumerate(zip(plan, voices)):
         if kind in ('trans', 'end'):
-            dd_ = TRANS if kind == 'trans' else END
+            dd_ = (TRANS if kind == 'trans' else END) + extra.get(pi, 0)
             tracks.append(np.zeros(int(round(dd_ * SR)), np.float32))
             scenes.append({'kind': kind, 'text': '', 'k': k, 'dur': dd_, 'vd': 0, 'vstart': 0})
             continue
         vd = len(a) / SR
         vstart = INTRO_PAD if kind == 'intro' else (0.05 if kind == 'title' else 0.0)
-        dur = vstart + vd + pad[kind]
+        dur = vstart + vd + pad[kind] + extra.get(pi, 0)
         if kind == 'outro':
             dur = max(dur, OUT_MIN)
         seg = np.zeros(int(round(dur * SR)), np.float32)
@@ -405,6 +425,15 @@ def build(job, out_dir, log=print):
     for sc in scenes:
         starts.append(acc); acc += sc['dur']
     total = acc
+    if m60 and not canh_bao and abs(total - 60.0) < 2.0:      # khớp tuyệt đối 60,0 giây (1800 khung hình)
+        diff = 60.0 - total
+        scenes[-1]['dur'] += diff
+        n_last = max(1, int(round(scenes[-1]['dur'] * SR)))
+        tracks[-1] = np.pad(tracks[-1], (0, max(0, n_last - len(tracks[-1]))))[:n_last]
+        total = 60.0
+        tracks_len = sum(len(x) for x in tracks)
+        if tracks_len != int(60 * SR):
+            tracks[-1] = np.pad(tracks[-1], (0, max(0, int(60 * SR) - tracks_len)))[:len(tracks[-1]) + int(60 * SR) - tracks_len]
 
     # ---- tiếng
     voice = np.concatenate(tracks)
