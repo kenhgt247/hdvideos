@@ -1,19 +1,20 @@
 # -*- coding: utf-8 -*-
-"""Video ĐIỂM TIN 15–60 giây (dọc 9:16): chữ to bật theo giọng đọc, luôn ghi NGUỒN ở góc phải dưới.
+"""Video ĐIỂM TIN 15–60 giây (dọc 9:16) kiểu TIN NÓNG: ảnh minh họa full màn hình zoom chậm,
+chữ to bật theo giọng đọc (nền đen / tô vàng), dải chữ chạy tiêu đề, nhạc nền dồn dập, luôn ghi NGUỒN ở góc phải dưới.
 
 job = {
   "kind": "tin",
-  "tin": {"nguon": "VnExpress", "link": "https://...", "tieu_de": "...", "kenh": "ĐIỂM TIN 24H",
-          "mo_dau": "câu mở gây chú ý", "cau": ["câu 1", "câu 2", ...], "nhan_xet": "", "ket": "câu kết",
+  "tin": {"nguon": "VnExpress", "link": "https://...", "tieu_de": "...", "kenh": "NÓNG 60S",
+          "mo_dau": "câu mở gây chú ý", "cau": ["câu 1", ...], "nhan_xet": "", "ket": "câu kết",
           "anh": ["từ khoá ảnh tiếng Anh cho từng cảnh", ...]},
   "voice": "vieneu_nam" | "vieneu_nu" | "vieneu" (+ vieneu_voice) | "namminh" | "hoaimy",
-  "nen_am": true
+  "rate": 12, "nen_am": true
 }
 Từ/cụm đặt trong *dấu sao* được tô vàng. Số liệu tự tô vàng.
 """
 import json, os, re, subprocess, sys, tempfile, time, traceback, wave
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -24,8 +25,9 @@ FONT = os.path.join(HERE, 'assets', 'fonts', 'Montserrat.ttf')
 YELLOW = (255, 212, 0)
 RED = (226, 35, 43)
 WHITE = (255, 255, 255)
-CARD_X0, CARD_X1, CARD_Y0, CARD_Y1 = 60, 1020, 540, 1400
-TEXT_X0, TEXT_MAXW = 120, 850
+TEXT_X0, TEXT_MAXW = 70, 940
+TEXT_MID = 1130            # giữa khối chữ (nửa dưới màn hình, trên phần TikTok che)
+TEXT_MAXH = 560
 
 _fc = {}
 
@@ -43,7 +45,10 @@ def F(size, weight='Black'):
 
 
 # ------------------------------------------------------------------ chữ
-NUM = re.compile(r'^[\d.,%+\-–/]*\d[\d.,%+\-–/]*(tr|triệu|tỷ|nghìn|k|đ|USD|km|m|kg|ha)?[.,!?:;]*$', re.I)
+NUM = re.compile(r'^[\d.,%+\-–/]*\d[\d.,%+\-–/]*(tr|triệu|tỷ|nghìn|k|đ|USD|km|m|mm|kg|ha)?[.,!?:;]*$', re.I)
+
+
+UNIT = re.compile(r'^(triệu|tỷ|nghìn|ngàn|đồng|USD|km|mét|milimét|mm|kg|tấn|ha|người|hộ|xe|ca|lượng|chỉ|độ|%)[.,!?:;]*$', re.I)
 
 
 def tokens(text):
@@ -57,6 +62,9 @@ def tokens(text):
             if out and re.fullmatch(r'[.,!?:;…)"”]+', w):      # dấu câu dính vào từ trước
                 out[-1] = (out[-1][0] + w, out[-1][1])
                 continue
+            if out and NUM.match(out[-1][0]) and UNIT.match(w):      # '2 triệu' không bị ngắt dòng
+                out[-1] = (out[-1][0] + '\u00a0' + w, True)
+                continue
             out.append((w, hl or bool(NUM.match(w))))
     return out
 
@@ -67,7 +75,7 @@ def plain(text):
 
 def layout(toks, size, maxw):
     f = F(size)
-    space = f.getlength(' ')
+    space = f.getlength(' ') + 8
     lines, cur, cw = [], [], 0
     for w, hl in toks:
         ww = f.getlength(w)
@@ -76,33 +84,30 @@ def layout(toks, size, maxw):
         cur.append((w, hl, ww)); cw += (space if len(cur) > 1 else 0) + ww
     if cur:
         lines.append(cur)
-    lh = int(size * 1.22)
+    lh = int(size * 1.34)
     return lines, lh, space
 
 
 def fit_words(toks, maxw, maxh, big, small):
     for size in range(big, small - 1, -4):
         lines, lh, sp = layout(toks, size, maxw)
-        if len(lines) * lh <= maxh and all(sum(x[2] for x in ln) + sp * (len(ln) - 1) <= maxw for ln in lines):
+        if len(lines) * lh <= maxh:
             return size, lines, lh, sp
     lines, lh, sp = layout(toks, small, maxw)
     return small, lines, lh, sp
 
 
-def word_img(w, hl, size):
+def word_img(w, hl, size, space):
+    """Mỗi từ có nền riêng (đen mờ hoặc vàng); các từ liền nhau ghép thành dải chữ kiểu TikTok."""
     f = F(size)
-    b = f.getbbox(w, stroke_width=3)
-    pad = 14 if hl else 6
-    im = Image.new('RGBA', (int(b[2] - b[0]) + pad * 2, int(size * 1.3) + pad), (0, 0, 0, 0))
+    b = f.getbbox(w)
+    padx = int(space / 2) + 1
+    hgt = int(size * 1.34)
+    im = Image.new('RGBA', (int(b[2] - b[0]) + padx * 2, hgt), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    x, y = pad - b[0], pad // 2 + int(size * 0.05)
-    if hl:
-        d.rounded_rectangle((0, int(size * 0.12), im.width - 1, int(size * 1.22)), radius=12, fill=YELLOW + (255,))
-        d.text((x, y), w, font=f, fill=(18, 18, 22))
-    else:
-        d.text((x + 3, y + 4), w, font=f, fill=(0, 0, 0, 150))
-        d.text((x, y), w, font=f, fill=WHITE)
-    return im, pad
+    d.rectangle((0, 0, im.width - 1, hgt - 1), fill=YELLOW + (255,) if hl else (0, 0, 0, 205))
+    d.text((padx - b[0], int(size * 0.16)), w, font=f, fill=(15, 15, 18) if hl else WHITE)
+    return im, padx
 
 
 def pill(text, size, fg, bg, padx=26, pady=12, weight='ExtraBold', radius=None):
@@ -116,79 +121,66 @@ def pill(text, size, fg, bg, padx=26, pady=12, weight='ExtraBold', radius=None):
     return im
 
 
-def wrap(text, f, maxw, maxlines):
-    words, lines, cur = text.split(), [], ''
-    for w in words:
-        t = (cur + ' ' + w).strip()
-        if f.getlength(t) <= maxw or not cur:
-            cur = t
-        else:
-            lines.append(cur); cur = w
-    if cur:
-        lines.append(cur)
-    if len(lines) > maxlines:
-        lines = lines[:maxlines]
-        lines[-1] = lines[-1].rstrip('.,;:') + '…'
-    return lines
-
-
 # ------------------------------------------------------------------ nền & khung cố định
 def make_bg():
-    """Nền tối có vệt chéo trôi chậm (mảng rộng hơn để cắt trượt mỗi khung hình)."""
-    P = 160
-    y = np.linspace(0, 1, H, dtype=np.float32)[:, None]
-    top, bot = np.array([14, 18, 38], np.float32), np.array([30, 10, 18], np.float32)
-    g = top * (1 - y[..., None]) + bot * y[..., None]
-    g = np.repeat(g, W + P, axis=1)
-    xx, yy = np.meshgrid(np.arange(W + P), np.arange(H))
-    stripe = ((xx + yy) % P) < P // 2
-    g[stripe] += 6
-    # quầng đỏ phía trên
-    cy, cx = 120, (W + P) * 0.25
-    d = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2)
-    g[..., 0] += np.clip(70 * (1 - d / 700), 0, None)
+    """Nền dự phòng khi không có ảnh: đỏ thẫm - đen, vệt sáng chéo trôi chậm."""
+    P = 240
+    xx, yy = np.meshgrid(np.arange(W + P, dtype=np.float32), np.arange(H, dtype=np.float32))
+    t = yy / H
+    g = np.stack([70 * (1 - t) + 12 * t, 8 * (1 - t) + 8 * t, 14 * (1 - t) + 20 * t], -1)
+    band = ((xx + yy) % P) / P
+    g += (np.exp(-((band - 0.5) ** 2) / 0.01) * 14)[..., None]
+    d = np.sqrt((xx - (W + P) * 0.5) ** 2 + (yy - H * 0.45) ** 2)
+    g[..., 0] += np.clip(110 * (1 - d / 900), 0, None)
+    g[..., 1] += np.clip(25 * (1 - d / 900), 0, None)
     return np.clip(g, 0, 255).astype(np.uint8), P
 
 
-def static_layer(tin, date_txt, photo=False):
+def overlay_layer(tin, date_txt, stock):
+    """Lớp phủ cố định: dải tối trên/dưới, nhãn, tên kênh, ngày."""
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    a = np.zeros((H, W, 4), np.uint8)
+    yy = np.arange(H, dtype=np.float32)
+    top = np.clip(1 - yy / 520, 0, 1) ** 1.3 * 200
+    bot = np.clip((yy - 1350) / 570, 0, 1) ** 1.5 * 190
+    a[..., 3] = np.maximum(top, bot).astype(np.uint8)[:, None]
+    im = Image.fromarray(a, 'RGBA')
     d = ImageDraw.Draw(im)
-    # tên kênh
     kenh = (tin.get('kenh') or 'ĐIỂM TIN').upper()[:28]
-    fk = F(48, 'Black')
-    d.text((60, 222), kenh, font=fk, fill=YELLOW)
-    d.rectangle((60, 290, 60 + min(900, int(fk.getlength(kenh))), 296), fill=YELLOW)
-    # ngày
+    fk = F(54, 'Black')
+    d.text((60, 218), kenh, font=fk, fill=YELLOW, stroke_width=2, stroke_fill=(0, 0, 0))
     fd = F(34, 'Bold')
-    d.text((W - 60 - fd.getlength(date_txt), 132), date_txt, font=fd, fill=(220, 224, 235))
-    if photo:
+    d.text((W - 60 - fd.getlength(date_txt), 132), date_txt, font=fd, fill=WHITE, stroke_width=2, stroke_fill=(0, 0, 0))
+    if stock:
         fm = F(26, 'SemiBold')
-        lab = 'Ảnh minh họa' + ((': ' + STOCK['name']) if STOCK['name'] else '')
-        d.text((W - 60 - fm.getlength(lab), 182), lab, font=fm, fill=(220, 224, 235))
-    # tiêu đề bài
-    tt = plain(tin.get('tieu_de') or '')
-    if tt:
-        ft = F(38, 'SemiBold')
-        for i, ln in enumerate(wrap(tt, ft, W - 120, 2)):
-            d.text((60, 330 + i * 50), ln, font=ft, fill=(205, 210, 225))
-    # thẻ nội dung
-    card = Image.new('RGBA', (CARD_X1 - CARD_X0, CARD_Y1 - CARD_Y0), (0, 0, 0, 0))
-    cd = ImageDraw.Draw(card)
-    cd.rounded_rectangle((0, 0, card.width - 1, card.height - 1), radius=34, fill=(8, 10, 20, 165) if photo else (255, 255, 255, 18), outline=(255, 255, 255, 40), width=2)
-    cd.rounded_rectangle((0, 40, 12, card.height - 40), radius=6, fill=RED + (255,))
-    im.alpha_composite(card, (CARD_X0, CARD_Y0))
+        lab = 'Ảnh minh họa: ' + stock
+        d.text((W - 60 - fm.getlength(lab), 182), lab, font=fm, fill=(235, 235, 240), stroke_width=2, stroke_fill=(0, 0, 0))
     return im
+
+
+def ticker_strip(text):
+    """Dải chữ chạy tiêu đề tin (đen - vàng), trả ảnh dài để cắt trượt."""
+    f = F(38, 'ExtraBold')
+    text = '   •   '.join([plain(text).upper()] * 2) + '   •   '
+    tw = int(f.getlength(text))
+    im = Image.new('RGBA', (tw * 2 + W, 64), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, im.width, 63), fill=(0, 0, 0, 215))
+    x = 0
+    while x < im.width:
+        d.text((x, 9), text, font=f, fill=YELLOW)
+        x += tw
+    return im, tw
 
 
 def source_badge(nguon):
     """Nguồn luôn hiện ở góc phải dưới."""
     nguon = plain(nguon)[:40] or 'Đang cập nhật'
-    return pill('Nguồn: ' + nguon, 40, WHITE, (0, 0, 0, 200), padx=26, pady=14, weight='Bold', radius=16)
-
+    return pill('Nguồn: ' + nguon, 40, WHITE, (0, 0, 0, 215), padx=26, pady=14, weight='Bold', radius=16)
 
 
 # ------------------------------------------------------------------ ảnh minh họa Pixabay / Pexels (miễn phí bản quyền)
-PW, PH = 1200, 2080        # ảnh to hơn khung một chút để trượt chậm
+PW, PH = 1188, 2112        # ảnh to hơn khung 10% để zoom chậm
 
 
 STOCK = {'name': ''}     # tên kho ảnh đã dùng (ghi trên video theo yêu cầu của kho ảnh)
@@ -262,65 +254,84 @@ def stock_photos(queries, tmp, log):
 
 
 def prep_photo(path):
-    """Cắt vừa khung, làm tối để chữ trắng nổi rõ. Trả mảng uint8 (PH, PW, 3)."""
+    """Cắt vừa khung (to hơn 10% để zoom), tăng tương phản nhẹ. Trả ảnh PIL RGB (PW x PH)."""
     im = Image.open(path).convert('RGB')
     sc = max(PW / im.width, PH / im.height)
     im = im.resize((max(PW, int(im.width * sc + 0.5)), max(PH, int(im.height * sc + 0.5))), Image.LANCZOS)
     x, y = (im.width - PW) // 2, (im.height - PH) // 2
-    a = np.asarray(im.crop((x, y, x + PW, y + PH)), dtype=np.float32)
-    yy = np.linspace(0, 1, PH, dtype=np.float32)[:, None, None]
-    shade = 0.55 - 0.25 * np.clip(1 - np.abs(yy - 0.5) * 2.2, 0, 1)      # giữa sáng hơn, trên/dưới tối hơn
-    a = a * (1 - shade) + np.array([10, 12, 24], np.float32) * shade
-    return np.clip(a * 0.78, 0, 255).astype(np.uint8)
+    im = im.crop((x, y, x + PW, y + PH))
+    a = np.asarray(im, dtype=np.float32)
+    a = (a - 128) * 1.08 + 128 - 6                     # đậm màu, hơi tối để chữ nổi
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGB')
+
+
+def photo_frame(ph, k, flip):
+    """Zoom chậm (Ken Burns): k 0→1 trong suốt cảnh."""
+    z = 1.0 + 0.09 * (k if not flip else 1 - k)
+    cw, ch = PW / z, PH / z
+    cx = PW / 2 + (k - 0.5) * (PW - cw) * (0.8 if flip else -0.8)
+    cy = PH / 2
+    box = (cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2)
+    return ph.resize((W, H), Image.BILINEAR, box=box)
 
 
 # ------------------------------------------------------------------ cảnh
 class Scene:
     def __init__(self, kind, text, dur, voice_dur):
         self.kind, self.text, self.dur, self.vdur = kind, text, dur, voice_dur
+        self.photo = None
         toks = tokens(text)
-        big, small = (108, 64) if kind == 'hook' else (88, 54)
-        maxh = (CARD_Y1 - CARD_Y0) - 200 if kind in ('nhanxet', 'ket') else (CARD_Y1 - CARD_Y0) - 120
-        size, lines, lh, sp = fit_words(toks, TEXT_MAXW, maxh, big, small)
+        big, small = (104, 70) if kind == 'hook' else (86, 58)
+        size, lines, lh, sp = fit_words(toks, TEXT_MAXW, TEXT_MAXH, big, small)
         total_h = len(lines) * lh
-        y0 = CARD_Y0 + ((CARD_Y1 - CARD_Y0) - total_h) // 2 + (45 if kind in ('nhanxet', 'ket') else 0)
+        y0 = TEXT_MID - total_h // 2
         self.words = []
         chars = sum(len(w) + 1 for w, _ in toks) or 1
         acc = 0
         for li, ln in enumerate(lines):
-            x = TEXT_X0
+            lw = sum(x[2] for x in ln) + sp * (len(ln) - 1)
+            x = TEXT_X0 + (TEXT_MAXW - lw) / 2                      # canh giữa
             for w, hl, ww in ln:
-                img, pad = word_img(w, hl, size)
+                img, pad = word_img(w, hl, size, sp)
                 frac = acc / chars
                 acc += len(w) + 1
-                self.words.append({'img': img, 'x': int(x - pad), 'y': int(y0 + li * lh - pad // 2), 'frac': frac, 'hl': hl})
+                self.words.append({'img': img, 'x': int(x - pad), 'y': int(y0 + li * lh), 'frac': frac, 'hl': hl})
                 x += ww + sp
         self.label = None
-        if kind == 'nhanxet':
-            self.label = pill('GÓC NHÌN', 34, (18, 18, 22), YELLOW + (255,), weight='Black')
+        lab_y = y0 - 96
+        if kind == 'hook':
+            self.label = pill('NÓNG', 46, WHITE, RED + (255,), padx=34, weight='Black', radius=10)
+        elif kind == 'nhanxet':
+            self.label = pill('GÓC NHÌN', 40, (15, 15, 18), YELLOW + (255,), weight='Black', radius=10)
         elif kind == 'ket':
-            self.label = pill('THEO DÕI KÊNH', 34, WHITE, RED + (255,), weight='Black')
+            self.label = pill('THEO DÕI KÊNH', 40, WHITE, RED + (255,), weight='Black', radius=10)
+        self.lab_xy = (int((W - self.label.width) / 2), int(lab_y)) if self.label is not None else None
 
 
 def draw_scene(base, sc, t, full=False):
     """t: giây tính từ đầu cảnh."""
     if sc.label is not None:
-        base.alpha_composite(sc.label, (TEXT_X0, CARD_Y0 + 60))
+        k = 1.0 if full else min(1.0, t / 0.15)
+        if k < 1:
+            s = 1.6 - 0.6 * k
+            im = sc.label.resize((int(sc.label.width * s), int(sc.label.height * s)), Image.BILINEAR)
+            base.alpha_composite(im, (sc.lab_xy[0] - (im.width - sc.label.width) // 2, sc.lab_xy[1] - (im.height - sc.label.height) // 2))
+        else:
+            base.alpha_composite(sc.label, sc.lab_xy)
     span = max(0.4, sc.vdur * 0.92) if sc.vdur else max(0.6, sc.dur * 0.6)
-    lead = 0.08
-    shake = sc.kind == 'hook' and t < 0.45 and not full
+    lead = 0.05
+    shake = sc.kind == 'hook' and t < 0.5 and not full
     for wd in sc.words:
         ta = lead + wd['frac'] * span
         if not full and t < ta:
             break
-        k = 1.0 if full else min(1.0, (t - ta) / 0.12)
-        dy = int((1 - k) * 26)
-        dx = 0
+        k = 1.0 if full else min(1.0, (t - ta) / 0.1)
+        dx = dy = 0
         if shake:
-            dx = int(np.sin(t * 90 + wd['x']) * 5)
-            dy += int(np.cos(t * 70 + wd['y']) * 4)
-        if k < 1 and wd['hl']:                 # từ tô vàng bật to rồi thu lại
-            s = 1 + 0.18 * (1 - k)
+            dx = int(np.sin(t * 95 + wd['x']) * 6)
+            dy = int(np.cos(t * 75 + wd['y']) * 5)
+        if k < 1:                                   # từ mới bật to rồi thu lại
+            s = 1 + (0.35 if wd['hl'] else 0.18) * (1 - k)
             im = wd['img'].resize((int(wd['img'].width * s), int(wd['img'].height * s)), Image.BILINEAR)
             base.alpha_composite(im, (max(0, wd['x'] - (im.width - wd['img'].width) // 2 + dx),
                                       max(0, wd['y'] - (im.height - wd['img'].height) // 2 + dy)))
@@ -328,8 +339,9 @@ def draw_scene(base, sc, t, full=False):
             base.alpha_composite(wd['img'], (max(0, wd['x'] + dx), max(0, wd['y'] + dy)))
 
 
-# ------------------------------------------------------------------ âm thanh
+# ------------------------------------------------------------------ âm thanh (tự tổng hợp, không vướng bản quyền)
 SR = 44100
+BPM = 136
 
 
 def read_wav(p):
@@ -340,33 +352,97 @@ def read_wav(p):
     return a.mean(axis=1) if ch > 1 else a[:, 0]
 
 
-def bed(n, seed=3):
-    """Nhạc nền tin tức tự tổng hợp: tiếng tích tắc + nhịp trầm (miễn phí bản quyền)."""
-    rng = np.random.default_rng(seed)
-    out = np.zeros(n, np.float32)
-    beat = int(SR * 0.5)
-    click = (rng.standard_normal(int(SR * 0.012)).astype(np.float32) * np.exp(-np.linspace(0, 6, int(SR * 0.012))))
-    tt = np.arange(int(SR * 0.35)) / SR
-    thump = np.sin(2 * np.pi * 58 * tt) * np.exp(-tt * 9)
-    for i, s in enumerate(range(0, n, beat)):
-        e = min(n, s + len(click))
-        out[s:e] += click[:e - s] * (900 if i % 2 == 0 else 600)
-        if i % 2 == 0:
-            e2 = min(n, s + len(thump))
-            out[s:e2] += thump[:e2 - s].astype(np.float32) * 2600
-    # nốt pad trầm rất nhỏ
+def _env(n, attack, decay):
     t = np.arange(n) / SR
-    out += (np.sin(2 * np.pi * 110 * t) + 0.5 * np.sin(2 * np.pi * 164.8 * t)).astype(np.float32) * 260 * (0.6 + 0.4 * np.sin(2 * np.pi * 0.25 * t)).astype(np.float32)
-    return out
+    return np.minimum(1, t / max(attack, 1e-4)) * np.exp(-t / decay)
+
+
+def bed(n, seed=3):
+    """Nhạc nền kiểu bản tin / podcast thời sự (tự sáng tác bằng code, không vướng bản quyền):
+    136 BPM, giọng Si thứ: bass trầm ngân dài (Bm - G - A - F#), hi-hat móc đều, kick thưa,
+    tiếng 'pluck' rải hợp âm dồn dập ở quãng cao tạo cảm giác căng, khẩn trương."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros(n + 2 * SR, np.float32)
+    beat = 60.0 / BPM
+    nb = int(n / SR / beat) + 2
+    kl = int(SR * 0.3); tk = np.arange(kl) / SR
+    kick = np.sin(2 * np.pi * (45 * tk + 80 * (1 - np.exp(-tk * 28)) / 28)) * np.exp(-tk * 9)
+    hl = int(SR * 0.045)
+    hat = rng.standard_normal(hl).astype(np.float32)
+    hat = (hat - np.convolve(hat, np.ones(5) / 5, 'same')) * _env(hl, 0.001, 0.010)
+    roots = [61.74, 49.0, 55.0, 46.25]                                   # B1 G1 A1 F#1
+    chords = [(246.9, 293.7, 370.0), (196.0, 246.9, 293.7), (220.0, 277.2, 329.6), (185.0, 233.1, 277.2)]
+    bar_len = int(beat * 4 * SR)
+    for b in range(nb):
+        s = int(b * beat * SR)
+        if s >= n:
+            break
+        bar = (b // 8) % 4                                                # mỗi hợp âm 2 ô nhịp
+        if b % 4 in (0, 2):
+            out[s:s + kl] += kick[:len(out[s:s + kl])] * (6500 if b % 4 == 0 else 4200)
+        for q in (0, 0.5):
+            s2 = int((b + q) * beat * SR)
+            out[s2:s2 + hl] += hat[:len(out[s2:s2 + hl])] * (2400 if q else 1300)
+        if b % 2 == 1:                                                    # tiếng vỗ nhẹ phách 2, 4
+            cl = int(SR * 0.12)
+            clap = rng.standard_normal(cl).astype(np.float32)
+            clap = np.convolve(clap, np.ones(3) / 3, 'same') * _env(cl, 0.002, 0.035)
+            out[s:s + cl] += clap[:len(out[s:s + cl])] * 2600
+        # pluck rải hợp âm 16 nốt / ô nhịp
+        ch = chords[bar]
+        seq = [ch[0] * 2, ch[1] * 2, ch[2] * 2, ch[1] * 2]
+        for k16 in range(4):
+            s4 = int((b + k16 / 4) * beat * SR)
+            ln = int(beat / 4 * SR * 1.6)
+            tt = np.arange(ln) / SR
+            f0 = seq[k16]
+            pl = (np.sin(2 * np.pi * f0 * tt) + 0.4 * np.sin(2 * np.pi * f0 * 2 * tt) + 0.15 * np.sign(np.sin(2 * np.pi * f0 * tt))) * _env(ln, 0.002, 0.07)
+            out[s4:s4 + ln] += pl[:len(out[s4:s4 + ln])].astype(np.float32) * (900 if k16 == 0 else 600)
+        if b % 8 == 0:                                                    # bass ngân + pad tối
+            ln = bar_len * 2
+            tt = np.arange(ln) / SR
+            r = roots[bar]
+            bass = (np.sin(2 * np.pi * r * tt) + 0.5 * np.sin(2 * np.pi * r * 2 * tt) + 0.25 * np.sin(2 * np.pi * r * 3 * tt))
+            bass *= (0.75 + 0.25 * np.sin(2 * np.pi * (BPM / 60) * tt - np.pi / 2)) * np.minimum(1, tt / 0.05) * np.minimum(1, tt[::-1] / 0.1)
+            pad = sum(np.sin(2 * np.pi * f * tt) + 0.25 * np.sin(2 * np.pi * f * 1.003 * tt) for f in chords[bar])
+            pad *= np.minimum(1, tt / 0.6) * np.minimum(1, tt[::-1] / 0.4)
+            seg = (bass * 3800 + pad * 260).astype(np.float32)
+            out[s:s + ln] += seg[:len(out[s:s + ln])]
+    return out[:n]
+
+
+def sting():
+    """Tiếng mở đầu 'TIN NÓNG': vút lên + nện mạnh."""
+    ln = int(SR * 1.1)
+    t = np.arange(ln) / SR
+    rise_n = int(SR * 0.35)
+    rng = np.random.default_rng(1)
+    noise = rng.standard_normal(rise_n).astype(np.float32)
+    rise = np.convolve(noise, np.ones(6) / 6, 'same') * np.linspace(0, 1, rise_n) ** 2 * 7000
+    out = np.zeros(ln, np.float32)
+    out[:rise_n] += rise
+    s = rise_n
+    tb = t[:ln - s]
+    boom = (np.sin(2 * np.pi * (60 * tb + 120 * (1 - np.exp(-tb * 18)) / 18)) * np.exp(-tb * 4.5) * 14000
+            + rng.standard_normal(ln - s) * np.exp(-tb * 25) * 5000)
+    brass = sum(np.sign(np.sin(2 * np.pi * f * tb)) for f in (110, 164.8, 220)) * np.exp(-tb * 3.2) * 1400
+    out[s:] += (boom + brass).astype(np.float32)
+    return out, rise_n / SR
 
 
 def whoosh(seed=0):
     rng = np.random.default_rng(seed)
-    n = int(SR * 0.32)
+    n = int(SR * 0.3)
     x = rng.standard_normal(n).astype(np.float32)
-    x = np.convolve(x, np.ones(18) / 18, mode='same')
+    x = np.convolve(x, np.ones(14) / 14, mode='same')
     env = np.sin(np.linspace(0, np.pi, n)) ** 2
-    return x * env * 9000
+    return x * env * 10000
+
+
+def hit(seed=0):
+    """Tiếng 'bụp' nhỏ khi từ khoá tô vàng bật lên."""
+    ln = int(SR * 0.12); t = np.arange(ln) / SR
+    return (np.sin(2 * np.pi * (180 * t + 300 * (1 - np.exp(-t * 60)) / 60)) * np.exp(-t * 30) * 4200).astype(np.float32)
 
 
 def tts_all(texts, job, tmp, log):
@@ -429,6 +505,11 @@ def make_posts(tin, hook, body, cta):
 
 
 # ------------------------------------------------------------------ dựng
+
+# ------------------------------------------------------------------ dựng
+INTRO = 0.55          # giây mở đầu 'TIN NÓNG' trước khi đọc
+
+
 def build(job, out_dir, log=print):
     tin = job.get('tin') or {}
     hook = (tin.get('mo_dau') or '').strip()
@@ -446,49 +527,67 @@ def build(job, out_dir, log=print):
     log('Đang tạo giọng đọc %d câu...' % len(items))
     wavs, voice_name, fallback = tts_all([t for _, t in items], job, tmp, log)
 
-    # ghép tiếng
-    pad = {'hook': 0.35, 'cau': 0.28, 'nhanxet': 0.4, 'ket': 0.6}
+    # ---- tiếng: giọng nối liền, nghỉ rất ngắn cho nhịp nhanh
+    pad = {'hook': 0.22, 'cau': 0.12, 'nhanxet': 0.3, 'ket': 0.5}
     tracks, scenes = [], []
     for (kind, text), wv in zip(items, wavs):
         a = read_wav(wv)
+        nz = np.nonzero(np.abs(a) > 300)[0]           # cắt bớt khoảng lặng đầu/cuối của giọng
+        if len(nz):
+            a = a[max(0, nz[0] - int(0.03 * SR)):nz[-1] + int(0.06 * SR)]
         vd = len(a) / SR
-        dur = vd + pad[kind]
+        dur = vd + pad[kind] + (INTRO if kind == 'hook' else 0)
         if kind == 'ket':
-            dur = max(dur, 2.2)
-        scenes.append(Scene(kind, text, dur, vd))
+            dur = max(dur, 2.0)
+        sc = Scene(kind, text, dur, vd)
+        sc.vstart = INTRO if kind == 'hook' else 0.0
+        scenes.append(sc)
         seg = np.zeros(int(round(dur * SR)), np.float32)
-        lead = int(0.06 * SR)
-        seg[lead:lead + len(a)] = a[:len(seg) - lead]
+        s0 = int(sc.vstart * SR)
+        seg[s0:s0 + len(a)] = a[:len(seg) - s0]
         tracks.append(seg)
     voice = np.concatenate(tracks)
     total = len(voice) / SR
-    mix = voice.copy()
+    mix = voice * 1.15
     if job.get('nen_am', True) is not False:
-        mix += bed(len(mix)) * 0.55
+        m = bed(len(mix))
+        # hạ nhạc khi có giọng (ducking) để lời đọc rõ
+        env = np.convolve(np.abs(voice), np.ones(2048) / 2048, 'same')
+        duck = 1 - 0.45 * np.clip(env / 1500, 0, 1)
+        mix += m * duck * 0.62
+    st, st_hit = sting()
+    mix[:len(st)] += st[:len(mix)] * 0.9
     off = 0
     for i, sc in enumerate(scenes):
         if i:
             w = whoosh(i)
-            s = max(0, off - int(0.12 * SR)); e = min(len(mix), s + len(w))
-            mix[s:e] += w[:e - s] * 0.6
+            s = max(0, off - int(0.1 * SR)); e = min(len(mix), s + len(w))
+            mix[s:e] += w[:e - s] * 0.55
+        span = max(0.4, sc.vdur * 0.92)
+        for wd in sc.words:                       # tiếng 'bụp' khi từ khoá vàng bật lên
+            if wd['hl'] and (wd['frac'] == 0 or not sc.words[max(0, sc.words.index(wd) - 1)]['hl']):
+                s = off + int((sc.vstart + 0.05 + wd['frac'] * span) * SR)
+                h_ = hit(); e = min(len(mix), s + len(h_))
+                if s < e:
+                    mix[s:e] += h_[:e - s] * 0.5
         off += int(round(sc.dur * SR))
     peak = float(np.abs(mix).max()) or 1.0
-    if peak > 30000:
-        mix *= 30000 / peak
+    mix *= min(1.0, 31000 / peak)
     audio = os.path.join(tmp, 'mix.wav')
     with wave.open(audio, 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
         w.writeframes(mix.astype(np.int16).tobytes())
 
-    # ảnh minh họa
-    qs = [str(x or '') for x in (tin.get('anh') or [])]
+    # ---- ảnh minh họa
+    qs = [str(x or '').strip() for x in (tin.get('anh') or [])]
+    if not any(qs):
+        qs = []
     if qs:
         qs = [qs[min(k, len(qs) - 1)] for k in range(len(scenes))]
         log('Đang tìm ảnh minh họa...')
     photos = stock_photos(qs, tmp, log) if qs else [None] * len(scenes)
     pcache = {}
     for sc, ph in zip(scenes, photos):
-        sc.photo = None
         if ph:
             try:
                 if ph not in pcache:
@@ -498,14 +597,16 @@ def build(job, out_dir, log=print):
                 log('Ảnh lỗi: %s' % e)
     has_photo = any(sc.photo is not None for sc in scenes)
 
-    # hình
+    # ---- hình
     log('Đang dựng hình (%.0f giây)...' % total)
     bgarr, P = make_bg()
     date_txt = time.strftime('%d/%m/%Y', time.gmtime(time.time() + 7 * 3600))
-    stat = static_layer(tin, date_txt, has_photo)
+    over = overlay_layer(tin, date_txt, STOCK['name'] if has_photo else '')
     badge = source_badge(tin.get('nguon'))
     bx, by = W - 40 - badge.width, H - 70 - badge.height
     tag_on = pill('TIN NÓNG', 40, WHITE, RED + (255,), padx=62, weight='Black')
+    big_tag = pill('TIN NÓNG', 120, WHITE, RED + (255,), padx=60, pady=26, weight='Black', radius=24)
+    tick_im, tick_w = ticker_strip(tin.get('tieu_de') or hook)
     starts, acc = [], 0.0
     for sc in scenes:
         starts.append(acc); acc += sc.dur
@@ -516,41 +617,52 @@ def build(job, out_dir, log=print):
             i = full_idx
         else:
             i = max(k for k in range(nseg) if starts[k] <= t + 1e-6)
-        ph = scenes[i].photo
-        if ph is not None:                       # ảnh trượt chậm chéo trong suốt cảnh
-            k = 0.5 if full_idx is not None else min(1.0, (t - starts[i]) / scenes[i].dur)
-            k = k if i % 2 == 0 else 1 - k
-            ox, oy = int((PW - W) * k), int((PH - H) * (1 - k))
-            base = Image.fromarray(np.ascontiguousarray(ph[oy:oy + H, ox:ox + W]), 'RGB').convert('RGBA')
+        sc = scenes[i]
+        st = t - starts[i]
+        if sc.photo is not None:
+            k = 0.5 if full_idx is not None else min(1.0, st / sc.dur)
+            base = photo_frame(sc.photo, k, i % 2 == 1).convert('RGBA')
         else:
-            o = int(t * 40) % P
+            o = int(t * 60) % P
             base = Image.fromarray(bgarr[:, o:o + W], 'RGB').convert('RGBA')
-        base.alpha_composite(stat)
+        base.alpha_composite(over)
+        d = ImageDraw.Draw(base)
         # nhãn TIN NÓNG + chấm nhấp nháy
         base.alpha_composite(tag_on, (60, 118))
-        d = ImageDraw.Draw(base)
-        on = (int(t * 2.4) % 2 == 0)
+        on = (int(t * 3) % 2 == 0)
         cy = 118 + tag_on.height // 2
-        d.ellipse((60 + 26, cy - 11, 60 + 48, cy + 11), fill=WHITE if on else (255, 160, 160))
+        d.ellipse((60 + 26, cy - 11, 60 + 48, cy + 11), fill=WHITE if on else (255, 150, 150))
+        # dải chữ chạy tiêu đề
+        tx = int(t * 150) % tick_w
+        base.alpha_composite(tick_im.crop((tx, 0, tx + W, tick_im.height)), (0, 302))
         # thanh tiến độ kiểu story
         gap, x0, x1 = 10, 60, W - 60
         sw = (x1 - x0 - gap * (nseg - 1)) / nseg
         for k in range(nseg):
             a = x0 + k * (sw + gap)
-            d.rounded_rectangle((a, 56, a + sw, 64), radius=4, fill=(255, 255, 255, 70))
-            fr = 1.0 if k < i else (0 if k > i else min(1.0, (t - starts[k]) / scenes[k].dur))
-            if full_idx is not None and k == i:
-                fr = 1.0
+            d.rounded_rectangle((a, 56, a + sw, 64), radius=4, fill=(255, 255, 255, 80))
+            fr = 1.0 if (k < i or (full_idx is not None and k == i)) else (0 if k > i else min(1.0, (t - starts[k]) / scenes[k].dur))
             if fr > 0:
                 d.rounded_rectangle((a, 56, a + max(8, sw * fr), 64), radius=4, fill=WHITE)
-        sc = scenes[i]
-        st = t - starts[i]
-        draw_scene(base, sc, st, full=full_idx is not None)
+        if full_idx is None and i == 0 and st < INTRO:
+            # mở đầu: chớp trắng + chữ TIN NÓNG đóng dấu giữa màn hình
+            k = st / INTRO
+            if k < 0.25:
+                fl = Image.new('RGBA', (W, H), (255, 255, 255, int(255 * (1 - k / 0.25))))
+                base.alpha_composite(fl)
+            s = 2.2 - 1.2 * min(1, k / 0.3)
+            im = big_tag.resize((int(big_tag.width * s), int(big_tag.height * s)), Image.BILINEAR)
+            base.alpha_composite(im, ((W - im.width) // 2, TEXT_MID - im.height // 2))
+        else:
+            draw_scene(base, sc, st - sc.vstart, full=full_idx is not None)
+        # khung đỏ nháy ở câu mở đầu
+        if sc.kind == 'hook' and full_idx is None and int(t * 4) % 2 == 0:
+            d.rectangle((0, 0, W - 1, H - 1), outline=RED, width=14)
         # vệt đỏ quét khi chuyển cảnh
         if full_idx is None and i > 0 and st < 0.14:
             k = st / 0.14
-            xa = int(-W + k * 2 * W)
-            d.polygon([(xa, CARD_Y0 - 20), (xa + W * 0.22, CARD_Y0 - 20), (xa + W * 0.12, CARD_Y1 + 20), (xa - W * 0.1, CARD_Y1 + 20)], fill=RED + (230,))
+            xa = int(-W * 0.3 + k * 1.6 * W)
+            d.polygon([(xa, TEXT_MID - 330), (xa + W * 0.22, TEXT_MID - 330), (xa + W * 0.12, TEXT_MID + 330), (xa - W * 0.1, TEXT_MID + 330)], fill=RED + (235,))
         base.alpha_composite(badge, (bx, by))
         return base.convert('RGB')
 
@@ -562,7 +674,7 @@ def build(job, out_dir, log=print):
     ff = E.ffmpeg_exe()
     silent = os.path.join(tmp, 'v.mp4')
     p = subprocess.Popen([ff, '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % (W, H),
-                          '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21',
+                          '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20',
                           '-pix_fmt', 'yuv420p', silent], stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     n = int(total * FPS)
     for f in range(n):
@@ -593,6 +705,8 @@ def main(job, out_dir, slug):
                     size=os.path.getsize(os.path.join(out_dir, 'video.mp4')))
         if r['fallback']:
             info['fallback'] = r['fallback']
+        if STOCK['name']:
+            info['credit'] = 'Ảnh minh họa: ' + STOCK['name']
     except E.VideoError as e:
         info['error'] = str(e)
     except Exception as e:
