@@ -525,6 +525,23 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
     <button class="btn main" id="btRead">⚡ ĐỌC CÁC BÀI & VIẾT BẢN TIN</button>
     <div class="hint" id="btProg"></div>
   </div>
+  <div class="card" id="tdCard">
+    <div class="hd"><h2>🤖 Tự động hằng ngày</h2><label class="chk" style="margin:0"><input type="checkbox" id="tdBat"> Bật</label></div>
+    <div class="hint">Đến giờ hẹn máy tự lấy tin nóng nhất <b>chưa làm</b>, viết, kiểm tra, dựng video 60 giây rồi gửi video qua Telegram cho anh duyệt và đăng.</div>
+    <label class="f">Giờ làm bản tin (nên đặt sớm hơn giờ muốn đăng khoảng 30 phút)</label>
+    <div class="row"><input type="time" id="tdG1" style="flex:1"><input type="time" id="tdG2" style="flex:1"><input type="time" id="tdG3" style="flex:1"></div>
+    <div class="row" style="margin-top:8px"><select id="tdSo" style="flex:1"><option value="5">5 tin</option><option value="6" selected>6 tin</option><option value="7">7 tin</option></select>
+      <select id="tdCd" style="flex:2"><option value="nong">🔥 Nóng nhất – trong nước & thế giới</option><option value="thoisu">Thời sự – xã hội</option><option value="thegioi">Thế giới</option><option value="kinhdoanh">Kinh doanh</option><option value="phapluat">Pháp luật</option><option value="giaoduc">Giáo dục</option></select></div>
+    <div class="hint">Tên kênh, khung hình, kiểu chữ, giọng đọc, tốc độ lấy theo các ô bên dưới (phần "Kiểm tra bản tin") lúc bấm Lưu.</div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" id="tdLuu" style="flex:1">💾 Lưu cài đặt</button><button class="btn sm" id="tdThu" style="flex:1">▶️ Chạy thử ngay</button></div>
+    <div class="hint" id="tdTT"></div>
+    <details style="margin-top:6px"><summary class="hint" style="cursor:pointer">📲 Cách nhận video qua Telegram (làm 1 lần)</summary><div class="hint">
+      1. Trong Telegram, tìm <b>@BotFather</b> → gõ <b>/newbot</b> → đặt tên → nhận một mã dạng <i>123456:ABC...</i><br>
+      2. Mở GitHub repo hdvideos → Settings → Secrets and variables → Actions → New repository secret: tên <b>TG_TOKEN</b>, dán mã đó.<br>
+      3. Thêm một secret nữa: tên <b>HDV_PASS</b>, nội dung là mật khẩu quản lý của trang này.<br>
+      4. Mở bot vừa tạo trong Telegram, bấm <b>Start</b> (/start).<br>
+      5. Bấm <b>Chạy thử ngay</b> ở trên: vài phút sau video sẽ về Telegram.</div></details>
+  </div>
   <div class="card hide" id="btEdit">
     <h2>Kiểm tra bản tin</h2>
     <label class="f" for="btKenh">Tên kênh</label>
@@ -2263,6 +2280,37 @@ function tinPosts(btn, i) {
 }
 $('tinReload').onclick = tinList;
 
+
+// ---------- BẢN TIN TỰ ĐỘNG HẰNG NGÀY
+let tdLoaded = false;
+async function tdLoad() {
+  if (tdLoaded) return; tdLoaded = true;
+  try {
+    const c = await api('/api/tin/tudong');
+    $('tdBat').checked = !!c.bat;
+    const g = c.gio && c.gio.length ? c.gio : ['06:30', '11:30', '19:00'];
+    ['tdG1', 'tdG2', 'tdG3'].forEach((id, i) => $(id).value = g[i] || '');
+    $('tdSo').value = String(c.so_tin || 6); $('tdCd').value = c.chu_de || 'nong';
+    const last = (c.da_chay || []).slice(-3).reverse();
+    $('tdTT').innerHTML = (c.bat ? '🟢 Đang bật' : '⚪ Đang tắt') + (c.tg_chat ? ' · Telegram đã kết nối' : ' · Chưa kết nối Telegram')
+      + (last.length ? '<br>Lần chạy gần nhất: ' + last.map(esc).join(', ') : '');
+  } catch (e) { $('tdTT').textContent = e.message; }
+}
+async function tdSave(chay) {
+  let voice = $('btVoice').value, vieneu_voice = '';
+  if (voice.startsWith('vn:')) { vieneu_voice = voice.slice(3); voice = 'vieneu'; }
+  const body = { bat: $('tdBat').checked, gio: ['tdG1', 'tdG2', 'tdG3'].map(id => $(id).value).filter(Boolean), so_tin: +$('tdSo').value,
+    chu_de: $('tdCd').value, fmt: BT.fmt || 'doc', kieu_chu: $('btKieu').value, kenh: $('btKenh').value.trim() || store.get('tin_kenh', ''),
+    voice, vieneu_voice, rate: +$('btRate').value, nen_am: $('btBed').checked, chay_ngay: !!chay };
+  try {
+    await api('/api/tin/tudong', body);
+    toast(chay ? 'Đã lưu và bắt đầu chạy thử. Khoảng 5–10 phút nữa video sẽ về Telegram và hiện ở danh sách bên dưới.' : 'Đã lưu cài đặt tự động', 6000);
+    tdLoaded = false; tdLoad();
+  } catch (e) { toast(e.message, 6000); }
+}
+$('tdLuu').onclick = () => tdSave(false);
+$('tdThu').onclick = () => { if (confirm('Chạy thử bản tin tự động ngay bây giờ?')) tdSave(true); };
+
 // ---------- BẢN TIN NHIỀU TIN
 let BT = store.get('bt_draft', null) || { fmt: 'ngang', items: [], chao: '', ket: '' };
 let BT_GOIY = [];
@@ -2289,7 +2337,7 @@ function btOpen() {
   $('btChao').value = BT.chao || ''; $('btKet').value = BT.ket || '';
   $('btSo').value = store.get('bt_so', '6');
   { const h = new Date().getHours(); $('btBuoi').value = h < 11 ? 'sang' : (h < 16 ? 'trua' : 'toi'); }
-  btFmtDraw(); btDraw(); btCheDoDraw();
+  btFmtDraw(); btDraw(); btCheDoDraw(); tdLoad();
   if (BT.items.length) $('btEdit').classList.remove('hide');
 }
 
@@ -2314,8 +2362,8 @@ $('btGoiy').onclick = async () => {
   try {
     const d = await api('/api/tin/goiy?cd=' + $('btCd').value);
     BT_GOIY = d.items;
-    $('btList').innerHTML = d.items.length ? d.items.map((it, i) => `<label class="chk" style="align-items:flex-start;padding:8px 0;border-bottom:1px solid #eee">
-      <input type="checkbox" data-i="${i}" style="margin-top:4px"><span><b>${esc(it.title)}</b><br><small style="color:#777">${esc(it.nguon)}${it.t ? ' · ' + when(Math.floor(it.t / 1000)) : ''}</small></span></label>`).join('')
+    $('btList').innerHTML = d.items.length ? d.items.map((it, i) => `<label class="chk" style="align-items:flex-start;padding:8px 0;border-bottom:1px solid #eee;${it.da_dang ? 'opacity:.45' : ''}">
+      <input type="checkbox" data-i="${i}" style="margin-top:4px"><span><b>${it.nong ? '🔥'.repeat(Math.min(3, it.nong)) + ' ' : ''}${esc(it.title)}</b><br><small style="color:#777">${esc(it.nguon)}${it.t ? ' · ' + when(Math.floor(it.t / 1000)) : ''}${it.da_dang ? ' · <b style="color:#e2232b">✓ đã làm video</b>' : ''}</small></span></label>`).join('')
       : '<div class="empty">Không lấy được tin từ mục này, thử mục khác.</div>';
     document.querySelectorAll('#btList input').forEach(x => x.onchange = btCount);
   } catch (e) { toast(e.message, 5000); }
