@@ -78,7 +78,9 @@ def tg_chat(token, cfg):
     if cfg.get('tg_chat'):
         return cfg['tg_chat']
     try:
-        ups = tg(token, 'getUpdates').get('result', [])
+        res = tg(token, 'getUpdates')
+        print('Telegram getUpdates:', json.dumps(res, ensure_ascii=False)[:300])
+        ups = res.get('result', [])
         for u in reversed(ups):
             m = u.get('message') or u.get('my_chat_member') or {}
             c = (m.get('chat') or {}).get('id')
