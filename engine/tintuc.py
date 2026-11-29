@@ -161,7 +161,7 @@ def overlay_layer(tin, date_txt, stock):
 def ticker_strip(text):
     """Dải chữ chạy tiêu đề tin (đen - vàng), trả ảnh dài để cắt trượt."""
     f = F(38, 'ExtraBold')
-    text = '   ●   '.join([plain(text).upper()] * 2) + '   ●   '
+    text = '   •   '.join([plain(text).upper()] * 2) + '   •   '
     tw = int(f.getlength(text))
     im = Image.new('RGBA', (tw * 2 + W, 64), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
@@ -341,7 +341,7 @@ def draw_scene(base, sc, t, full=False):
 
 # ------------------------------------------------------------------ âm thanh (tự tổng hợp, không vướng bản quyền)
 SR = 44100
-BPM = 126
+BPM = 136
 
 
 def read_wav(p):
@@ -358,49 +358,56 @@ def _env(n, attack, decay):
 
 
 def bed(n, seed=3):
-    """Nhạc nền bản tin dồn dập: trống kick, hi-hat, tiếng đếm nhịp, bass + hợp âm căng (Am - F - C - G)."""
+    """Nhạc nền kiểu bản tin / podcast thời sự (tự sáng tác bằng code, không vướng bản quyền):
+    136 BPM, giọng Si thứ: bass trầm ngân dài (Bm - G - A - F#), hi-hat móc đều, kick thưa,
+    tiếng 'pluck' rải hợp âm dồn dập ở quãng cao tạo cảm giác căng, khẩn trương."""
     rng = np.random.default_rng(seed)
-    out = np.zeros(n + SR, np.float32)
+    out = np.zeros(n + 2 * SR, np.float32)
     beat = 60.0 / BPM
     nb = int(n / SR / beat) + 2
-    # kick
-    kl = int(SR * 0.28); tk = np.arange(kl) / SR
-    kick = np.sin(2 * np.pi * (48 * tk + 90 * (1 - np.exp(-tk * 30)) / 30)) * np.exp(-tk * 11)
-    # hi-hat
-    hl = int(SR * 0.05)
+    kl = int(SR * 0.3); tk = np.arange(kl) / SR
+    kick = np.sin(2 * np.pi * (45 * tk + 80 * (1 - np.exp(-tk * 28)) / 28)) * np.exp(-tk * 9)
+    hl = int(SR * 0.045)
     hat = rng.standard_normal(hl).astype(np.float32)
-    hat = (hat - np.convolve(hat, np.ones(4) / 4, 'same')) * _env(hl, 0.001, 0.012)
-    # tiếng "tick" kiểu đồng hồ bản tin
-    cl = int(SR * 0.02); tc = np.arange(cl) / SR
-    tick = np.sin(2 * np.pi * 2400 * tc) * np.exp(-tc * 260)
-    # bass + pad theo vòng hợp âm
-    roots = [55.0, 43.65, 65.41, 49.0]               # A1 F1 C2 G1
-    chords = [(220, 261.6, 329.6), (174.6, 220, 261.6), (196, 261.6, 329.6), (196, 246.9, 293.7)]
+    hat = (hat - np.convolve(hat, np.ones(5) / 5, 'same')) * _env(hl, 0.001, 0.010)
+    roots = [61.74, 49.0, 55.0, 46.25]                                   # B1 G1 A1 F#1
+    chords = [(246.9, 293.7, 370.0), (196.0, 246.9, 293.7), (220.0, 277.2, 329.6), (185.0, 233.1, 277.2)]
+    bar_len = int(beat * 4 * SR)
     for b in range(nb):
         s = int(b * beat * SR)
         if s >= n:
             break
-        out[s:s + kl] += kick[:len(out[s:s + kl])] * 7000
-        for half in (0, 0.5):
-            s2 = int((b + half) * beat * SR)
-            out[s2:s2 + hl] += hat[:len(out[s2:s2 + hl])] * (2600 if half else 1400)
-        if b % 2 == 0:
-            out[s:s + cl] += tick[:len(out[s:s + cl])] * 1800
-        bar = (b // 4) % 4
-        # bass móc 8 nốt / ô nhịp
+        bar = (b // 8) % 4                                                # mỗi hợp âm 2 ô nhịp
+        if b % 4 in (0, 2):
+            out[s:s + kl] += kick[:len(out[s:s + kl])] * (6500 if b % 4 == 0 else 4200)
         for q in (0, 0.5):
-            s3 = int((b + q) * beat * SR)
-            ln = int(beat * 0.5 * SR)
+            s2 = int((b + q) * beat * SR)
+            out[s2:s2 + hl] += hat[:len(out[s2:s2 + hl])] * (2400 if q else 1300)
+        if b % 2 == 1:                                                    # tiếng vỗ nhẹ phách 2, 4
+            cl = int(SR * 0.12)
+            clap = rng.standard_normal(cl).astype(np.float32)
+            clap = np.convolve(clap, np.ones(3) / 3, 'same') * _env(cl, 0.002, 0.035)
+            out[s:s + cl] += clap[:len(out[s:s + cl])] * 2600
+        # pluck rải hợp âm 16 nốt / ô nhịp
+        ch = chords[bar]
+        seq = [ch[0] * 2, ch[1] * 2, ch[2] * 2, ch[1] * 2]
+        for k16 in range(4):
+            s4 = int((b + k16 / 4) * beat * SR)
+            ln = int(beat / 4 * SR * 1.6)
             tt = np.arange(ln) / SR
-            f0 = roots[bar] * (2 if q else 1)
-            note = (np.sign(np.sin(2 * np.pi * f0 * tt)) * 0.35 + np.sin(2 * np.pi * f0 * tt)) * _env(ln, 0.004, 0.12)
-            out[s3:s3 + ln] += note[:len(out[s3:s3 + ln])] * 2300
-        if b % 4 == 0:                                # hợp âm căng, nhỏ
-            ln = int(beat * 4 * SR)
+            f0 = seq[k16]
+            pl = (np.sin(2 * np.pi * f0 * tt) + 0.4 * np.sin(2 * np.pi * f0 * 2 * tt) + 0.15 * np.sign(np.sin(2 * np.pi * f0 * tt))) * _env(ln, 0.002, 0.07)
+            out[s4:s4 + ln] += pl[:len(out[s4:s4 + ln])].astype(np.float32) * (900 if k16 == 0 else 600)
+        if b % 8 == 0:                                                    # bass ngân + pad tối
+            ln = bar_len * 2
             tt = np.arange(ln) / SR
-            pad = sum(np.sin(2 * np.pi * f * tt) + 0.3 * np.sin(2 * np.pi * f * 2.005 * tt) for f in chords[bar])
-            pad *= np.minimum(1, tt / 0.3) * np.minimum(1, (tt[::-1]) / 0.2)
-            out[s:s + ln] += pad[:len(out[s:s + ln])].astype(np.float32) * 330
+            r = roots[bar]
+            bass = (np.sin(2 * np.pi * r * tt) + 0.5 * np.sin(2 * np.pi * r * 2 * tt) + 0.25 * np.sin(2 * np.pi * r * 3 * tt))
+            bass *= (0.75 + 0.25 * np.sin(2 * np.pi * (BPM / 60) * tt - np.pi / 2)) * np.minimum(1, tt / 0.05) * np.minimum(1, tt[::-1] / 0.1)
+            pad = sum(np.sin(2 * np.pi * f * tt) + 0.25 * np.sin(2 * np.pi * f * 1.003 * tt) for f in chords[bar])
+            pad *= np.minimum(1, tt / 0.6) * np.minimum(1, tt[::-1] / 0.4)
+            seg = (bass * 3800 + pad * 260).astype(np.float32)
+            out[s:s + ln] += seg[:len(out[s:s + ln])]
     return out[:n]
 
 
