@@ -29,7 +29,7 @@ PANTS = (34, 49, 63)
 SKIN = (242, 201, 160)
 YEL = (255, 212, 0)
 ORG = (255, 84, 46)
-PX0, PY0, PW, PH = 0, 470, 1080, 1080          # khung cảnh giữa màn hình
+PX0, PY0, PW, PH = 0, 560, 1080, 1000          # khung cảnh; đáy 1560 để chừa chỗ tên trang/chú thích của Facebook, TikTok
 S = 3                                          # vẽ to gấp 3 rồi thu nhỏ cho mịn nét
 CW, CH = 420, 720                              # khung vẽ nhân vật (điểm gốc: giữa, đỉnh)
 SCENES = ('san_vuon', 'hien_nha', 'pho', 'phong', 'cafe', 'duong', 'san_khau', 'thien_nhien')
@@ -142,10 +142,12 @@ class Painter:
     def scene(self, kind):
         import io
         sv = self.svg('', '', '', {}, nen=kind)
-        r = subprocess.run(['rsvg-convert', '-w', str(PW), '-h', str(PH)], input=sv.encode('utf-8'), capture_output=True)
+        r = subprocess.run(['rsvg-convert', '-w', str(PW)], input=sv.encode('utf-8'), capture_output=True)
         if r.returncode != 0:
             raise E.VideoError('rsvg-convert lỗi khi vẽ nền: ' + r.stderr.decode('utf-8', 'ignore')[-300:])
-        return Image.open(io.BytesIO(r.stdout)).convert('RGB')
+        im = Image.open(io.BytesIO(r.stdout)).convert('RGB')
+        top = max(0, (im.height - PH) // 2)                       # cắt bớt trên dưới cho vừa khung, không bóp méo
+        return im.crop((0, top, PW, top + PH))
 
     def close(self):
         try:
@@ -425,15 +427,39 @@ def build(job, out_dir, log=print):
     for i, ln in enumerate(tt):
         im = stroke_text(ln.upper(), 92 if len(ln) < 18 else 74, YEL if i == 0 else ORG, 8, W - 80)
         title.alpha_composite(im, (0, y)); y += im.height - 10
-    title_y = max(40, PY0 - y - 40)
-    mark = T.pill('ngam.blog', 34, (255, 255, 255), (0, 0, 0, 150), padx=20, pady=8, weight='ExtraBold', radius=12)
-    tags = {ai: T.pill(TEN[ai], 40, (30, 30, 30), MAU[ai] + (255,), padx=22, pady=6, weight='Black', radius=14) for ai in TEN}
+    # Vùng an toàn: Facebook/TikTok che ~230px phía trên (nút quay lại, tìm kiếm), ~360px phía dưới (tên trang, chú thích)
+    # và cột nút bên phải. Tiêu đề + tên miền ở dải trên, phụ đề nằm trên phần trời/tường của khung cảnh, giữa màn hình.
+    brand = stroke_text('ngam.blog', 40, (255, 236, 179), 4, W - 100, 'ExtraBold')
+    title_y = max(200, PY0 - y - brand.height - 10)
+    brand_y = title_y + y - 6
+    cta = stroke_text('Đọc thêm tại NGAM.BLOG', 50, YEL, 5, W - 100)
     sub_cache = {}
+    SF = F(60, 'Black')
+    SMAX = W - 240                                              # chừa 120px mỗi bên (cột nút của Facebook/TikTok ở bên phải)
 
-    def sub_img(txt):
-        if txt not in sub_cache:
-            sub_cache[txt] = stroke_text(txt, 64, (255, 255, 255), 6, W - 120, 'Black')
-        return sub_cache[txt]
+    def sub_img(words, k):
+        """Phụ đề theo lời nói: tối đa 2 dòng, chữ đang đọc tô vàng."""
+        key = (tuple(words), k)
+        if key in sub_cache:
+            return sub_cache[key]
+        lines, cur = [], []
+        for wi, w_ in enumerate(words):
+            if cur and SF.getlength(' '.join(x for _, x in cur + [(wi, w_)])) > SMAX:
+                lines.append(cur); cur = []
+            cur.append((wi, w_))
+        if cur:
+            lines.append(cur)
+        lh = 74
+        im = Image.new('RGBA', (W, lh * len(lines) + 24), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        sp = SF.getlength(' ')
+        for li, ln in enumerate(lines):
+            x = (W - SF.getlength(' '.join(x for _, x in ln))) / 2
+            for wi, w_ in ln:
+                d.text((x, li * lh + 8), w_, font=SF, fill=YEL if wi == k else (255, 255, 255), stroke_width=7, stroke_fill=(12, 14, 18))
+                x += SF.getlength(w_) + sp
+        sub_cache[key] = im
+        return im
     for it in items:
         it['chunks'] = chunks(it['loi'])
     quote_card = None
@@ -446,7 +472,16 @@ def build(job, out_dir, log=print):
         dq.rounded_rectangle((0, 0, 879, hh - 1), radius=30, fill=(255, 252, 244, 246), outline=YEL, width=6)
         for i, ln in enumerate(lines):
             dq.text(((880 - f.getlength(ln)) / 2, 36 + i * 70), ln, font=f, fill=INK)
-    cta = stroke_text('Đọc thêm tại NGAM.BLOG', 58, YEL, 6, W - 100)
+    # nền sàn kéo dài xuống dưới khung cảnh (vùng bị chú thích Facebook che) cho khỏi trống
+    floor = bg.crop((0, PH - 24, PW, PH)).resize((1, 1), Image.BOX).resize((PW, H - PY0 - PH)).convert('RGBA')
+    fo = Image.new('RGBA', floor.size, (0, 0, 0, 0))
+    fd = ImageDraw.Draw(fo)
+    for yy in range(floor.height):
+        fd.line([(0, yy), (PW, yy)], fill=BG + (int(255 * min(1, 0.15 + 0.85 * yy / floor.height)),))
+    floor.alpha_composite(fo)
+    shade = Image.new('RGBA', (PW, 260), (0, 0, 0, 0))
+    for yy in range(260):
+        ImageDraw.Draw(shade).line([(0, yy), (PW, yy)], fill=(0, 0, 0, int(120 * (1 - yy / 260))))
     rng = np.random.default_rng(7)
     blinks = {'ong': set(), 'be': set()}
     for ai, (lo, hi) in (('ong', (2.8, 4.8)), ('be', (2.0, 3.6))):
@@ -455,7 +490,7 @@ def build(job, out_dir, log=print):
             for k in range(3):
                 blinks[ai].add(int(tb * FPS) + k)
             tb += rng.uniform(lo, hi)
-    H_ONG, H_BE = 1000, 800
+    H_ONG, H_BE = 840, 672
 
     def frame(fi):
         t = fi / FPS
@@ -496,25 +531,33 @@ def build(job, out_dir, log=print):
             if k < 1:
                 qc.putalpha(qc.getchannel('A').point(lambda v: int(v * k)))
             panel.alpha_composite(qc, ((PW - qc.width) // 2, 24))
-        panel.alpha_composite(mark, (PW - mark.width - 24, PH - mark.height - 20))
         if i == 0 and st < 0.3:
             panel.alpha_composite(Image.new('RGBA', panel.size, (0, 0, 0, int(255 * (1 - st / 0.3)))))
+        if not it.get('ket'):
+            panel.alpha_composite(shade, (0, 0))
         base.alpha_composite(panel, (PX0, PY0))
-        ysub = PY0 + PH + 40
+        base.alpha_composite(floor, (0, PY0 + PH))
         if it.get('ket'):
-            base.alpha_composite(cta, (0, ysub + 30))
+            base.alpha_composite(cta, (0, brand_y))
         else:
-            tg = tags[it['ai']]
-            base.alpha_composite(tg, ((W - tg.width) // 2, ysub))
+            base.alpha_composite(brand, (0, brand_y))
             cks = it['chunks']
             tot = sum(len(c) for c in cks) or 1
             pos = max(0.0, (st - it['lead']) / max(0.4, it['vd'])) * tot
-            acc_, curc = 0, cks[-1]
+            acc_, curc, off = 0, cks[-1], len(cks[-1])
             for c in cks:
+                if pos <= acc_ + len(c):
+                    curc, off = c, pos - acc_; break
                 acc_ += len(c)
-                if pos <= acc_:
-                    curc = c; break
-            base.alpha_composite(sub_img(curc), (0, ysub + tg.height + 14))
+            words = curc.split()
+            k, a2 = len(words) - 1, 0
+            for wi, w_ in enumerate(words):
+                a2 += len(w_) + 1
+                if off <= a2:
+                    k = wi; break
+            if st < it['lead']:
+                k = -1
+            base.alpha_composite(sub_img(words, k), (0, PY0 + 22))
         return base.convert('RGB')
 
     try:
