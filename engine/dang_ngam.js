@@ -64,7 +64,7 @@ const val = v => typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'nu
   const cat = CATS.includes(ng.chu_de) ? ng.chu_de : 'Ngẫm sự đời';
   const mood = MOODS.includes(ng.tam_trang) ? ng.tam_trang : 'Sâu sắc';
   const slug = slugify(cau) + '-' + String(Date.now()).slice(-6);
-  const doc = { content: cau, author: 'NGẪM', authorId: 'ngam-video', authorDisplayName: 'NGẪM', authorPhotoURL: '',
+  const doc = { content: cau, author: 'NGẪM', authorId: '', authorDisplayName: 'NGẪM', authorPhotoURL: '',
     category: cat, mood, tags: ['video'], isApproved: true, isFeatured: false, createdAt: Date.now(), views: 0, likes: 0, reportCount: 0,
     backgroundType: 'gradient', color: '', imageUrl: '', textColor: '', fontFamily: 'font-serif', audioUrl: '', videoUrl: video, slug };
   const fields = {}; for (const k in doc) fields[k] = val(doc[k]);
