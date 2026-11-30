@@ -32,7 +32,8 @@ ORG = (255, 84, 46)
 PX0, PY0, PW, PH = 0, 470, 1080, 1080          # khung cảnh giữa màn hình
 S = 3                                          # vẽ to gấp 3 rồi thu nhỏ cho mịn nét
 CW, CH = 420, 720                              # khung vẽ nhân vật (điểm gốc: giữa, đỉnh)
-SCENES = ('pho', 'phong', 'cafe', 'duong', 'san_khau', 'thien_nhien')
+SCENES = ('san_vuon', 'hien_nha', 'pho', 'phong', 'cafe', 'duong', 'san_khau', 'thien_nhien')
+SVG_SCENES = ('san_vuon', 'hien_nha')
 
 
 # ------------------------------------------------------------------ vẽ cơ bản (toạ độ đã nhân S)
@@ -118,8 +119,8 @@ class Painter:
         self.cache = {}
         self.n = 0
 
-    def svg(self, cid, view, expr, opts):
-        self.p.stdin.write(json.dumps({'cid': cid, 'view': view, 'expr': expr, 'opts': opts}) + '\n')
+    def svg(self, cid, view, expr, opts, nen=None):
+        self.p.stdin.write(json.dumps({'cid': cid, 'view': view, 'expr': expr, 'opts': opts, 'nen': nen}) + '\n')
         self.p.stdin.flush()
         out = json.loads(self.p.stdout.readline())
         if out.startswith('ERR'):
@@ -137,6 +138,14 @@ class Painter:
             self.cache[key] = Image.open(io.BytesIO(r.stdout)).convert('RGBA')
             self.n += 1
         return self.cache[key]
+
+    def scene(self, kind):
+        import io
+        sv = self.svg('', '', '', {}, nen=kind)
+        r = subprocess.run(['rsvg-convert', '-w', str(PW), '-h', str(PH)], input=sv.encode('utf-8'), capture_output=True)
+        if r.returncode != 0:
+            raise E.VideoError('rsvg-convert lỗi khi vẽ nền: ' + r.stderr.decode('utf-8', 'ignore')[-300:])
+        return Image.open(io.BytesIO(r.stdout)).convert('RGB')
 
     def close(self):
         try:
@@ -364,7 +373,7 @@ def build(job, out_dir, log=print):
     ket = plain(ng.get('ket') or ng.get('cau') or '')
     if ket:
         items.append({'ai': 'ong', 'loi': ket, 'cam_xuc': 'vui_ve', 'tu_the': 'dung', 'nghe': 'vui_ve', 'ket': True})
-    scene = ng.get('boi_canh') if ng.get('boi_canh') in SCENES else 'thien_nhien'
+    scene = ng.get('boi_canh') if ng.get('boi_canh') in SCENES else 'san_vuon'
     tmp = tempfile.mkdtemp(prefix='ngam_')
     log('Đang tạo giọng đọc %d câu...' % len(items))
     wavs, voice_name, fallback = voices_for(items, job, tmp, log)
@@ -408,7 +417,8 @@ def build(job, out_dir, log=print):
 
     # ---- lớp cố định
     log('Đang vẽ bối cảnh...')
-    bg = scene_img(scene, 3)
+    painter = Painter()
+    bg = painter.scene(scene) if scene in SVG_SCENES else scene_img(scene, 3)
     tt = [x.strip() for x in re.split(r'[|\n]', ng.get('tieu_de') or '') if x.strip()][:2] or ['Ngẫm']
     title = Image.new('RGBA', (W, 400), (0, 0, 0, 0))
     y = 0
@@ -445,7 +455,6 @@ def build(job, out_dir, log=print):
             for k in range(3):
                 blinks[ai].add(int(tb * FPS) + k)
             tb += rng.uniform(lo, hi)
-    painter = Painter()
     H_ONG, H_BE = 1000, 800
 
     def frame(fi):

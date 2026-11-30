@@ -2317,7 +2317,7 @@ $('tinReload').onclick = tinList;
 const NG_CX = [['binh_thuong', 'Bình thường'], ['vui_ve', 'Vui vẻ'], ['cuoi_lon', 'Cười lớn'], ['buon_ba', 'Buồn'], ['khoc', 'Khóc'], ['tuc_gian', 'Tức giận'],
   ['ngac_nhien', 'Ngạc nhiên'], ['so_hai', 'Sợ hãi'], ['suy_nghi', 'Suy nghĩ'], ['dang_noi', 'Đang nói']];
 const NG_TT = [['', '— tư thế —'], ['dung', 'Đứng'], ['vay_tay', 'Vẫy tay'], ['khoanh_tay', 'Khoanh tay'], ['gai_dau', 'Gãi đầu'], ['chong_hong', 'Chống hông'], ['om_sach', 'Ôm sách']];
-const NG_BC = [['thien_nhien', 'Hoàng hôn trên đồi'], ['phong', 'Trong nhà'], ['duong', 'Con đường'], ['pho', 'Phố đêm'], ['cafe', 'Quán nước'], ['san_khau', 'Sân khấu']];
+const NG_BC = [['san_vuon', 'Sân vườn quê'], ['hien_nha', 'Hiên nhà quê'], ['thien_nhien', 'Hoàng hôn trên đồi'], ['phong', 'Trong nhà'], ['duong', 'Con đường'], ['pho', 'Phố đêm'], ['cafe', 'Quán nước'], ['san_khau', 'Sân khấu']];
 let NG = store.get('ng2_draft', null) || { thoai: [] };
 let NG_LIST = [];
 function ngSave() { NG.t1 = $('ngT1').value; NG.t2 = $('ngT2').value; NG.ket = $('ngKet').value; NG.boi_canh = $('ngBC').value; store.set('ng2_draft', NG); ngEst(); }
@@ -2331,7 +2331,7 @@ function ngOpen() {
     (store.get('voices', []) || []).forEach(l => sel.appendChild(new Option(l.replace(/^⭐\s*/, '★ '), 'vn:' + l)));
     sel.value = store.get(id, def); if (!sel.value) sel.value = def;
   }
-  $('ngBC').innerHTML = ngOpt(NG_BC, NG.boi_canh || 'thien_nhien');
+  $('ngBC').innerHTML = ngOpt(NG_BC, NG.boi_canh || 'san_vuon');
   $('ngCau').value = NG.cau || ''; $('ngChuDe').value = NG.chu_de || '';
   $('ngT1').value = NG.t1 || ''; $('ngT2').value = NG.t2 || ''; $('ngKet').value = NG.ket || '';
   if (NG.thoai.length) { $('ngEdit').classList.remove('hide'); ngDraw(); }
@@ -2383,7 +2383,7 @@ $('ngViet').onclick = async () => {
     const [t1, t2] = (d.tieu_de || '').split('|');
     NG.thoai = d.thoai; NG.t1 = (t1 || '').trim(); NG.t2 = (t2 || '').trim(); NG.ket = d.ket; NG.cau = cau;
     if (NG_BC.some(x => x[0] === d.boi_canh)) NG.boi_canh = d.boi_canh;
-    $('ngT1').value = NG.t1; $('ngT2').value = NG.t2; $('ngKet').value = NG.ket; $('ngBC').value = NG.boi_canh || 'thien_nhien';
+    $('ngT1').value = NG.t1; $('ngT2').value = NG.t2; $('ngKet').value = NG.ket; $('ngBC').value = NG.boi_canh || 'san_vuon';
     ngDraw(); ngSave(); $('ngEdit').classList.remove('hide');
     $('ngEdit').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) { toast(e.message, 6000); }
