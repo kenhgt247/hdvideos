@@ -1047,6 +1047,24 @@ TRẢ VỀ DUY NHẤT JSON: {"tieu_de": "...|...", "boi_canh": "...", "thoai": [
 function ngJson(text) { const raw = text.replace(/```json|```/g, ''); return JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); }
 
 
+// Phát video Ngẫm cho trang ngam.blog: lấy từ GitHub Release nhưng trả đúng loại "video/mp4" và hỗ trợ tua (Range),
+// vì Safari trên iPhone không phát được file GitHub gửi kiểu "application/octet-stream".
+async function ngVideo(req, p) {
+  const m = p.match(/^\/ngam-v\/(job-[a-z0-9]+)\/([^/]+\.(mp4|jpg))$/i);
+  if (!m || !['GET', 'HEAD'].includes(req.method)) return new Response('Không tìm thấy', { status: 404 });
+  const up = `https://github.com/kenhgt247/hdvideos/releases/download/${m[1]}/${m[2]}`;
+  const h = {}; const range = req.headers.get('range'); if (range) h.range = range;
+  const r = await fetch(up, { method: req.method, headers: h, redirect: 'follow' });
+  if (!r.ok && r.status !== 206) return new Response('Không tìm thấy video', { status: r.status === 416 ? 416 : 404 });
+  const out = new Headers();
+  for (const k of ['content-length', 'content-range', 'etag', 'last-modified']) { const v = r.headers.get(k); if (v) out.set(k, v); }
+  out.set('content-type', m[3].toLowerCase() === 'mp4' ? 'video/mp4' : 'image/jpeg');
+  out.set('accept-ranges', 'bytes');
+  out.set('cache-control', 'public, max-age=86400');
+  out.set('access-control-allow-origin', '*');
+  return new Response(req.method === 'HEAD' ? null : r.body, { status: r.status, headers: out });
+}
+
 async function ngamRoute(req, env, ctx, url, p, admin) {
   if (!p.startsWith('/api/ngam/')) return null;
   if (!admin) return err(ADMIN_ONLY, 403);
@@ -1462,6 +1480,7 @@ export default {
     const p = url.pathname;
     try {
       if (p === '/manifest.webmanifest') return new Response(MANIFEST, { headers: { 'content-type': 'application/manifest+json' } });
+      if (p.startsWith('/ngam-v/')) return ngVideo(req, p);
       if (p === '/img/logo') return lvLogo(req, env, ctx, url);
       if (p === '/api/login' && req.method === 'POST') {
         const { password } = await req.json().catch(() => ({}));

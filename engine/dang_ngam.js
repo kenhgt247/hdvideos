@@ -53,8 +53,9 @@ const val = v => typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'nu
   const q = await fetch(base + '/documents:runQuery', { method: 'POST', headers: H, body: JSON.stringify({ structuredQuery: {
     from: [{ collectionId: 'quotes' }], where: { fieldFilter: { field: { fieldPath: 'content' }, op: 'EQUAL', value: { stringValue: cau } } }, limit: 1 } }) });
   const found = (await q.json()).filter(x => x.document);
-  const video = `https://github.com/${REPO}/releases/download/job-${jobId}/${encodeURIComponent(info.file || 'video.mp4')}`;
-  const thumb = fs.existsSync('out/bia.jpg') ? `https://github.com/${REPO}/releases/download/job-${jobId}/bia.jpg` : '';
+  const PROXY = 'https://hdv.buivanbac.workers.dev/ngam-v';   // phát được trên iPhone (đúng loại video, hỗ trợ tua)
+  const video = `${PROXY}/job-${jobId}/${encodeURIComponent(info.file || 'video.mp4')}`;
+  const thumb = fs.existsSync('out/bia.jpg') ? `${PROXY}/job-${jobId}/bia.jpg` : '';
   if (found.length) {
     const name = found[0].document.name;
     await fetch('https://firestore.googleapis.com/v1/' + name + '?updateMask.fieldPaths=videoUrl&updateMask.fieldPaths=thumbUrl', { method: 'PATCH', headers: H,
