@@ -1018,7 +1018,7 @@ YÊU CẦU:
 - Số lượt thoại và tổng số chữ theo yêu cầu độ dài. Hai người nói xen kẽ (có thể một người nói 2 lượt liền khi cần).
 - KHÔNG đưa câu triết lý vào lượt thoại cuối; câu đó để riêng ở "ket" (ông sẽ đọc ở cuối video).
 - "tieu_de": 2 dòng ngắn, mỗi dòng 2–4 chữ, cách nhau bằng "|", gợi tò mò.
-- "boi_canh" (cả video): thien_nhien (hoàng hôn trên đồi) | phong (trong nhà) | duong (con đường làng ban ngày) | pho (phố đêm) | cafe (quán nước) | san_khau (tối, đèn chiếu).
+- "boi_canh" (cả video, ưu tiên 2 nền quê): san_vuon (sân vườn quê, lũy tre, gà) | hien_nha (hiên nhà quê, bàn trà) | thien_nhien (hoàng hôn trên đồi) | phong (trong nhà) | duong (con đường làng ban ngày) | pho (phố đêm) | cafe (quán nước) | san_khau (tối, đèn chiếu).
 MỖI LƯỢT THOẠI:
 - "ai": "ong" hoặc "be"
 - "cam_xuc" (nét mặt người đang nói): ${NG_CX}
