@@ -54,10 +54,11 @@ const val = v => typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'nu
     from: [{ collectionId: 'quotes' }], where: { fieldFilter: { field: { fieldPath: 'content' }, op: 'EQUAL', value: { stringValue: cau } } }, limit: 1 } }) });
   const found = (await q.json()).filter(x => x.document);
   const video = `https://github.com/${REPO}/releases/download/job-${jobId}/${encodeURIComponent(info.file || 'video.mp4')}`;
+  const thumb = fs.existsSync('out/bia.jpg') ? `https://github.com/${REPO}/releases/download/job-${jobId}/bia.jpg` : '';
   if (found.length) {
     const name = found[0].document.name;
-    await fetch('https://firestore.googleapis.com/v1/' + name + '?updateMask.fieldPaths=videoUrl', { method: 'PATCH', headers: H,
-      body: JSON.stringify({ fields: { videoUrl: val(video) } }) });
+    await fetch('https://firestore.googleapis.com/v1/' + name + '?updateMask.fieldPaths=videoUrl&updateMask.fieldPaths=thumbUrl', { method: 'PATCH', headers: H,
+      body: JSON.stringify({ fields: { videoUrl: val(video), thumbUrl: val(thumb) } }) });
     console.log('Câu đã có trên ngam, chỉ cập nhật link video.');
     return;
   }
@@ -66,7 +67,7 @@ const val = v => typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'nu
   const slug = slugify(cau) + '-' + String(Date.now()).slice(-6);
   const doc = { content: cau, author: 'NGẪM', authorId: '', authorDisplayName: 'NGẪM', authorPhotoURL: '',
     category: cat, mood, tags: ['video'], isApproved: true, isFeatured: false, createdAt: Date.now(), views: 0, likes: 0, reportCount: 0,
-    backgroundType: 'gradient', color: '', imageUrl: '', textColor: '', fontFamily: 'font-serif', audioUrl: '', videoUrl: video, slug };
+    backgroundType: 'gradient', color: '', imageUrl: '', textColor: '', fontFamily: 'font-serif', audioUrl: '', videoUrl: video, thumbUrl: thumb, slug };
   const fields = {}; for (const k in doc) fields[k] = val(doc[k]);
   const r = await fetch(base + '/documents/quotes', { method: 'POST', headers: H, body: JSON.stringify({ fields }) });
   if (!r.ok) throw new Error('Firestore lỗi ' + r.status + ': ' + (await r.text()).slice(0, 300));

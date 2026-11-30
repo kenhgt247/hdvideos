@@ -1,0 +1,24 @@
+name: Ngam - cau ngam moi sang
+on:
+  schedule:
+    - cron: "17 23 * * *"   # 06:17 sáng giờ Việt Nam
+  workflow_dispatch:
+    inputs:
+      chi_khoa:
+        description: "Chỉ cập nhật khoá thông báo, không gửi (1 = có)"
+        default: "0"
+
+jobs:
+  gui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save --no-audit --no-fund web-push@3
+      - name: Gui thong bao
+        env:
+          NGAM_FIREBASE_KEY: ${{ secrets.NGAM_FIREBASE_KEY }}
+          CHI_KHOA: ${{ inputs.chi_khoa }}
+        run: node engine/ngam_thong_bao.js
