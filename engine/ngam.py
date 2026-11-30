@@ -426,7 +426,7 @@ def build(job, out_dir, log=print):
         im = stroke_text(ln.upper(), 92 if len(ln) < 18 else 74, YEL if i == 0 else ORG, 8, W - 80)
         title.alpha_composite(im, (0, y)); y += im.height - 10
     title_y = max(40, PY0 - y - 40)
-    mark = T.pill('ngam.vn', 34, (255, 255, 255), (0, 0, 0, 150), padx=20, pady=8, weight='ExtraBold', radius=12)
+    mark = T.pill('ngam.blog', 34, (255, 255, 255), (0, 0, 0, 150), padx=20, pady=8, weight='ExtraBold', radius=12)
     tags = {ai: T.pill(TEN[ai], 40, (30, 30, 30), MAU[ai] + (255,), padx=22, pady=6, weight='Black', radius=14) for ai in TEN}
     sub_cache = {}
 
@@ -446,7 +446,7 @@ def build(job, out_dir, log=print):
         dq.rounded_rectangle((0, 0, 879, hh - 1), radius=30, fill=(255, 252, 244, 246), outline=YEL, width=6)
         for i, ln in enumerate(lines):
             dq.text(((880 - f.getlength(ln)) / 2, 36 + i * 70), ln, font=f, fill=INK)
-    cta = stroke_text('Đọc thêm tại NGAM.VN', 58, YEL, 6, W - 100)
+    cta = stroke_text('Đọc thêm tại NGAM.BLOG', 58, YEL, 6, W - 100)
     rng = np.random.default_rng(7)
     blinks = {'ong': set(), 'be': set()}
     for ai, (lo, hi) in (('ong', (2.8, 4.8)), ('be', (2.0, 3.6))):
@@ -543,7 +543,7 @@ def build(job, out_dir, log=print):
     cau = plain(ng.get('cau') or ket)
     hook = plain(items[0]['loi'])
     hashtags = '#ngam #ngamvn #caunoihay #triet ly #baihoccuocsong'.replace('#triet ly', '#trietly')
-    posts = {'facebook': '💭 %s\n\n“%s”\n\n👉 Thêm nhiều câu hay mỗi ngày tại ngam.vn (link ở bình luận đầu tiên)\n%s' % (tit, cau, hashtags),
+    posts = {'facebook': '💭 %s\n\n“%s”\n\n👉 Thêm nhiều câu hay mỗi ngày tại ngam.blog (link ở bình luận đầu tiên)\n%s' % (tit, cau, hashtags),
              'tiktok': '💭 %s – %s\n%s #xuhuong' % (tit, hook[:80], hashtags),
              'youtube_title': (tit + ' | Ngẫm')[:90] + ' #shorts',
              'youtube': '“%s”\n\n📖 Đọc thêm: %s\n\n%s #shorts' % (cau, link, hashtags),
