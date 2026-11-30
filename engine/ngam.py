@@ -1,14 +1,12 @@
 # -*- coding: utf-8 -*-
-"""VIDEO NGẪM (dọc 9:16, 25–45 giây) cho ngam.vn: nhân vật "Cậu Ngẫm" vẽ hoàn toàn bằng code
-(đầu bong bóng lời thoại, kính tròn, áo xanh ngọc) – chớp mắt, mấp máy miệng theo giọng, đổi tư thế, đi bộ.
+"""VIDEO NGẪM (dọc 9:16) cho ngam.vn: Ông Tư và cậu bé Bin (vẽ bằng code SVG) trò chuyện về một câu triết lý.
 
 job = {
   "kind": "ngam",
-  "ngam": {"tieu_de": "Túi có tiền|Đời mới tự tin", "cau_goc": "câu trích", "tac_gia": "...", "link": "https://www.ngam.blog/quote/...",
-           "canh": [{"loi": "lời thoại", "tu_the": "suy_nghi|vui|buon|di_bo|ngo_ra|chi|noi", "boi_canh": "pho|phong|cafe|duong|san_khau|thien_nhien",
-                     "do_vat": "tien|vi|dien_thoai|sach|tim|dong_ho|can|khong"}],
-           "ket": "lời đọc kết (thường là câu gốc)"},
-  "voice": "...", "vieneu_voice": "...", "rate": 0, "nen_am": true
+  "ngam": {"tieu_de": "dòng 1|dòng 2", "cau": "câu triết lý (để đăng lên ngam)", "boi_canh": "thien_nhien|phong|pho|cafe|duong|san_khau",
+           "thoai": [{"ai": "ong|be", "loi": "...", "cam_xuc": "binh_thuong|vui_ve|...", "tu_the": "dung|vay_tay|...", "nghe": "biểu cảm người nghe"}],
+           "ket": "câu kết ông đọc (thường là câu triết lý)"},
+  "voice": "vieneu_nam", "voice_be": "vieneu_nu", "nen_am": true
 }
 """
 import json, math, os, re, subprocess, sys, tempfile, time, traceback, wave
@@ -31,12 +29,10 @@ PANTS = (34, 49, 63)
 SKIN = (242, 201, 160)
 YEL = (255, 212, 0)
 ORG = (255, 84, 46)
-PX0, PY0, PW, PH = 0, 600, 1080, 860          # khung cảnh giữa màn hình
+PX0, PY0, PW, PH = 0, 470, 1080, 1080          # khung cảnh giữa màn hình
 S = 3                                          # vẽ to gấp 3 rồi thu nhỏ cho mịn nét
 CW, CH = 420, 720                              # khung vẽ nhân vật (điểm gốc: giữa, đỉnh)
-POSES = ('noi', 'suy_nghi', 'vui', 'buon', 'di_bo', 'ngo_ra', 'chi')
 SCENES = ('pho', 'phong', 'cafe', 'duong', 'san_khau', 'thien_nhien')
-PROPS = ('tien', 'vi', 'dien_thoai', 'sach', 'tim', 'dong_ho', 'can')
 
 
 # ------------------------------------------------------------------ vẽ cơ bản (toạ độ đã nhân S)
@@ -105,197 +101,74 @@ def bubble(cx, cy, a, b, n=2.6, k=72):
     return pts
 
 
-# ------------------------------------------------------------------ nhân vật
-HX, HY = 0, 170          # tâm đầu
-def head_img(eyes, mouth, brow, tilt=0, extra=None):
-    pen = Pen(CW, 330, ox=CW // 2, oy=0)
-    pts = bubble(HX, HY, 118, 104)
-    # đuôi bong bóng (cằm) phía dưới bên trái
-    tail = [(-62, 250), (-92, 300), (-28, 262)]
-    pen.poly(tail, HEAD, ow=6)
-    pen.poly(pts, HEAD, ow=6)
-    pen.d.polygon([pen.p(-58, 246), pen.p(-84, 290), pen.p(-32, 258)], fill=HEAD)
-    # kính
-    for ex in (-44, 44):
-        pen.circle(ex, HY, 38, (255, 255, 255), ow=6)
-    pen.line([(-6, HY), (6, HY)], INK, 5, outline=None)
-    pen.line([(-82, HY - 4), (-112, HY - 12)], INK, 5, outline=None)
-    pen.line([(82, HY - 4), (112, HY - 12)], INK, 5, outline=None)
-    # mắt
-    for ex in (-44, 44):
-        if eyes == 'nham':
-            pen.arc(ex, HY + 2, 14, 8, 20, 160, w=6)
-        elif eyes == 'cuoi':
-            pen.arc(ex, HY + 10, 15, 13, 200, 340, w=6)
-        elif eyes == 'len':
-            pen.circle(ex + 6, HY - 10, 11, INK, outline=None)
-            pen.circle(ex + 10, HY - 14, 3.5, (255, 255, 255), outline=None)
-        else:
-            pen.circle(ex, HY + 2, 11, INK, outline=None)
-            pen.circle(ex + 4, HY - 2, 3.5, (255, 255, 255), outline=None)
-    # lông mày
-    if brow == 'buon':
-        pen.line([(-70, HY - 50), (-24, HY - 60)], INK, 7, outline=None)
-        pen.line([(24, HY - 60), (70, HY - 50)], INK, 7, outline=None)
-    elif brow == 'nghi':
-        pen.line([(-70, HY - 56), (-22, HY - 56)], INK, 7, outline=None)
-        pen.line([(22, HY - 64), (70, HY - 54)], INK, 7, outline=None)
-    elif brow == 'vui':
-        pen.arc(-46, HY - 52, 22, 10, 200, 340, w=7)
-        pen.arc(46, HY - 52, 22, 10, 200, 340, w=7)
-    else:
-        pen.line([(-68, HY - 54), (-24, HY - 56)], INK, 7, outline=None)
-        pen.line([(24, HY - 56), (68, HY - 54)], INK, 7, outline=None)
-    # miệng
-    my = HY + 62
-    if mouth == 'mo':
-        pen.ellipse(4, my + 4, 17, 13, (180, 52, 52), ow=5)
-        pen.ellipse(4, my + 10, 9, 5, (240, 128, 128), outline=None)
-    elif mouth == 'cuoi':
-        pen.d.chord((pen.p(-22, my - 18)[0], pen.p(-22, my - 18)[1], pen.p(30, my + 22)[0], pen.p(30, my + 22)[1]), 0, 180,
-                    fill=(180, 52, 52), outline=INK, width=5 * S)
-    elif mouth == 'buon':
-        pen.arc(4, my + 14, 16, 10, 200, 340, w=6)
-    else:
-        pen.line([(-8, my), (16, my - 2)], INK, 6, outline=None)
-    if extra == 'ma_hong':
-        for ex in (-80, 80):
-            pen.ellipse(ex, HY + 44, 14, 8, (244, 163, 163), outline=None)
-    if extra == 'nuoc_mat':
-        pen.poly([(66, HY + 34), (58, HY + 58), (74, HY + 58)], (111, 168, 220), outline=None)
-        pen.circle(66, HY + 60, 8, (111, 168, 220), outline=None)
-    im = pen.done()
-    if tilt:
-        im = im.rotate(tilt, resample=Image.BICUBIC, center=(CW // 2, HY + 100))
-    return im
+# ------------------------------------------------------------------ nhân vật (vẽ bằng code SVG: engine/nhanvat/nv.js)
+# Ông Tư (ông nội, kính tròn, chống gậy) và cậu bé Bin. Node dựng SVG, rsvg-convert đổi ra ảnh.
+NV_DIR = os.path.join(HERE, 'nhanvat')
+EXPRS = ('binh_thuong', 'vui_ve', 'cuoi_lon', 'buon_ba', 'khoc', 'tuc_gian', 'ngac_nhien', 'so_hai', 'suy_nghi', 'dang_noi')
+BOY_POSES = ('dung', 'vay_tay', 'khoanh_tay', 'gai_dau', 'om_sach', 'chong_hong')
+TEN = {'ong': 'Ông', 'be': 'Bin'}
+MAU = {'ong': (255, 214, 150), 'be': (255, 212, 0)}
 
 
-def body_img(pose, ph=0.0):
-    """Thân, tay, chân theo tư thế; ph: nhịp bước (radian) khi đi bộ."""
-    pen = Pen(CW, CH, ox=CW // 2, oy=0)
-    sw = math.sin(ph)
-    # chân
-    if pose == 'di_bo':
-        lf, rf = (-28 - 46 * sw, 668), (28 + 46 * sw, 668)
-    else:
-        lf, rf = (-32, 668), (32, 668)
-    for hip, foot in (((-28, 470), lf), ((28, 470), rf)):
-        pen.line([hip, foot], PANTS, 34)
-        pen.ellipse(foot[0] + (6 if foot[0] > 0 else -6), foot[1] + 8, 26, 13, INK, outline=None)
-    # thân áo
-    pen.poly([(-62, 300), (62, 300), (76, 486), (-76, 486)], SHIRT, ow=6)
-    pen.poly([(-20, 300), (0, 334), (20, 300)], HEAD, ow=4)
-    pen.line([(0, 336), (0, 470)], (36, 112, 98), 4, outline=None)
-    for by in (370, 420):
-        pen.circle(0, by, 4, (255, 255, 255), outline=None)
-    # tay: (vai, khuỷu, bàn tay)
-    L, R = (-58, 318), (58, 318)
-    if pose == 'suy_nghi':
-        arms = [(L, (-78, 400), (-72, 470)), (R, (96, 400), (34, 268))]
-    elif pose == 'vui':
-        arms = [(L, (-118, 270), (-128, 196)), (R, (118, 270), (128, 196))]
-    elif pose == 'buon':
-        arms = [(L, (-66, 400), (-50, 474)), (R, (66, 400), (50, 474))]
-    elif pose == 'ngo_ra':
-        arms = [(L, (-78, 400), (-72, 470)), (R, (110, 260), (116, 176))]
-    elif pose == 'chi':
-        arms = [(L, (-78, 400), (-72, 470)), (R, (132, 330), (204, 300))]
-    elif pose == 'di_bo':
-        arms = [(L, (-80 + 26 * sw, 398), (-74 + 52 * sw, 468)), (R, (80 - 26 * sw, 398), (74 - 52 * sw, 468))]
-    else:  # noi: tay mở ra phía trước như đang giảng giải
-        arms = [(L, (-92, 392), (-120, 350)), (R, (86, 400), (78, 472))]
-    for sh, el, hd in arms:
-        pen.line([sh, el, hd], SHIRT, 28)
-        pen.circle(hd[0], hd[1], 17, SKIN, ow=5)
-    return pen.done(), {'tay_phai': arms[1][2], 'tay_trai': arms[0][2]}
+class Painter:
+    """Giữ một tiến trình node để dựng SVG nhanh; lưu ảnh đã dựng để dùng lại."""
+    def __init__(self):
+        self.p = subprocess.Popen(['node', os.path.join(NV_DIR, 'serve.js')], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  text=True, encoding='utf-8', bufsize=1)
+        self.cache = {}
+        self.n = 0
+
+    def svg(self, cid, view, expr, opts):
+        self.p.stdin.write(json.dumps({'cid': cid, 'view': view, 'expr': expr, 'opts': opts}) + '\n')
+        self.p.stdin.flush()
+        out = json.loads(self.p.stdout.readline())
+        if out.startswith('ERR'):
+            raise E.VideoError('Lỗi vẽ nhân vật: ' + out)
+        return out
+
+    def img(self, cid, view, expr, h, opts):
+        key = (cid, view, expr, h, json.dumps(opts, sort_keys=True))
+        if key not in self.cache:
+            sv = self.svg(cid, view, expr, opts)
+            r = subprocess.run(['rsvg-convert', '-h', str(h)], input=sv.encode('utf-8'), capture_output=True)
+            if r.returncode != 0:
+                raise E.VideoError('rsvg-convert lỗi: ' + r.stderr.decode('utf-8', 'ignore')[-300:])
+            import io
+            self.cache[key] = Image.open(io.BytesIO(r.stdout)).convert('RGBA')
+            self.n += 1
+        return self.cache[key]
+
+    def close(self):
+        try:
+            self.p.stdin.close(); self.p.wait(5)
+        except Exception:
+            pass
 
 
-_CACHE = {}
+POSE_LIB = {
+    'dung': {'L': {'d': 9, 'k': 6, 'w': 0, 'h': 'mo'}, 'R': {'d': 9, 'k': 6, 'w': 0, 'h': 'mo'}},
+    'vay_tay': {'L': {'d': 9, 'k': 6, 'w': 0, 'h': 'mo'}, 'R': {'d': 104, 'k': -62, 'w': -6, 'h': 'vay'}},
+    'khoanh_tay': {'L': {'d': 2, 'k': 100, 'w': 20, 'h': 'nam'}, 'R': {'d': 0, 'k': 118, 'w': 24, 'h': 'nam'}},
+    'gai_dau': {'L': {'d': 9, 'k': 6, 'w': 0, 'h': 'mo'}, 'R': {'d': 158, 'k': -34, 'w': 14, 'h': 'mo'}},
+    'om_sach': {'L': {'d': 9, 'k': 6, 'w': 0, 'h': 'mo'}, 'R': {'d': 10, 'k': 98, 'w': 10, 'h': 'nam'}, 'obj': 'sach'},
+    'chong_hong': {'L': {'d': 38, 'k': 108, 'w': 20, 'h': 'nam'}, 'R': {'d': 38, 'k': 108, 'w': 20, 'h': 'nam'}},
+}
 
 
-def character(pose, eyes, mouth, ph=0.0):
-    """Ảnh nhân vật hoàn chỉnh (RGBA CW x CH) + vị trí bàn tay."""
-    step = round((ph % (2 * math.pi)) / (2 * math.pi) * 12) % 12 if pose == 'di_bo' else 0
-    key = (pose, eyes, mouth, step)
-    if key in _CACHE:
-        return _CACHE[key]
-    body, hands = body_img(pose, step / 12 * 2 * math.pi)
-    brow = {'buon': 'buon', 'suy_nghi': 'nghi', 'vui': 'vui', 'ngo_ra': 'vui'}.get(pose, 'thuong')
-    if eyes == 'mo':
-        eyes2 = {'vui': 'cuoi', 'suy_nghi': 'len', 'ngo_ra': 'mo'}.get(pose, 'mo')
-    else:
-        eyes2 = 'nham'
-    mouth2 = mouth if mouth == 'mo' else {'vui': 'cuoi', 'ngo_ra': 'cuoi', 'buon': 'buon'}.get(pose, 'thuong')
-    extra = {'vui': 'ma_hong', 'buon': 'nuoc_mat', 'ngo_ra': 'ma_hong'}.get(pose)
-    head = head_img(eyes2, mouth2, brow, tilt=-8 if pose == 'buon' else (5 if pose == 'suy_nghi' else 0), extra=extra)
-    im = Image.new('RGBA', (CW, CH), (0, 0, 0, 0))
-    im.alpha_composite(body)
-    im.alpha_composite(head, (0, 0))
-    if pose == 'suy_nghi':                                  # bàn tay chống cằm vẽ đè lên đầu
-        pen = Pen(CW, CH, ox=CW // 2)
-        pen.circle(34, 268, 17, SKIN, ow=5)
-        for i, (dx, dy, r) in enumerate(((92, 54, 9), (116, 24, 13), (146, -10, 18))):
-            pen.circle(dx, dy + 20, r, (255, 255, 255, 230), ow=4)
-        im.alpha_composite(pen.done())
-    if pose == 'ngo_ra':                                    # bóng đèn sáng
-        pen = Pen(CW, CH + 200, ox=CW // 2, oy=200)
-        bx, by = 0, -90
-        for a in range(0, 360, 40):
-            c, s_ = math.cos(math.radians(a)), math.sin(math.radians(a))
-            pen.line([(bx + 58 * c, by + 58 * s_), (bx + 84 * c, by + 84 * s_)], YEL, 8, outline=None)
-        pen.circle(bx, by, 42, (255, 228, 92), ow=6)
-        pen.rect(bx - 18, by + 38, bx + 18, by + 62, (160, 160, 170), ow=5, r=4)
-        big = pen.done()
-        im2 = Image.new('RGBA', (CW, CH + 200), (0, 0, 0, 0))
-        im2.alpha_composite(im, (0, 200))
-        im2.alpha_composite(big)
-        im = im2
-    _CACHE[key] = (im, hands)
-    return _CACHE[key]
-
-
-# ------------------------------------------------------------------ đồ vật
-def prop_img(kind):
-    pen = Pen(200, 200, ox=100, oy=100)
-    if kind == 'tien':
-        for i in range(5):
-            pen.ellipse(-30, 50 - i * 16, 40, 14, (255, 200, 40), ow=5)
-        pen.rect(0, -40, 86, 8, (120, 190, 110), ow=5, r=6)
-        pen.circle(43, -16, 14, (90, 160, 90), ow=4)
-    elif kind == 'vi':
-        pen.rect(-70, -40, 70, 50, (140, 90, 50), ow=6, r=14)
-        pen.rect(10, -10, 76, 24, (110, 70, 40), ow=5, r=8)
-        pen.circle(48, 7, 6, YEL, ow=3)
-    elif kind == 'dien_thoai':
-        pen.rect(-38, -70, 38, 70, (40, 44, 52), ow=6, r=12)
-        pen.rect(-28, -56, 28, 50, (120, 200, 230), outline=None, r=4)
-        pen.circle(0, 60, 5, (200, 200, 200), outline=None)
-    elif kind == 'sach':
-        for i, c in enumerate(((200, 70, 60), (46, 139, 122), (232, 163, 61))):
-            pen.rect(-70 + i * 6, 30 - i * 30, 70 + i * 6, 56 - i * 30, c, ow=5, r=4)
-    elif kind == 'tim':
-        pts = []
-        for i in range(60):
-            t = 2 * math.pi * i / 60
-            pts.append((3.6 * 16 * math.sin(t) ** 3, -3.6 * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))))
-        pen.poly(pts, (226, 60, 70), ow=6)
-    elif kind == 'dong_ho':
-        pen.circle(0, 0, 64, (255, 255, 255), ow=7)
-        pen.line([(0, 0), (0, -40)], INK, 7, outline=None)
-        pen.line([(0, 0), (28, 14)], INK, 7, outline=None)
-        pen.circle(0, 0, 6, INK, outline=None)
-    elif kind == 'can':
-        pen.line([(0, 70), (0, -50)], (120, 120, 130), 8)
-        pen.line([(-70, -40), (70, -40)], (120, 120, 130), 7)
-        for sx in (-70, 70):
-            pen.line([(sx, -40), (sx - 22, 10)], (150, 150, 160), 3, outline=None)
-            pen.line([(sx, -40), (sx + 22, 10)], (150, 150, 160), 3, outline=None)
-            pen.d.chord((*pen.p(sx - 32, -6), *pen.p(sx + 32, 26)), 0, 180, fill=(200, 200, 210), outline=INK, width=4 * S)
-        pen.ellipse(70, 0, 14, 8, (255, 200, 40), ow=3)
-        pen.rect(-30, 66, 30, 80, (120, 120, 130), ow=5, r=4)
-    else:
-        return None
-    return pen.done()
+def pose_mix(a, b, t):
+    """Chuyển tư thế mềm: vai đi trước, khuỷu theo sau, cổ tay sau cùng (làm tròn để dùng lại ảnh)."""
+    def ez(x):
+        x = max(0.0, min(1.0, x)); return x * x * (3 - 2 * x)
+    out = {}
+    for s in ('L', 'R'):
+        A, B = a[s], b[s]
+        t1, t2, t3 = ez(t * 1.25), ez(t * 1.25 - .12), ez(t * 1.25 - .25)
+        out[s] = {'d': round(A['d'] + (B['d'] - A['d']) * t1), 'k': round(A['k'] + (B['k'] - A['k']) * t2),
+                  'w': round(A.get('w', 0) + (B.get('w', 0) - A.get('w', 0)) * t3), 'h': A['h'] if t < .55 else B['h']}
+    o = (a if t < .6 else b).get('obj')
+    if o:
+        out['obj'] = o
+    return out
 
 
 # ------------------------------------------------------------------ bối cảnh (khung PW x PH)
@@ -432,22 +305,69 @@ def calm_bed(n, seed=5):
 
 
 # ------------------------------------------------------------------ dựng
+def norm_items(ng):
+    """Lời thoại ông – cháu. Hỗ trợ cả kiểu cũ (canh: một người nói)."""
+    th = ng.get('thoai')
+    if not th:
+        th = [{'ai': 'ong', 'loi': c.get('loi'), 'cam_xuc': 'dang_noi'} for c in (ng.get('canh') or [])]
+    items = []
+    for c in th[:16]:
+        loi = plain(c.get('loi'))
+        if not loi:
+            continue
+        ai = c.get('ai') if c.get('ai') in ('ong', 'be') else 'ong'
+        cx = c.get('cam_xuc') if c.get('cam_xuc') in EXPRS else 'dang_noi'
+        tt = c.get('tu_the') if c.get('tu_the') in BOY_POSES else ''
+        items.append({'ai': ai, 'loi': loi, 'cam_xuc': cx, 'tu_the': tt,
+                      'nghe': c.get('nghe') if c.get('nghe') in EXPRS else ''})
+    return items
+
+
+def pitch(src, dst, k):
+    """Đổi cao độ giọng (k>1: trẻ hơn, k<1: trầm hơn), giữ nguyên tốc độ."""
+    E.run_ff(['-i', src, '-af', 'asetrate=%d,aresample=%d,atempo=%.4f' % (int(SR * k), SR, 1 / k), '-ac', '1', dst])
+
+
+def voices_for(items, job, tmp, log):
+    """Ông: giọng nam trầm; Bin: giọng nữ nâng cao độ thành giọng trẻ con."""
+    idx = {'ong': [i for i, it in enumerate(items) if it['ai'] == 'ong'], 'be': [i for i, it in enumerate(items) if it['ai'] == 'be']}
+    wavs = [None] * len(items)
+    names, fbs = [], []
+    for ai, k in (('ong', 0.94), ('be', 1.13)):
+        if not idx[ai]:
+            continue
+        j = dict(job)
+        if ai == 'be':
+            j['voice'] = job.get('voice_be') or ('_test' if job.get('voice') == '_test' else 'vieneu_nu')
+            j['vieneu_voice'] = job.get('vieneu_voice_be') or ''
+        sub = os.path.join(tmp, ai)
+        os.makedirs(sub, exist_ok=True)
+        ws, name, fb = T.tts_all([items[i]['loi'] for i in idx[ai]], j, sub, log)
+        names.append('%s: %s' % (TEN[ai], name))
+        if fb:
+            fbs.append(fb)
+        for n, (i, w) in enumerate(zip(idx[ai], ws)):
+            o = os.path.join(sub, 'p%d.wav' % n)
+            try:
+                pitch(w, o, k)
+            except Exception:
+                o = w
+            wavs[i] = o
+    return wavs, ' · '.join(names), ' | '.join(fbs)
+
+
 def build(job, out_dir, log=print):
     ng = job.get('ngam') or {}
-    canh = [c for c in (ng.get('canh') or []) if plain(c.get('loi'))][:14]
-    if not canh:
+    items = norm_items(ng)
+    if not items:
         raise E.VideoError('Chưa có lời thoại.')
-    ket = plain(ng.get('ket') or ng.get('cau_goc') or '')
-    items = [dict(c) for c in canh]
+    ket = plain(ng.get('ket') or ng.get('cau') or '')
     if ket:
-        items.append({'loi': ket, 'tu_the': 'chi', 'boi_canh': 'san_khau', 'do_vat': 'khong', 'ket': True})
-    for it in items:
-        it['tu_the'] = it.get('tu_the') if it.get('tu_the') in POSES else 'noi'
-        it['boi_canh'] = it.get('boi_canh') if it.get('boi_canh') in SCENES else 'phong'
-        it['do_vat'] = it.get('do_vat') if it.get('do_vat') in PROPS else ''
+        items.append({'ai': 'ong', 'loi': ket, 'cam_xuc': 'vui_ve', 'tu_the': 'dung', 'nghe': 'vui_ve', 'ket': True})
+    scene = ng.get('boi_canh') if ng.get('boi_canh') in SCENES else 'thien_nhien'
     tmp = tempfile.mkdtemp(prefix='ngam_')
     log('Đang tạo giọng đọc %d câu...' % len(items))
-    wavs, voice_name, fallback = T.tts_all([it['loi'] for it in items], job, tmp, log)
+    wavs, voice_name, fallback = voices_for(items, job, tmp, log)
 
     tracks, starts, acc = [], [], 0.0
     for it, wv in zip(items, wavs):
@@ -455,8 +375,8 @@ def build(job, out_dir, log=print):
         nz = np.nonzero(np.abs(a) > 300)[0]
         if len(nz):
             a = a[max(0, nz[0] - int(.03 * SR)):nz[-1] + int(.08 * SR)]
-        lead = 0.15
-        dur = lead + len(a) / SR + (1.6 if it.get('ket') else 0.4)
+        lead = 0.2
+        dur = lead + len(a) / SR + (2.2 if it.get('ket') else 0.45)
         seg = np.zeros(int(round(dur * SR)), np.float32)
         seg[int(lead * SR):int(lead * SR) + len(a)] = a
         it.update(dur=dur, vd=len(a) / SR, lead=lead)
@@ -465,124 +385,132 @@ def build(job, out_dir, log=print):
     voice = np.concatenate(tracks)
     mix = voice * 1.1
     if job.get('nen_am', True) is not False:
-        mix += calm_bed(len(mix)) * 0.5
-    for st in starts[1:]:
-        s = int(st * SR); h = T.hit() * 0.35; e = min(len(mix), s + len(h))
-        mix[s:e] += h[:e - s]
+        mix += calm_bed(len(mix)) * 0.45
     mix *= min(1.0, 30000 / (float(np.abs(mix).max()) or 1))
     audio = os.path.join(tmp, 'mix.wav')
     with wave.open(audio, 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
         w.writeframes(mix.astype(np.int16).tobytes())
-    # độ to giọng theo từng khung hình -> mở miệng
     hop = SR // FPS
     nfr = int(total * FPS)
     env = np.array([np.sqrt(np.mean(voice[i * hop:(i + 1) * hop] ** 2)) if (i + 1) * hop <= len(voice) else 0 for i in range(nfr)])
-    thr = max(300.0, np.percentile(env[env > 0], 40) * 0.6 if np.any(env > 0) else 300.0)
+    thr = max(300.0, np.percentile(env[env > 0], 35) * 0.6 if np.any(env > 0) else 300.0)
+
+    # ---- tư thế cậu bé theo từng câu (giữ tư thế khi ông nói, trừ khi câu chỉ định)
+    cur = 'dung'
+    for it in items:
+        it['pose_from'] = cur
+        if it['ai'] == 'be' and it['tu_the']:
+            cur = it['tu_the']
+        elif it.get('ket'):
+            cur = 'dung'
+        it['pose_to'] = cur
 
     # ---- lớp cố định
     log('Đang vẽ bối cảnh...')
-    scenes = {k: scene_img(k, i) for i, k in enumerate(SCENES) if any(it['boi_canh'] == k for it in items)}
-    props = {k: prop_img(k) for k in set(it['do_vat'] for it in items) if k}
+    bg = scene_img(scene, 3)
     tt = [x.strip() for x in re.split(r'[|\n]', ng.get('tieu_de') or '') if x.strip()][:2] or ['Ngẫm']
     title = Image.new('RGBA', (W, 400), (0, 0, 0, 0))
     y = 0
     for i, ln in enumerate(tt):
         im = stroke_text(ln.upper(), 92 if len(ln) < 18 else 74, YEL if i == 0 else ORG, 8, W - 80)
         title.alpha_composite(im, (0, y)); y += im.height - 10
-    title_y = PY0 - y - 30
+    title_y = max(40, PY0 - y - 40)
     mark = T.pill('ngam.vn', 34, (255, 255, 255), (0, 0, 0, 150), padx=20, pady=8, weight='ExtraBold', radius=12)
+    tags = {ai: T.pill(TEN[ai], 40, (30, 30, 30), MAU[ai] + (255,), padx=22, pady=6, weight='Black', radius=14) for ai in TEN}
     sub_cache = {}
 
     def sub_img(txt):
         if txt not in sub_cache:
-            sub_cache[txt] = stroke_text(txt, 66, YEL, 6, W - 120, 'Black')
+            sub_cache[txt] = stroke_text(txt, 64, (255, 255, 255), 6, W - 120, 'Black')
         return sub_cache[txt]
     for it in items:
         it['chunks'] = chunks(it['loi'])
     quote_card = None
     if ket:
-        f = F(50, 'Bold')
-        lines = B.T_wrap('“' + ket + '”', f, 760, 6)
-        hh = 60 + len(lines) * 66 + (70 if ng.get('tac_gia') else 0)
-        quote_card = Image.new('RGBA', (860, hh), (0, 0, 0, 0))
+        f = F(52, 'Bold')
+        lines = B.T_wrap('“' + ket + '”', f, 780, 7)
+        hh = 70 + len(lines) * 70
+        quote_card = Image.new('RGBA', (880, hh), (0, 0, 0, 0))
         dq = ImageDraw.Draw(quote_card)
-        dq.rounded_rectangle((0, 0, 859, hh - 1), radius=28, fill=(255, 252, 244, 245), outline=YEL, width=5)
+        dq.rounded_rectangle((0, 0, 879, hh - 1), radius=30, fill=(255, 252, 244, 246), outline=YEL, width=6)
         for i, ln in enumerate(lines):
-            dq.text(((860 - f.getlength(ln)) / 2, 34 + i * 66), ln, font=f, fill=INK)
-        if ng.get('tac_gia'):
-            fa = F(36, 'SemiBold')
-            a = '— ' + plain(ng['tac_gia'])
-            dq.text(((860 - fa.getlength(a)) / 2, 40 + len(lines) * 66), a, font=fa, fill=(120, 120, 130))
-    cta = stroke_text('Đọc thêm tại NGAM.VN', 58, (255, 255, 255), 6, W - 100)
+            dq.text(((880 - f.getlength(ln)) / 2, 36 + i * 70), ln, font=f, fill=INK)
+    cta = stroke_text('Đọc thêm tại NGAM.VN', 58, YEL, 6, W - 100)
     rng = np.random.default_rng(7)
-    blinks = set()
-    tb = 1.2
-    while tb < total:
-        for k in range(4):
-            blinks.add(int(tb * FPS) + k)
-        tb += rng.uniform(2.4, 4.2)
+    blinks = {'ong': set(), 'be': set()}
+    for ai, (lo, hi) in (('ong', (2.8, 4.8)), ('be', (2.0, 3.6))):
+        tb = rng.uniform(0.6, 1.6)
+        while tb < total:
+            for k in range(3):
+                blinks[ai].add(int(tb * FPS) + k)
+            tb += rng.uniform(lo, hi)
+    painter = Painter()
+    H_ONG, H_BE = 1000, 800
 
     def frame(fi):
         t = fi / FPS
         i = max(j for j in range(len(items)) if starts[j] <= t + 1e-6)
         it = items[i]
         st = t - starts[i]
+        talk = (env[fi] > thr if fi < len(env) else False) and st > it['lead']
         base = Image.new('RGBA', (W, H), BG + (255,))
         base.alpha_composite(title, (0, title_y))
-        panel = scenes[it['boi_canh']].copy().convert('RGBA')
-        pose = it['tu_the']
-        talking = env[fi] > thr if fi < len(env) else False
-        mouth = 'mo' if talking and (fi // 3) % 2 == 0 else 'dong'
-        eyes = 'nham' if fi in blinks else 'mo'
-        ph = st * 2 * math.pi * 1.6
-        ch, hands = character(pose, eyes, mouth, ph)
-        sc = 0.92 if not it.get('ket') else 0.62
-        cimg = ch.resize((int(ch.width * sc), int(ch.height * sc)), Image.BILINEAR)
-        bob = int(4 * math.sin(t * 2 * math.pi * 0.8)) if pose != 'di_bo' else int(6 * abs(math.sin(ph)))
-        if pose == 'di_bo':
-            k = min(1.0, st / max(1.0, it['dur']))
-            cx = int(PW * (0.28 + 0.44 * k))
-        elif it.get('ket'):
-            cx = int(PW * 0.16)
-        else:
-            cx = int(PW * (0.42 if it['do_vat'] else 0.5))
-        cy = PH - 40 - cimg.height + bob
-        panel.alpha_composite(cimg, (cx - cimg.width // 2, max(0, cy)))
-        pr = props.get(it['do_vat'])
-        if pr is not None:
-            fl = int(10 * math.sin(t * 2 * math.pi * 0.6))
-            k = min(1.0, st / 0.3)
-            prs = pr.resize((int(pr.width * 1.5 * k) or 1, int(pr.height * 1.5 * k) or 1), Image.BILINEAR)
-            panel.alpha_composite(prs, (int(cx + CW * sc * 0.42), int(PH - 40 - CH * sc * 0.55 - prs.height / 2 + fl)))
+        panel = bg.copy().convert('RGBA')
+        sc = 0.8 if it.get('ket') else 1.0
+        for ai in ('ong', 'be'):
+            speaking = it['ai'] == ai
+            if speaking:
+                expr = it['cam_xuc']
+            else:
+                expr = it['nghe'] or ('vui_ve' if it.get('ket') else 'binh_thuong')
+            opts = {'blink': fi in blinks[ai]}
+            if speaking and talk:
+                opts['mouth'] = 'noi' if (fi // 3) % 2 == 0 else 'o'
+            if ai == 'be':
+                k = min(1.0, st / 0.5)
+                pz = pose_mix(POSE_LIB[it['pose_from']], POSE_LIB[it['pose_to']], round(k * 8) / 8)
+                opts['pose'] = pz
+                h = int(H_BE * sc)
+                im = painter.img('be', 'nghieng_trai', expr, h, opts)
+                cx = int(PW * (0.72 if not it.get('ket') else 0.76))
+            else:
+                h = int(H_ONG * sc)
+                im = painter.img('ong', 'nghieng_phai', expr, h, opts)
+                cx = int(PW * (0.27 if not it.get('ket') else 0.24))
+            bob = int(round(3 * math.sin(t * 2 * math.pi * 1.3))) if speaking and talk else 0
+            feet = int(h * (688 - 40) / 670)
+            panel.alpha_composite(im, (cx - im.width // 2, PH - 28 - feet + bob - (0 if ai == 'be' else 0)))
         if it.get('ket') and quote_card is not None:
-            k = min(1.0, st / 0.4)
-            qc = quote_card.resize((int(quote_card.width * (0.9 + 0.1 * k)), int(quote_card.height * (0.9 + 0.1 * k))), Image.BILINEAR)
-            qx, qy = int(PW * 0.6 - qc.width / 2), int(PH * 0.42 - qc.height / 2)
-            panel.alpha_composite(qc, (max(10, min(PW - qc.width - 10, qx)), max(10, qy)))
-        panel.alpha_composite(mark, (24, 24))
-        if st < 0.18:                                          # chuyển cảnh: tối dần rồi sáng lên
-            panel.alpha_composite(Image.new('RGBA', panel.size, (0, 0, 0, int(255 * (1 - st / 0.18)))))
+            k = min(1.0, st / 0.45)
+            qc = quote_card.resize((max(1, int(quote_card.width * (0.9 + 0.1 * k))), max(1, int(quote_card.height * (0.9 + 0.1 * k)))), Image.BILINEAR)
+            if k < 1:
+                qc.putalpha(qc.getchannel('A').point(lambda v: int(v * k)))
+            panel.alpha_composite(qc, ((PW - qc.width) // 2, 24))
+        panel.alpha_composite(mark, (PW - mark.width - 24, PH - mark.height - 20))
+        if i == 0 and st < 0.3:
+            panel.alpha_composite(Image.new('RGBA', panel.size, (0, 0, 0, int(255 * (1 - st / 0.3)))))
         base.alpha_composite(panel, (PX0, PY0))
-        # phụ đề: từng cụm chữ theo giọng
+        ysub = PY0 + PH + 40
         if it.get('ket'):
-            base.alpha_composite(cta, (0, PY0 + PH + 60))
+            base.alpha_composite(cta, (0, ysub + 30))
         else:
+            tg = tags[it['ai']]
+            base.alpha_composite(tg, ((W - tg.width) // 2, ysub))
             cks = it['chunks']
             tot = sum(len(c) for c in cks) or 1
             pos = max(0.0, (st - it['lead']) / max(0.4, it['vd'])) * tot
-            acc_ = 0
-            cur = cks[-1]
+            acc_, curc = 0, cks[-1]
             for c in cks:
                 acc_ += len(c)
                 if pos <= acc_:
-                    cur = c; break
-            sim = sub_img(cur)
-            base.alpha_composite(sim, (0, PY0 + PH + 50))
+                    curc = c; break
+            base.alpha_composite(sub_img(curc), (0, ysub + tg.height + 14))
         return base.convert('RGB')
 
     try:
-        frame(int(starts[min(1, len(items) - 1)] * FPS + FPS)).save(os.path.join(out_dir, 'bia.jpg'), quality=88)
+        bi = min(1, len(items) - 1)
+        frame(int(starts[bi] * FPS + FPS)).save(os.path.join(out_dir, 'bia.jpg'), quality=88)
     except Exception as e:
         print('Không tạo được ảnh bìa:', e)
     log('Đang dựng hình (%.0f giây)...' % total)
@@ -595,19 +523,23 @@ def build(job, out_dir, log=print):
         if fi % (FPS * 10) == 0:
             log('Đang dựng hình', fi / nfr)
     p.stdin.close()
+    painter.close()
+    log('Đã vẽ %d dáng nhân vật' % painter.n)
     if p.wait() != 0:
         raise E.VideoError('ffmpeg lỗi: ' + p.stderr.read().decode('utf-8', 'ignore')[-500:])
     out = os.path.join(out_dir, 'video.mp4')
     E.run_ff(['-i', silent, '-i', audio, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', out])
     link = ng.get('link') or 'https://www.ngam.blog'
     tit = ' '.join(tt)
+    cau = plain(ng.get('cau') or ket)
     hook = plain(items[0]['loi'])
-    tags = '#ngam #ngamvn #caunoihay #suydiem #baihoccuocsong'
-    posts = {'facebook': '💭 %s\n\n%s\n\n👉 Đọc thêm những câu hay tại ngam.vn (link ở bình luận đầu tiên)\n%s' % (tit, hook, tags),
-             'tiktok': '💭 %s – %s\n%s #xuhuong' % (tit, hook[:80], tags),
+    hashtags = '#ngam #ngamvn #caunoihay #triet ly #baihoccuocsong'.replace('#triet ly', '#trietly')
+    posts = {'facebook': '💭 %s\n\n“%s”\n\n👉 Thêm nhiều câu hay mỗi ngày tại ngam.vn (link ở bình luận đầu tiên)\n%s' % (tit, cau, hashtags),
+             'tiktok': '💭 %s – %s\n%s #xuhuong' % (tit, hook[:80], hashtags),
              'youtube_title': (tit + ' | Ngẫm')[:90] + ' #shorts',
-             'youtube': '%s\n\n“%s”\n\n📖 Đọc thêm: %s\n\n%s #shorts' % (hook, ket, link, tags),
-             'binh_luan': '📖 Đọc trọn câu và hàng trăm câu hay khác tại đây: %s' % link}
+             'youtube': '“%s”\n\n📖 Đọc thêm: %s\n\n%s #shorts' % (cau, link, hashtags),
+             'binh_luan': '📖 Đọc thêm hàng trăm câu hay tại đây: %s' % link,
+             'ngam': cau}
     return {'voice': voice_name, 'fallback': fallback, 'posts': posts, 'seconds_video': round(total, 1)}
 
 
@@ -617,7 +549,7 @@ def main(job, out_dir, slug):
     name = (job.get('name') or ('Ngẫm: ' + ' '.join(x.strip() for x in re.split(r'[|\n]', ng.get('tieu_de') or '') if x.strip())))[:80]
     info = {'ok': False, 'kind': 'ngam', 'name': name, 'file': slug(name) + '.mp4', 'created': int(time.time()),
             'by': job.get('by', ''), 'fmt': 'doc', 'lv': job.get('lv', ''), 'link': ng.get('link', ''),
-            'script': '\n'.join(plain(c.get('loi')) for c in (ng.get('canh') or []))[:3000]}
+            'script': '\n'.join(('%s: ' % TEN.get(c.get('ai'), 'Ông')) + plain(c.get('loi')) for c in (ng.get('thoai') or ng.get('canh') or []))[:3000]}
     t0 = time.time()
     try:
         r = build(job, out_dir, lambda m, f=None: print('>>', m, '' if f is None else '(%d%%)' % int(f * 100), flush=True))

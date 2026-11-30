@@ -49,6 +49,12 @@ jobs:
           ~/venv/bin/pip install -r requirements.txt
           ~/venv/bin/pip install vieneu --extra-index-url https://download.pytorch.org/whl/cpu || echo "Khong cai duoc VieNeu"
 
+      - name: Cai cong cu ve nhan vat (Video Ngam)
+        if: contains(inputs.job, '"kind":"ngam"') || contains(inputs.job, '"kind": "ngam"')
+        run: |
+          command -v rsvg-convert || (sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin)
+          node --version
+
       - name: Dung video
         env:
           JOB: ${{ inputs.job }}
