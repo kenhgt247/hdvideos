@@ -508,8 +508,12 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
   <div class="card">
     <h2>💭 Video Ngẫm – Ông Tư &amp; bé Bin</h2>
     <div class="hint">AI (Gemini miễn phí) tự nghĩ câu triết lý, viết hội thoại ông – cháu rồi dựng video. Câu đó bạn copy để đăng lên ngam.</div>
-    <label class="f" for="ngChuDe">Chủ đề (để trống = AI tự chọn)</label>
-    <input type="text" id="ngChuDe" placeholder="Ví dụ: cha mẹ, tiền bạc, thời gian, bạn bè...">
+    <label class="f" for="ngCM">Chuyên mục</label>
+    <select id="ngCM"></select>
+    <label class="f" for="ngChuyen">Chuyện thật của bạn (không bắt buộc)</label>
+    <textarea id="ngChuyen" rows="3" style="min-height:0" placeholder="Vài dòng chuyện có thật để AI lấy làm chất liệu. Ví dụ: Hồi đi làm ở Nhật, đêm nào tôi cũng ăn mì gói, gọi về nhà vẫn bảo con ăn uống đầy đủ."></textarea>
+    <label class="f" for="ngChuDe">Ý thêm (không bắt buộc)</label>
+    <input type="text" id="ngChuDe" placeholder="Ví dụ: chữ Nhẫn, người hay so sánh, tuổi 30...">
     <button class="btn main" id="ngSangTac">✨ AI NGHĨ CÂU HAY</button>
     <div id="ngList" style="max-height:420px;overflow:auto;margin-top:8px"></div>
     <label class="f" for="ngCau">Câu triết lý (sẽ đăng lên ngam)</label>
@@ -2318,6 +2322,8 @@ $('tinReload').onclick = tinList;
 const NG_CX = [['binh_thuong', 'Bình thường'], ['vui_ve', 'Vui vẻ'], ['cuoi_lon', 'Cười lớn'], ['buon_ba', 'Buồn'], ['khoc', 'Khóc'], ['tuc_gian', 'Tức giận'],
   ['ngac_nhien', 'Ngạc nhiên'], ['so_hai', 'Sợ hãi'], ['suy_nghi', 'Suy nghĩ'], ['dang_noi', 'Đang nói']];
 const NG_TT = [['', '— tư thế —'], ['dung', 'Đứng'], ['vay_tay', 'Vẫy tay'], ['khoanh_tay', 'Khoanh tay'], ['gai_dau', 'Gãi đầu'], ['chong_hong', 'Chống hông'], ['om_sach', 'Ôm sách']];
+const NG_CMS = [['', '🎲 Tự chọn đa dạng'], ['ong_day_chau', '👴 Ông dạy cháu (đạo lý làm người)'], ['tien_doi', '💰 Tiền & Đời'], ['cha_me', '🏠 Cha mẹ'],
+  ['di_lam', '💼 Đi làm'], ['mot_chu', '✍️ Một chữ (Nhẫn, Đủ, Buông...)'], ['que_huong', '🌾 Quê hương & đi xa'], ['ban_be', '🤝 Bạn bè & lòng người'], ['theo_mua', '📅 Theo mùa, dịp lễ']];
 const NG_BC = [['san_vuon', 'Sân vườn quê'], ['hien_nha', 'Hiên nhà quê'], ['thien_nhien', 'Hoàng hôn trên đồi'], ['phong', 'Trong nhà'], ['duong', 'Con đường'], ['pho', 'Phố đêm'], ['cafe', 'Quán nước'], ['san_khau', 'Sân khấu']];
 let NG = store.get('ng2_draft', null) || { thoai: [] };
 let NG_LIST = [];
@@ -2334,6 +2340,7 @@ function ngOpen() {
   }
   $('ngBC').innerHTML = ngOpt(NG_BC, NG.boi_canh || 'san_vuon');
   $('ngCau').value = NG.cau || ''; $('ngChuDe').value = NG.chu_de || '';
+  $('ngCM').innerHTML = ngOpt(NG_CMS, NG.cm || ''); $('ngChuyen').value = NG.chuyen || '';
   $('ngT1').value = NG.t1 || ''; $('ngT2').value = NG.t2 || ''; $('ngKet').value = NG.ket || '';
   if (NG.thoai.length) { $('ngEdit').classList.remove('hide'); ngDraw(); }
 }
@@ -2359,6 +2366,8 @@ function ngEst() {
 $('ngBC').addEventListener('change', ngSave);
 $('ngCau').addEventListener('input', () => { NG.cau = $('ngCau').value; store.set('ng2_draft', NG); });
 $('ngChuDe').addEventListener('input', () => { NG.chu_de = $('ngChuDe').value; store.set('ng2_draft', NG); });
+$('ngCM').addEventListener('change', () => { NG.cm = $('ngCM').value; store.set('ng2_draft', NG); });
+$('ngChuyen').addEventListener('input', () => { NG.chuyen = $('ngChuyen').value; store.set('ng2_draft', NG); });
 $('ngCopyCau').onclick = () => { const t = $('ngCau').value.trim(); if (!t) { toast('Chưa có câu'); return; } copyText(t).then(() => toast('Đã copy câu')); };
 function ngChon(i) {
   const q = NG_LIST[i]; $('ngCau').value = q.cau; NG.cau = q.cau; NG.chu_de_cau = q.chu_de; NG.tam_trang = q.tam_trang || ''; store.set('ng2_draft', NG);
@@ -2368,9 +2377,9 @@ function ngChon(i) {
 $('ngSangTac').onclick = async () => {
   const b = $('ngSangTac'); b.disabled = true; b.textContent = 'AI đang nghĩ...';
   try {
-    const d = await api('/api/ngam/sangtac', { chu_de: $('ngChuDe').value.trim(), so: 5 }); NG_LIST = d.items;
+    const d = await api('/api/ngam/sangtac', { chu_de: $('ngChuDe').value.trim(), chuyen_muc: $('ngCM').value, chuyen_that: $('ngChuyen').value.trim(), so: 5 }); NG_LIST = d.items;
     $('ngList').innerHTML = d.items.length ? d.items.map((q, i) => `<div class="ngq" onclick="ngChon(${i})" style="cursor:pointer;padding:10px 8px;border-bottom:1px solid #eee;border-radius:8px">
-      <b>“${esc(q.cau)}”</b><br><small style="color:#777">${esc(q.chu_de || '')} · bấm để chọn</small></div>`).join('')
+      <b>“${esc(q.cau)}”</b><br><small style="color:#777">${q.diem ? '⭐ ' + q.diem + '/10 · ' : ''}${esc(q.vi_sao || q.chu_de || '')} · bấm để chọn</small></div>`).join('')
       : '<div class="empty">AI chưa nghĩ được câu nào, bấm lại nhé.</div>';
   } catch (e) { toast(e.message, 6000); }
   b.disabled = false; b.textContent = '✨ AI NGHĨ CÂU HAY';
@@ -2380,7 +2389,7 @@ $('ngViet').onclick = async () => {
   if (!cau) { toast('Hãy chọn hoặc gõ một câu'); return; }
   const b = $('ngViet'); b.disabled = true; b.textContent = 'AI đang viết hội thoại...';
   try {
-    const d = await api('/api/ngam/viet', { cau, chu_de: NG.chu_de_cau || $('ngChuDe').value.trim(), giay: $('ngGiay').value });
+    const d = await api('/api/ngam/viet', { cau, chu_de: NG.chu_de_cau || $('ngChuDe').value.trim(), chuyen_that: $('ngChuyen').value.trim(), giay: $('ngGiay').value });
     const [t1, t2] = (d.tieu_de || '').split('|');
     NG.thoai = d.thoai; NG.t1 = (t1 || '').trim(); NG.t2 = (t2 || '').trim(); NG.ket = d.ket; NG.cau = cau;
     if (NG_BC.some(x => x[0] === d.boi_canh)) NG.boi_canh = d.boi_canh;
