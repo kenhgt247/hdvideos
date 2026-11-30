@@ -1007,7 +1007,9 @@ YÊU CẦU MỖI CÂU:
 - 12–35 chữ, gọn, có nhịp, đọc lên thấy "thấm" ngay. Ưu tiên phép đối lập, nghịch lý, hình ảnh đời thường (bữa cơm, đồng tiền, cha mẹ, bạn bè, công việc, thời gian, lòng tốt, sự im lặng...).
 - Sâu sắc nhưng giản dị, không sáo rỗng, không giảng đạo, không tiêu cực cực đoan, không chính trị, tôn giáo.
 - Các câu trong một lần phải khác chủ đề / khác góc nhìn nhau.
-TRẢ VỀ DUY NHẤT JSON: {"items": [{"cau": "...", "chu_de": "1–3 chữ, ví dụ: Gia đình, Tiền bạc, Thời gian"}]}`;
+- "chu_de": chọn ĐÚNG MỘT trong: Châm ngôn cuộc sống, Bài học cuộc sống, Ngẫm sự đời, Trưởng thành, Cô đơn, Buông bỏ, Cố gắng, Động lực, Thức tỉnh, Chữa lành, Tình người, Tiền bạc và giá trị, Im lặng, Nhân quả, Bình yên.
+- "tam_trang": chọn ĐÚNG MỘT trong: Trầm lắng, Tích cực, Buồn, Bình yên, Sâu sắc, Động lực, Ngẫm sự đời.
+TRẢ VỀ DUY NHẤT JSON: {"items": [{"cau": "...", "chu_de": "...", "tam_trang": "..."}]}`;
 const NG_SYS = `Bạn là biên kịch video ngắn thể loại "ngẫm" (triết lý sống) trên TikTok/Facebook Reels tiếng Việt cho kênh NGAM.VN.
 Hai nhân vật hoạt hình: ÔNG (ông Tư, ông nội 72 tuổi, hiền hậu, từng trải, nói chậm rãi, ví von mộc mạc) và BIN (cháu trai 9 tuổi, lanh lợi, hồn nhiên, hay hỏi "vì sao", đôi khi nói ngây ngô buồn cười).
 Từ MỘT câu triết lý, viết đoạn hội thoại ông – cháu dẫn tới câu đó.
@@ -1056,7 +1058,7 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
     let out;
     try { out = await aiGemini(env, NG_SANG_TAC, user); } catch (e) { return err('AI chưa nghĩ được: ' + e.message, 502); }
     let j; try { j = ngJson(out.text); } catch { return err('AI trả về sai định dạng, hãy bấm lại.', 502); }
-    const items = (j.items || []).map(x => ({ cau: String(x.cau || '').trim(), chu_de: String(x.chu_de || '').trim() })).filter(x => x.cau.length > 8);
+    const items = (j.items || []).map(x => ({ cau: String(x.cau || '').trim(), chu_de: String(x.chu_de || '').trim(), tam_trang: String(x.tam_trang || '').trim() })).filter(x => x.cau.length > 8);
     return json({ items });
   }
   if (p === '/api/ngam/viet' && req.method === 'POST') {
@@ -1475,7 +1477,8 @@ export default {
           const thoai = (Array.isArray(n.thoai) ? n.thoai : []).slice(0, 16).map(c => ({ ai: c.ai === 'be' ? 'be' : 'ong', loi: s(c.loi, 220),
             cam_xuc: s(c.cam_xuc, 20), nghe: s(c.nghe, 20), tu_the: s(c.tu_the, 20) })).filter(c => c.loi);
           if (!thoai.length) return err('Chưa có lời thoại.');
-          const ngam = { tieu_de: s(n.tieu_de, 80), ket: s(n.ket, 600), cau: s(n.cau, 600), boi_canh: s(n.boi_canh, 20), link: s(n.link, 300) || 'https://www.ngam.blog', thoai };
+          const ngam = { tieu_de: s(n.tieu_de, 80), ket: s(n.ket, 600), cau: s(n.cau, 600), boi_canh: s(n.boi_canh, 20), link: s(n.link, 300) || 'https://www.ngam.blog', thoai,
+            chu_de: s(n.chu_de, 40), tam_trang: s(n.tam_trang, 20), dang_ngam: n.dang_ngam !== false };
           const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
           const VV = ['vieneu_nam', 'vieneu_nu', 'vieneu', 'namminh', 'hoaimy'];
           const job = { kind: 'ngam', lv: 'tin', name: s(b.name, 80), by: s(b.by, 40), ngam,
