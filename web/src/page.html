@@ -451,7 +451,7 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
 <!-- ===== ĐIỂM TIN ===== -->
 <section id="tab-tin" class="hide">
   <div id="tinJobs"></div>
-  <div class="modes" id="tinMode"><button data-m="mot" class="on">📰 Một tin<br><small>15–60 giây</small></button><button data-m="ban">🗞 Bản tin<br><small>10–15 tin, 3–5 phút</small></button></div>
+  <div class="modes" id="tinMode"><button data-m="mot" class="on">📰 Một tin<br><small>15–60 giây</small></button><button data-m="ban">🗞 Bản tin<br><small>nhiều tin</small></button><button data-m="ngam">💭 Ngẫm<br><small>ngam.vn</small></button></div>
   <div id="tinMot">
   <div class="card">
     <h2>📰 Điểm tin: dán link báo → video 15–60 giây</h2>
@@ -502,6 +502,34 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
     <div class="hint" id="tinEst"></div>
     <button class="btn main" id="tinGo">TẠO VIDEO TIN</button>
     <div class="hint" style="text-align:center">Thường xong sau khoảng 2–4 phút.</div>
+  </div>
+  </div>
+  <div id="tinNgam" class="hide">
+  <div class="card">
+    <h2>💭 Video Ngẫm – Cậu Ngẫm kể chuyện</h2>
+    <div class="row"><button class="btn sm" id="ngGoiy" style="flex:1">📚 Lấy câu hay từ ngam.vn</button></div>
+    <div id="ngList" style="max-height:380px;overflow:auto;margin-top:8px"></div>
+    <label class="f" for="ngLink">Hoặc dán link câu trên ngam.blog</label>
+    <div class="row"><input type="url" id="ngLink" placeholder="https://www.ngam.blog/quote/..." style="flex:1"><button class="btn sm" id="ngLay">Lấy</button></div>
+    <label class="f" for="ngCau">Câu hay</label>
+    <textarea id="ngCau" rows="3" style="min-height:0" placeholder="Hoặc tự gõ / dán một câu hay vào đây"></textarea>
+    <div class="row" style="margin-top:6px"><input type="text" id="ngTacGia" placeholder="Tác giả (nếu có)" style="flex:1"><select id="ngGiay" style="flex:1"><option value="25">~25 giây</option><option value="35" selected>~35 giây</option><option value="45">~45 giây</option></select></div>
+    <button class="btn main" id="ngViet">✍️ VIẾT LỜI THOẠI</button>
+  </div>
+  <div class="card hide" id="ngEdit">
+    <h2>Lời thoại của Cậu Ngẫm</h2>
+    <label class="f">Tiêu đề trên video (2 dòng)</label>
+    <div class="row"><input type="text" id="ngT1" style="flex:1"><input type="text" id="ngT2" style="flex:1"></div>
+    <div id="ngCanh"></div>
+    <button class="btn sm" id="ngThem">➕ Thêm cảnh</button>
+    <label class="f" for="ngKet">Câu kết (đọc ở cuối, hiện trong khung trích dẫn)</label>
+    <textarea id="ngKet" rows="2" style="min-height:0"></textarea>
+    <label class="f" for="ngVoice">Giọng đọc</label>
+    <select id="ngVoice"></select>
+    <label class="chk" style="margin-top:12px"><input type="checkbox" id="ngBed" checked> Nhạc nền nhẹ nhàng</label>
+    <div class="hint" id="ngEst"></div>
+    <button class="btn main" id="ngGo">TẠO VIDEO NGẪM</button>
+    <div class="hint" style="text-align:center">Thường xong sau khoảng 3–5 phút. Cuối video tự có "Đọc thêm tại NGAM.VN".</div>
   </div>
   </div>
   <div id="tinBan" class="hide">
@@ -2047,7 +2075,7 @@ function postsBox(p) {
   return `<div class="posts" id="${k}"><div class="tabs">
       <button type="button" class="on" onclick="postTab('${k}','facebook',this)">Facebook</button>
       <button type="button" onclick="postTab('${k}','tiktok',this)">TikTok</button>
-      <button type="button" onclick="postTab('${k}','youtube',this)">YouTube</button></div>
+      <button type="button" onclick="postTab('${k}','youtube',this)">YouTube</button>${p.binh_luan ? `<button type="button" onclick="postTab('${k}','binh_luan',this)">Bình luận</button>` : ''}</div>
     <div class="hint" id="${k}_t" style="padding:8px 10px 0" hidden></div>
     <textarea id="${k}_x">${esc(p.facebook)}</textarea>
     <div class="pb"><button type="button" class="btn" style="flex:1" onclick="copyPost('${k}')">📋 Copy bài đăng</button></div></div>`;
@@ -2188,7 +2216,7 @@ function tinOpen() {
     tinEst();
   }
   tinRenderJobs(); tinPoll(); tinList();
-  if (store.get('tin_mode', 'mot') === 'ban') btMode('ban');
+  { const md = store.get('tin_mode', 'mot'); if (md !== 'mot') btMode(md); }
 }
 TIN_F.forEach(k => $(k).addEventListener('input', tinSaveDraft));
 $('tinKenh').addEventListener('change', () => store.set('tin_kenh', $('tinKenh').value.trim()));
@@ -2281,6 +2309,98 @@ function tinPosts(btn, i) {
 $('tinReload').onclick = tinList;
 
 
+
+// ---------- VIDEO NGẪM (ngam.vn)
+const NG_TT = [['noi', 'Đang nói'], ['suy_nghi', 'Suy nghĩ'], ['vui', 'Vui'], ['buon', 'Buồn'], ['di_bo', 'Đi bộ'], ['ngo_ra', 'Ngộ ra 💡'], ['chi', 'Chỉ tay']];
+const NG_BC = [['phong', 'Phòng'], ['pho', 'Phố đêm'], ['cafe', 'Quán cà phê'], ['duong', 'Con đường'], ['san_khau', 'Sân khấu'], ['thien_nhien', 'Hoàng hôn']];
+const NG_DV = [['khong', 'Không đồ vật'], ['tien', 'Tiền'], ['vi', 'Ví'], ['dien_thoai', 'Điện thoại'], ['sach', 'Sách'], ['tim', 'Trái tim'], ['dong_ho', 'Đồng hồ'], ['can', 'Cái cân']];
+let NG = store.get('ng_draft', null) || { canh: [], slug: '', link: '' };
+let NG_LIST = [];
+function ngSave() { NG.t1 = $('ngT1').value; NG.t2 = $('ngT2').value; NG.ket = $('ngKet').value; store.set('ng_draft', NG); ngEst(); }
+let ngOpened = false;
+function ngOpen() {
+  if (ngOpened) return; ngOpened = true;
+  const sel = $('ngVoice'); sel.innerHTML = '';
+  VOICES_BASE.forEach(([v, t]) => sel.appendChild(new Option(t, v)));
+  (store.get('voices', []) || []).forEach(l => sel.appendChild(new Option(l.replace(/^⭐\s*/, '★ '), 'vn:' + l)));
+  sel.value = store.get('ng_voice', 'vieneu_nam'); if (!sel.value) sel.value = 'vieneu_nam';
+  $('ngCau').value = NG.cau || ''; $('ngTacGia').value = NG.tac_gia || '';
+  $('ngT1').value = NG.t1 || ''; $('ngT2').value = NG.t2 || ''; $('ngKet').value = NG.ket || '';
+  if (NG.canh.length) { $('ngEdit').classList.remove('hide'); ngDraw(); }
+}
+const ngOpt = (L, v) => L.map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${t}</option>`).join('');
+function ngDraw() {
+  $('ngCanh').innerHTML = NG.canh.map((c, i) => `<div style="border:1px solid #e3e6ee;border-radius:12px;padding:8px;margin:10px 0">
+    <div class="hd"><b>Cảnh ${i + 1}</b><span>${i ? `<button class="btn sm" onclick="ngMove(${i},-1)">↑</button>` : ''}${i < NG.canh.length - 1 ? `<button class="btn sm" onclick="ngMove(${i},1)">↓</button>` : ''}<button class="btn sm red" onclick="ngDel(${i})">✕</button></span></div>
+    <textarea rows="2" style="min-height:0" oninput="ngSet(${i},'loi',this.value)">${esc(c.loi)}</textarea>
+    <div class="row" style="margin-top:6px;gap:6px"><select onchange="ngSet(${i},'tu_the',this.value)" style="flex:1">${ngOpt(NG_TT, c.tu_the)}</select>
+      <select onchange="ngSet(${i},'boi_canh',this.value)" style="flex:1">${ngOpt(NG_BC, c.boi_canh)}</select>
+      <select onchange="ngSet(${i},'do_vat',this.value)" style="flex:1">${ngOpt(NG_DV, c.do_vat || 'khong')}</select></div></div>`).join('');
+  ngEst();
+}
+function ngSet(i, k, v) { NG.canh[i][k] = v; ngSave(); }
+function ngMove(i, d) { const L = NG.canh; [L[i], L[i + d]] = [L[i + d], L[i]]; ngDraw(); ngSave(); }
+function ngDel(i) { NG.canh.splice(i, 1); ngDraw(); ngSave(); }
+$('ngThem').onclick = () => { NG.canh.push({ loi: '', tu_the: 'noi', boi_canh: 'phong', do_vat: 'khong' }); ngDraw(); ngSave(); };
+function ngEst() {
+  const w = [...NG.canh.map(c => c.loi || ''), $('ngKet').value].join(' ').split(/\s+/).filter(Boolean).length;
+  $('ngEst').textContent = w ? `${NG.canh.length} cảnh · ${w} chữ ≈ ${Math.round(w / 3.3 + NG.canh.length * 0.5 + 2)} giây` : '';
+}
+['ngT1', 'ngT2', 'ngKet'].forEach(id => $(id).addEventListener('input', ngSave));
+$('ngCau').addEventListener('input', () => { NG.cau = $('ngCau').value; NG.slug = ''; NG.link = ''; store.set('ng_draft', NG); });
+$('ngTacGia').addEventListener('input', () => { NG.tac_gia = $('ngTacGia').value; store.set('ng_draft', NG); });
+function ngChon(q) {
+  $('ngCau').value = q.noi_dung; $('ngTacGia').value = q.tac_gia || '';
+  NG.cau = q.noi_dung; NG.tac_gia = q.tac_gia || ''; NG.slug = q.slug || q.id; NG.chu_de = q.chu_de || '';
+  NG.link = q.slug ? 'https://www.ngam.blog/quote/' + q.slug : 'https://www.ngam.blog';
+  store.set('ng_draft', NG); toast('Đã chọn câu. Bấm "Viết lời thoại".');
+  $('ngCau').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+$('ngGoiy').onclick = async () => {
+  const b = $('ngGoiy'); b.disabled = true; b.textContent = 'Đang lấy...';
+  try {
+    const d = await api('/api/ngam/goiy'); NG_LIST = d.items;
+    $('ngList').innerHTML = d.items.length ? d.items.map((q, i) => `<div onclick="ngChon(NG_LIST[${i}])" style="cursor:pointer;padding:8px 0;border-bottom:1px solid #eee;${q.da_lam ? 'opacity:.45' : ''}">
+      <b>${esc(q.noi_dung.slice(0, 160))}${q.noi_dung.length > 160 ? '…' : ''}</b><br><small style="color:#777">${esc(q.tac_gia || 'Khuyết danh')} · ${esc(q.chu_de || '')}${q.thich ? ' · ♥ ' + q.thich : ''}${q.da_lam ? ' · <b style="color:#e2232b">✓ đã làm video</b>' : ''}</small></div>`).join('')
+      : '<div class="empty">Chưa có câu nào được duyệt.</div>';
+  } catch (e) { toast(e.message, 5000); }
+  b.disabled = false; b.textContent = '📚 Lấy câu hay từ ngam.vn';
+};
+$('ngLay').onclick = async () => {
+  try { ngChon(await api('/api/ngam/lay', { link: $('ngLink').value.trim() })); } catch (e) { toast(e.message, 5000); }
+};
+$('ngViet').onclick = async () => {
+  const cau = $('ngCau').value.trim();
+  if (!cau) { toast('Hãy chọn hoặc gõ một câu hay'); return; }
+  const b = $('ngViet'); b.disabled = true; b.textContent = 'AI đang viết lời thoại...';
+  try {
+    const d = await api('/api/ngam/viet', { noi_dung: cau, tac_gia: $('ngTacGia').value.trim(), chu_de: NG.chu_de || '', giay: $('ngGiay').value });
+    const [t1, t2] = (d.tieu_de || '').split('|');
+    NG.canh = d.canh; NG.t1 = (t1 || '').trim(); NG.t2 = (t2 || '').trim(); NG.ket = d.ket;
+    $('ngT1').value = NG.t1; $('ngT2').value = NG.t2; $('ngKet').value = NG.ket;
+    ngDraw(); ngSave(); $('ngEdit').classList.remove('hide');
+    $('ngEdit').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { toast(e.message, 6000); }
+  b.disabled = false; b.textContent = '✍️ VIẾT LỜI THOẠI';
+};
+$('ngGo').onclick = async () => {
+  const canh = NG.canh.filter(c => (c.loi || '').trim());
+  if (!canh.length) { toast('Chưa có lời thoại'); return; }
+  let voice = $('ngVoice').value, vieneu_voice = '';
+  if (voice.startsWith('vn:')) { vieneu_voice = voice.slice(3); voice = 'vieneu'; }
+  store.set('ng_voice', $('ngVoice').value);
+  const tieu_de = [$('ngT1').value.trim(), $('ngT2').value.trim()].filter(Boolean).join('|');
+  const name = 'Ngẫm: ' + tieu_de.replace('|', ' – ');
+  const b = $('ngGo'); b.disabled = true; b.textContent = 'Đang gửi...';
+  try {
+    const d = await api('/api/jobs', { kind: 'ngam', name, voice, vieneu_voice, nen_am: $('ngBed').checked, by: store.get('by', ''),
+      ngam: { tieu_de, canh, ket: $('ngKet').value.trim(), tac_gia: $('ngTacGia').value.trim(), link: NG.link || 'https://www.ngam.blog', slug: NG.slug || '' } });
+    const jobs = store.get('tin_jobs', []); jobs.unshift({ id: d.id, name, t: Date.now() }); store.set('tin_jobs', jobs.slice(0, 20));
+    toast('Đã gửi! Video Ngẫm đang được dựng.'); tinRenderJobs(); tinPoll(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (e) { toast(e.message, 6000); }
+  b.disabled = false; b.textContent = 'TẠO VIDEO NGẪM';
+};
+
 // ---------- BẢN TIN TỰ ĐỘNG HẰNG NGÀY
 let tdLoaded = false;
 async function tdLoad() {
@@ -2317,9 +2437,10 @@ let BT_GOIY = [];
 function btSave() { BT.chao = $('btChao').value; BT.ket = $('btKet').value; store.set('bt_draft', BT); btEst(); }
 function btMode(m) {
   document.querySelectorAll('#tinMode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
-  $('tinMot').classList.toggle('hide', m !== 'mot'); $('tinBan').classList.toggle('hide', m !== 'ban');
+  $('tinMot').classList.toggle('hide', m !== 'mot'); $('tinBan').classList.toggle('hide', m !== 'ban'); $('tinNgam').classList.toggle('hide', m !== 'ngam');
   store.set('tin_mode', m);
   if (m === 'ban') btOpen();
+  if (m === 'ngam') ngOpen();
 }
 document.querySelectorAll('#tinMode button').forEach(b => b.onclick = () => btMode(b.dataset.m));
 document.querySelectorAll('#btFmt button').forEach(b => b.onclick = () => { BT.fmt = b.dataset.f; btFmtDraw(); btSave(); });

@@ -64,6 +64,10 @@ def main():
         import tintuc
         tintuc.main(job, out_dir, slug)
         return
+    if job.get('kind') == 'ngam':         # video Ngẫm: nhân vật vẽ bằng code
+        import ngam
+        ngam.main(job, out_dir, slug)
+        return
     if job.get('kind') == 'bantin':       # bản tin nhiều tin (ngang hoặc dọc)
         import bantin
         bantin.main(job, out_dir, slug)

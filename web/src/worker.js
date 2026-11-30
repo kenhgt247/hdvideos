@@ -981,6 +981,77 @@ function ddMatch(it, dd) {
   return dd.find(x => (it.link && x.link && x.link === it.link) || ddSim(it.title, x.title) >= 0.6) || null;
 }
 
+
+// ===================== VIDEO NGẪM (ngam.vn) =====================
+// Đọc câu hay từ Firestore của ngam.vn (chỉ câu đã duyệt – công khai), AI viết lời thoại cho "Cậu Ngẫm".
+const NG_FS = 'https://firestore.googleapis.com/v1/projects/dh34-441615/databases/ai-studio-a3b851b0-da8c-4601-9177-0474a95dbb56/documents:runQuery?key=AIzaSyDpJ_etIjbi7SW419fVELL37V160DJ8Sqk';
+const NG_DL = 'ngam/da_lam.json';
+function ngVal(v) { if (!v) return ''; return v.stringValue ?? v.integerValue ?? v.doubleValue ?? v.booleanValue ?? ''; }
+async function ngQuery(filters, limit = 200) {
+  const f = [{ fieldFilter: { field: { fieldPath: 'isApproved' }, op: 'EQUAL', value: { booleanValue: true } } }, ...filters];
+  const where = f.length > 1 ? { compositeFilter: { op: 'AND', filters: f } } : f[0];
+  const r = await fetch(NG_FS, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'quotes' }], where, limit } }) });
+  if (!r.ok) throw new Error('Không đọc được dữ liệu ngam.vn (' + r.status + ')');
+  return (await r.json()).filter(x => x.document).map(x => {
+    const g = x.document.fields || {};
+    return { id: x.document.name.split('/').pop(), noi_dung: String(ngVal(g.content)), tac_gia: String(ngVal(g.author)), slug: String(ngVal(g.slug)),
+      chu_de: String(ngVal(g.category)), tam_trang: String(ngVal(g.mood)), luc: +ngVal(g.createdAt) || 0, xem: +ngVal(g.views) || 0, thich: +ngVal(g.likes) || 0 };
+  });
+}
+const NG_SYS = `Bạn là biên kịch video ngắn thể loại "ngẫm" (triết lý sống) trên TikTok/Facebook Reels tiếng Việt, cho kênh NGAM.VN.
+Nhân vật duy nhất là "Cậu Ngẫm" (chàng trai đeo kính, đầu hình bong bóng lời thoại). Từ MỘT câu hay, viết lời thoại để Cậu Ngẫm dẫn dắt người xem ngẫm về câu đó.
+YÊU CẦU LỜI THOẠI:
+- Văn nói tự nhiên, gần gũi, sâu sắc, không sáo rỗng, không giảng đạo. Dùng ví dụ đời thường, phép đối lập ("có tiền mà..." / "không có tiền thì..."), câu ngắn có nhịp.
+- Câu đầu tiên phải "móc" người xem ngay (một nghịch lý, một câu hỏi, một sự thật khó nghe).
+- Mạch: mở vấn đề → đối lập / ví dụ → ngộ ra → lời nhắn nhủ. Không bịa lời của danh nhân, không nêu số liệu.
+- Mỗi cảnh 1 câu, tối đa 16 chữ. Số cảnh và tổng số chữ theo yêu cầu độ dài.
+- "tieu_de": 2 dòng ngắn, mỗi dòng 2–4 chữ, cách nhau bằng dấu "|", đọc lên là thấy chủ đề (ví dụ "Túi có tiền|Đời mới tự tin").
+- "ket": chính câu hay gốc (giữ nguyên văn; quá dài thì rút gọn nhẹ, không đổi ý).
+MỖI CẢNH CHỌN:
+- "tu_the": noi (đang giảng giải) | suy_nghi (chống cằm) | vui | buon | di_bo (đang đi) | ngo_ra (bóng đèn sáng, giơ tay) | chi (chỉ tay ra xa)
+- "boi_canh": pho (phố đêm) | phong (phòng ở) | cafe (quán cà phê) | duong (con đường, ngoài trời) | san_khau (ánh đèn sân khấu, tối) | thien_nhien (hoàng hôn, đồi)
+- "do_vat": tien | vi | dien_thoai | sach | tim | dong_ho | can | khong  (đồ vật minh họa cạnh nhân vật, chỉ chọn khi hợp)
+Đổi tư thế và bối cảnh cho sinh động, hợp cảm xúc từng câu.
+TRẢ VỀ DUY NHẤT JSON: {"tieu_de": "...|...", "canh": [{"loi": "...", "tu_the": "...", "boi_canh": "...", "do_vat": "..."}], "ket": "..."}`;
+
+
+async function ngamRoute(req, env, ctx, url, p, admin) {
+  if (!p.startsWith('/api/ngam/')) return null;
+  if (!admin) return err(ADMIN_ONLY, 403);
+  if (p === '/api/ngam/goiy' && req.method === 'GET') {
+    const [list, dl] = await Promise.all([ngQuery([], 300), readJson(env, NG_DL).then(r => r.data.slugs || []).catch(() => [])]);
+    const done = new Set(dl);
+    list.forEach(q => { if (done.has(q.slug) || done.has(q.id)) q.da_lam = 1; });
+    list.sort((a, b) => (a.da_lam || 0) - (b.da_lam || 0) || (b.thich + b.xem / 20) - (a.thich + a.xem / 20) || b.luc - a.luc);
+    return json({ items: list.slice(0, 150) });
+  }
+  if (p === '/api/ngam/lay' && req.method === 'POST') {
+    const b = await req.json().catch(() => ({}));
+    const m = String(b.link || '').match(/\/quote\/([^/?#]+)/);
+    if (!m) return err('Link phải có dạng https://www.ngam.blog/quote/...');
+    const r = await ngQuery([{ fieldFilter: { field: { fieldPath: 'slug' }, op: 'EQUAL', value: { stringValue: decodeURIComponent(m[1]) } } }], 1);
+    if (!r.length) return err('Không tìm thấy câu này (có thể chưa được duyệt).', 404);
+    return json(r[0]);
+  }
+  if (p === '/api/ngam/viet' && req.method === 'POST') {
+    const b = await req.json().catch(() => ({}));
+    const cau = String(b.noi_dung || '').trim().slice(0, 1500);
+    if (cau.length < 5) return err('Chưa có câu nào.');
+    const sec = [25, 35, 45].includes(+b.giay) ? +b.giay : 35;
+    const n = sec <= 25 ? '5–6' : (sec <= 35 ? '7–8' : '9–10');
+    const user = `Độ dài video khoảng ${sec} giây: ${n} cảnh, tổng lời thoại khoảng ${Math.round(sec * 3.1)} chữ (chưa tính "ket").\nCÂU HAY: "${cau}"${b.tac_gia ? '\nTác giả: ' + String(b.tac_gia).slice(0, 80) : ''}${b.chu_de ? '\nChủ đề: ' + String(b.chu_de).slice(0, 60) : ''}`;
+    let out;
+    try { out = await aiGemini(env, NG_SYS, user); } catch (e) { return err('AI chưa viết được: ' + e.message, 502); }
+    const raw = out.text.replace(/```json|```/g, '');
+    let j;
+    try { j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch { return err('AI trả về sai định dạng, hãy bấm lại.', 502); }
+    const s = x => String(x || '').trim();
+    return json({ tieu_de: s(j.tieu_de), ket: s(j.ket) || cau, canh: (j.canh || []).map(c => ({ loi: s(c.loi), tu_the: s(c.tu_the), boi_canh: s(c.boi_canh), do_vat: s(c.do_vat) })).filter(c => c.loi).slice(0, 14) });
+  }
+  return err('Không có chức năng này', 404);
+}
+
 async function tinRoute(req, env, url, p, admin) {
   if (!p.startsWith('/api/tin/')) return null;
   if (!admin) return err(ADMIN_ONLY, 403);
@@ -1374,6 +1445,26 @@ export default {
       // ---- tạo video
       if (p === '/api/jobs' && req.method === 'POST') {
         const b = await req.json();
+        if (b.kind === 'ngam') {
+          if (!admin) return err(ADMIN_ONLY, 403);
+          const n = b.ngam || {}, s = (x, k) => String(x || '').trim().slice(0, k);
+          const canh = (Array.isArray(n.canh) ? n.canh : []).slice(0, 14).map(c => ({ loi: s(c.loi, 200), tu_the: s(c.tu_the, 20), boi_canh: s(c.boi_canh, 20), do_vat: s(c.do_vat, 20) })).filter(c => c.loi);
+          if (!canh.length) return err('Chưa có lời thoại.');
+          const ngam = { tieu_de: s(n.tieu_de, 80), ket: s(n.ket, 600), tac_gia: s(n.tac_gia, 80), link: s(n.link, 300), slug: s(n.slug, 200), canh };
+          const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          const job = { kind: 'ngam', lv: 'tin', name: s(b.name, 80), by: s(b.by, 40), ngam,
+            voice: ['vieneu_nam', 'vieneu_nu', 'vieneu', 'namminh', 'hoaimy'].includes(b.voice) ? b.voice : 'vieneu_nam',
+            vieneu_voice: s(b.vieneu_voice, 80), rate: Math.max(-30, Math.min(30, parseInt(b.rate ?? 0, 10) || 0)), nen_am: b.nen_am !== false };
+          const r = await gh(env, `/actions/workflows/${WF}/dispatches`, {
+            method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job: JSON.stringify(job) } }),
+          });
+          if (!r.ok) return err(`Không gửi được lệnh dựng (GitHub ${r.status}): ${(await r.text()).slice(0, 200)}`, 502);
+          if (ngam.slug) ctx.waitUntil((async () => {
+            try { const { data } = await readJson(env, NG_DL); const L = (data.slugs || []).filter(x => x !== ngam.slug); L.push(ngam.slug);
+              await trSave(env, NG_DL, { slugs: L.slice(-2000) }, 'Ghi câu đã làm video Ngẫm'); } catch {}
+          })());
+          return json({ id });
+        }
         if (b.kind === 'bantin') {
           if (!admin) return err(ADMIN_ONLY, 403);
           const s = (x, n) => String(x || '').trim().slice(0, n);
@@ -1474,6 +1565,7 @@ export default {
       if (m) return json(await jobStatus(env, m[1]));
       { const tr = await trRoute(req, env, ctx, url, p, admin); if (tr) return tr; }
       { const tn = await tinRoute(req, env, url, p, admin); if (tn) return tn; }
+      { const ng = await ngamRoute(req, env, ctx, url, p, admin); if (ng) return ng; }
       if (p === '/api/list') {
         const L = await listVideos(env), q = url.searchParams.get('lv') || 'duhoc';
         L.items = L.items.filter(x => (x.lv || 'duhoc') === q);
