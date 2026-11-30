@@ -83,6 +83,12 @@ jobs:
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$TAG" $ASSETS --title "$TAG" --notes-file out/info.json --prerelease
 
+      - name: Dang cau len ngam.blog
+        if: ${{ always() && contains(inputs.job, 'ngam') }}
+        env:
+          NGAM_FIREBASE_KEY: ${{ secrets.NGAM_FIREBASE_KEY }}
+        run: node engine/dang_ngam.js job.json out/info.json "${{ inputs.job_id }}"
+
       - name: Gui video qua Telegram
         if: always()
         env:
@@ -131,6 +137,9 @@ jobs:
           subprocess.run(['curl', '-s', '-F', 'chat_id=%s' % chat, '-F', 'supports_streaming=true',
                           '-F', 'width=%d' % vw, '-F', 'height=%d' % vh, '-F', 'duration=%d' % du] + extra + [
                           '--form-string', 'caption=%s' % cap, '-F', 'video=@%s' % vid, api + 'sendVideo'], check=False)
+          if os.path.exists('out/ngam_link.txt'):
+              subprocess.run(['curl', '-s', api + 'sendMessage', '--data-urlencode', 'chat_id=%s' % chat,
+                              '--data-urlencode', 'text=✅ Đã đăng câu lên ngam.blog: ' + open('out/ngam_link.txt').read().strip()], check=False)
           yt = posts.get('youtube')
           if yt:
               txt = '📝 Tiêu đề YouTube:\n%s\n\n📝 Mô tả YouTube:\n%s' % (posts.get('youtube_title', ''), yt)

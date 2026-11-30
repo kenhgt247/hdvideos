@@ -530,6 +530,7 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
     <div class="row" style="gap:8px"><div style="flex:1"><label class="f" for="ngVoice">Giọng ông</label><select id="ngVoice"></select></div>
       <div style="flex:1"><label class="f" for="ngVoiceBe">Giọng bé Bin</label><select id="ngVoiceBe"></select></div></div>
     <label class="chk" style="margin-top:12px"><input type="checkbox" id="ngBed" checked> Nhạc nền nhẹ nhàng</label>
+    <label class="chk"><input type="checkbox" id="ngDang" checked> Tự đăng câu lên ngam.blog (kèm video) khi xong</label>
     <div class="hint" id="ngEst"></div>
     <button class="btn main" id="ngGo">TẠO VIDEO NGẪM</button>
     <div class="hint" style="text-align:center">Thường xong sau khoảng 3–5 phút. Khi xong, mở "📝 Bài đăng" → thẻ "Câu cho ngam" để copy câu.</div>
@@ -2360,7 +2361,7 @@ $('ngCau').addEventListener('input', () => { NG.cau = $('ngCau').value; store.se
 $('ngChuDe').addEventListener('input', () => { NG.chu_de = $('ngChuDe').value; store.set('ng2_draft', NG); });
 $('ngCopyCau').onclick = () => { const t = $('ngCau').value.trim(); if (!t) { toast('Chưa có câu'); return; } copyText(t).then(() => toast('Đã copy câu')); };
 function ngChon(i) {
-  const q = NG_LIST[i]; $('ngCau').value = q.cau; NG.cau = q.cau; NG.chu_de_cau = q.chu_de; store.set('ng2_draft', NG);
+  const q = NG_LIST[i]; $('ngCau').value = q.cau; NG.cau = q.cau; NG.chu_de_cau = q.chu_de; NG.tam_trang = q.tam_trang || ''; store.set('ng2_draft', NG);
   document.querySelectorAll('#ngList .ngq').forEach((el, k) => { el.style.background = k === i ? '#fff6e0' : ''; });
   toast('Đã chọn câu. Bấm "Viết hội thoại".');
 }
@@ -2399,12 +2400,15 @@ $('ngGo').onclick = async () => {
   const b = $('ngGo'); b.disabled = true; b.textContent = 'Đang gửi...';
   try {
     const d = await api('/api/jobs', { kind: 'ngam', name, voice, vieneu_voice, voice_be, vieneu_voice_be, nen_am: $('ngBed').checked, by: store.get('by', ''),
-      ngam: { tieu_de, thoai, ket: $('ngKet').value.trim(), cau: $('ngCau').value.trim(), boi_canh: $('ngBC').value } });
+      ngam: { tieu_de, thoai, ket: $('ngKet').value.trim(), cau: $('ngCau').value.trim(), boi_canh: $('ngBC').value,
+        chu_de: NG.chu_de_cau || '', tam_trang: NG.tam_trang || '', dang_ngam: $('ngDang').checked } });
     const jobs = store.get('tin_jobs', []); jobs.unshift({ id: d.id, name, t: Date.now() }); store.set('tin_jobs', jobs.slice(0, 20));
     toast('Đã gửi! Video Ngẫm đang được dựng.'); tinRenderJobs(); tinPoll(); window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (e) { toast(e.message, 6000); }
   b.disabled = false; b.textContent = 'TẠO VIDEO NGẪM';
 };
+$('ngDang').checked = store.get('ngDang', true) !== false;
+$('ngDang').addEventListener('change', () => store.set('ngDang', $('ngDang').checked));
 
 // ---------- BẢN TIN TỰ ĐỘNG HẰNG NGÀY
 let tdLoaded = false;
