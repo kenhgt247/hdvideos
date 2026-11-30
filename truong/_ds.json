@@ -976,7 +976,9 @@
   "tw_tpcu": {
    "id": "tw_tpcu",
    "tao": "2026-11-28",
-   "video": [],
+   "video": [
+    "mx2pvy126d1p"
+   ],
    "qg": "tw",
    "ten_vi": "Đại học Khoa học và Công nghệ Thành phố Đài Bắc",
    "ten_en": "Taipei City University of Science and Technology",
@@ -987,7 +989,8 @@
    "web_kt": true,
    "anh": 2,
    "nc": "2026-11-29",
-   "kb": "2026-11-29"
+   "kb": "2026-11-29",
+   "cho_duyet": false
   },
   "tw_cute": {
    "id": "tw_cute",
