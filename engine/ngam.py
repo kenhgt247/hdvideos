@@ -34,6 +34,9 @@ S = 3                                          # vẽ to gấp 3 rồi thu nhỏ
 CW, CH = 420, 720                              # khung vẽ nhân vật (điểm gốc: giữa, đỉnh)
 SCENES = ('san_vuon', 'hien_nha', 'pho', 'phong', 'cafe', 'duong', 'san_khau', 'thien_nhien')
 SVG_SCENES = ('san_vuon', 'hien_nha')
+# Mặt đất của từng nền 3D: (vị trí chân tính từ đỉnh khung PH, tỉ lệ người). Nền có mặt đường lùi xa thì đặt chân
+# cao hơn và người nhỏ lại cho đúng xa gần (đỉnh đầu giữ nguyên chỗ cũ).
+GROUND = {'duong': (930, 0.96)}
 
 
 # ------------------------------------------------------------------ vẽ cơ bản (toạ độ đã nhân S)
@@ -663,15 +666,17 @@ def build(job, out_dir, log=print):
         if c == 'can':
             sp = it['ai']
             w_, h_, _ = pup.size(sp, it['p3_' + sp])
-            return 1.7, cx_[sp] + (60 if sp == 'ong' else -60), PH - 36 - h_ * sc * 0.80
+            return 1.7, cx_[sp] + (60 if sp == 'ong' else -60), GY - h_ * sc * 0.80
         if c == 'trung':                                              # giữ trọn đầu người cao nhất trong khung
             z = 1.28
-            top = min(PH - 36 - pup.size(a_, it['p3_' + a_])[1] * sc for a_ in ('ong', 'be'))
+            top = min(GY - pup.size(a_, it['p3_' + a_])[1] * sc for a_ in ('ong', 'be'))
             return z, (cx_['ong'] + cx_['be']) / 2, min(PH * 0.56, top - 40 + PH / z / 2)
         return 1.0, PW / 2, PH / 2
 
+    GY, GK = GROUND.get(scene, (PH - 36, 1.0))
+
     def pup_frame(fi, t, i, it, st, talk):
-        sc = 0.8 if it.get('ket') else 1.0
+        sc = (0.8 if it.get('ket') else 1.0) * GK
         z, ccx, ccy = cam_of(it, sc)
         if it['cam'] == 'toan':
             z *= 1.0 + 0.035 * min(1.0, st / max(1.0, it['dur']))      # đẩy máy rất chậm trong cảnh toàn
@@ -692,7 +697,7 @@ def build(job, out_dir, log=print):
             k = sc * z * (1 + round(0.006 * math.sin(t * 2 * math.pi / 3.4 + ph) / 0.003) * 0.003)   # thở
             bob = 2.5 * z * math.sin(t * 2 * math.pi * 1.6) if speaking and talk else 0
             wx = PW * ((0.27 if not it.get('ket') else 0.24) if ai == 'ong' else (0.72 if not it.get('ket') else 0.76))
-            sx, sy = (wx - x0) * z, (PH - 36 - y0) * z                 # chân nhân vật trên màn hình
+            sx, sy = (wx - x0) * z, (GY - y0) * z                      # chân nhân vật trên màn hình
             # --- đi bộ: (hệ số hiện dáng đứng, khung đi, vị trí x thế giới, quay trái?)
             wk = None
             if it.get('intro') or it.get('di'):
