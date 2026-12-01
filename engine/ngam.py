@@ -612,7 +612,7 @@ def build(job, out_dir, log=print):
                 if ai == 'ong':
                     if sp:
                         c = ('chi' if d == 'chi' else 'cuoi' if e == 'cuoi_lon' else 'buon' if e in ('buon_ba', 'khoc') and len(it['loi'].split()) < 8
-                             else 'noi' if d in ('giang', 'noi') or len(it['loi'].split()) > 12 else 'noinhe')
+                             else 'noi' if d in ('giang', 'noi') else 'noinhe')
                     else:
                         c = 'vuot' if e == 'suy_nghi' else 'buon' if e in ('buon_ba', 'khoc') else 'cuoi' if e == 'cuoi_lon' else 'gat'
                 else:
@@ -622,7 +622,10 @@ def build(job, out_dir, log=print):
                         c = ('nghi' if e == 'suy_nghi' or d == 'nghi' else 'buon' if e in ('buon_ba', 'khoc') or d == 'buon'
                              else 'cuoi' if e == 'cuoi_lon' else 'gai' if e in ('ngac_nhien', 'so_hai') else 'gat')
                 ten = ai + '_' + c
-                return ten if pup.dong_ok(ten) else (ai + ('_noi' if sp else '_gat'))
+                for t_ in (ten, ai + ('_noinhe' if ai == 'ong' else '_hoi') if sp else ai + '_gat'):
+                    if pup.dong_ok(t_):
+                        return t_
+                return ten
             for ai in ('ong', 'be'):
                 L, het = [], 0.0                                          # (bắt đầu, kết thúc, tên đoạn)
                 for j, it in enumerate(items):
@@ -632,21 +635,27 @@ def build(job, out_dir, log=print):
                     ten = chon(ai, sp, it)
                     if not pup.dong_ok(ten):
                         continue
+                    # cửa sổ của câu: người nói từ lúc cất tiếng tới khi dứt lời; người nghe phản ứng chậm 0,35s, xong trước câu sau
                     t0 = starts[j] + (it['lead'] if sp else 0.35)
-                    t_end = starts[j] + it['lead'] + it['vd'] if sp else starts[j] + it['dur']
+                    t_end = (starts[j] + it['lead'] + it['vd'] + 0.25) if sp else (starts[j] + it['dur'] - 0.1)
+                    t_end = min(t_end, starts[j] + it['dur'] - 0.05)
                     if it.get('di'):                                     # cảnh kết đi bộ: chỉ phát tới lúc quay đi
                         t_end = min(t_end, starts[j] + (0.6 if it.get('im') else it['lead'] + it['vd'] + 0.35))
-                    if het > t0 and het - t0 < 0.6:
-                        t0 = het                                         # đoạn trước sắp xong: đợi về dáng gốc
+                    t0 = max(t0, het)
                     n_ = 0
-                    while t0 < t_end - 0.5 and n_ < 4:
-                        d_ = pup.dong_len(ten)
-                        L.append((t0, t0 + d_, ten))
-                        het = t0 + d_; t0 = het; n_ += 1
-                        if not sp:
-                            break                                        # người nghe phản ứng một lần rồi đứng yên
-                        if ai == 'ong' and ten in ('ong_noi', 'ong_noinhe'):
-                            ten = 'ong_noinhe' if ten == 'ong_noi' else 'ong_noi'
+                    while t_end - t0 > 0.6 and n_ < 4:
+                        Lc = pup.dong_len(ten)
+                        con = t_end - t0
+                        if con >= Lc:
+                            seg = (t0, t0 + Lc, ten, 1.0, 0.0)           # phát trọn, tốc độ thường
+                        elif con >= Lc / 1.7:
+                            seg = (t0, t_end, ten, Lc / con, 0.0)        # phát nhanh hơn cho vừa câu
+                        else:
+                            seg = (t0, t_end, ten, 1.25, con / 2)        # làm nửa động tác rồi tua ngược về dáng gốc
+                        L.append(seg)
+                        het = t0 = seg[1]; n_ += 1
+                        if not sp or t_end - t0 < 1.8:
+                            break                                        # người nghe phản ứng một lần; người nói còn dài thì nói tiếp
                 dong_lich[ai] = L
         wv = pup.man.get('di', {})
         walk_v = wv['ong']['v'] * wv['ong']['fps'] if wv else 0        # tốc độ đi (px/giây ở tỉ lệ chuẩn), Bin đi theo nhịp ông
@@ -759,21 +768,15 @@ def build(job, out_dir, log=print):
         if cur is None:
             ten = L[0][2] if L else (ai + '_gat')
             return pup.dong(ten, 0, k, flip)
-        st_, en_, ten = cur
-        im, ax, by = pup.dong(ten, (t - st_) if t < en_ else 0, k, flip)
-        j = L.index(cur)
-        if j and t - st_ < 0.25:                                   # cắt ngang đoạn trước: hoà mềm
-            p0, p1, pt = L[j - 1]
-            if p1 > st_ + 0.05:
-                a = (t - st_) / 0.25
-                im0, ax0, by0 = pup.dong(pt, t - p0, k, flip)
-                lay = Image.new('RGBA', (max(im.width, im0.width) + 400, max(im.height, im0.height) + 200), (0, 0, 0, 0))
-                ox, oy = 200 + int(max(ax, ax0)), 100 + int(max(by, by0))
-                lay.alpha_composite(im0, (ox - int(ax0), oy - int(by0)))
-                im = im.copy(); im.putalpha(im.getchannel('A').point(lambda v: int(v * a)))
-                lay.alpha_composite(im, (ox - int(ax), oy - int(by)))
-                return lay, ox, oy
-        return im, ax, by
+        st_, en_, ten, spd, half = cur
+        if t >= en_:
+            tc = 0.0                                                # hết đoạn: đứng ở dáng gốc (khung đầu)
+        elif half:
+            u = t - st_
+            tc = max(0.0, (u if u < half else (en_ - st_) - u)) * spd
+        else:
+            tc = (t - st_) * spd
+        return pup.dong(ten, tc, k, flip)
 
     def pup_frame(fi, t, i, it, st, talk):
         sc = (0.8 if it.get('ket') else 1.0) * GK
@@ -804,15 +807,15 @@ def build(job, out_dir, log=print):
                 q = pup.man['di'][ai]
                 dirn = 1 if ai == 'ong' else -1                         # ông vào từ trái, Bin vào từ phải
                 if it.get('intro'):
-                    tw = it['dur'] - 0.2
+                    tw = it['dur'] - 0.1
                     kk = min(st, tw)
                     idx = int(kk * q['fps'] * walk_rate[ai])
-                    wk = (max(0.0, (st - tw) / 0.2), idx, wx - dirn * walk_v * sc * (tw - kk), dirn < 0)
+                    wk = (max(0.0, (st - tw) / 0.1), idx, wx - dirn * walk_v * sc * (tw - kk), dirn < 0)
                 else:
                     ts = 0.6 if it.get('im') else it['lead'] + it['vd'] + 0.35   # nói xong mới quay đi
                     if st > ts:
                         kk = st - ts
-                        wk = (max(0.0, 1 - kk / 0.2), int(kk * q['fps'] * walk_rate[ai]), wx + walk_v * sc * kk, False)
+                        wk = (max(0.0, 1 - kk / 0.1), int(kk * q['fps'] * walk_rate[ai]), wx + walk_v * sc * kk, False)
             if wk:
                 a_st, idx, wxx, flip = wk
                 wsx = (wxx - x0) * z
@@ -820,16 +823,16 @@ def build(job, out_dir, log=print):
                 sw = int(imw.width * 0.5)
                 if sw > 10:
                     put(panel, shadow.resize((sw, max(8, int(46 * z)))), int(wsx - sw / 2), int(sy - 26 * z))
-                if a_st < 1:
-                    imw = imw.copy(); imw.putalpha(imw.getchannel('A').point(lambda a_: int(a_ * (1 - a_st))))
-                    put(panel, imw, int(wsx - axw), int(sy - imw.height))
                 if a_st <= 0:
+                    put(panel, imw, int(wsx - axw), int(sy - imw.height))
                     continue
                 if dong_lich:
                     im, ax, by = dong_frame(ai, t, sc * z)
                 else:
                     im, ax = pup.img(ai, pose, 'goc', k); by = im.height
-                im = im.copy(); im.putalpha(im.getchannel('A').point(lambda a_: int(a_ * a_st)))
+                if a_st < 1:                                         # chuyển dáng đi <-> đứng: hình cũ đặc, hình mới hiện dần đè lên
+                    im = im.copy(); im.putalpha(im.getchannel('A').point(lambda a_: int(a_ * a_st)))
+                    put(panel, imw, int(wsx - axw), int(sy - imw.height))
                 put(panel, im, int(sx - ax), int(sy - by))
                 continue
             if dong_lich:                                             # nhân vật cử động bằng đoạn video AI
