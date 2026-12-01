@@ -1,30 +1,31 @@
 {
   "kind": "ngam",
-  "name": "Ngẫm V2 - Chiếc bát mẻ (preview)",
+  "name": "Ngẫm V2 - Trao chiếc bát mẻ",
   "voice": "_test",
   "voice_be": "_test",
   "nen_am": true,
   "ngam": {
     "phien_ban": 2,
-    "tieu_de": "BÁT MẺ|VẪN LÀ BÁT",
+    "tieu_de": "BÁT MẺ|VẪN ĐỰNG CƠM",
     "boi_canh": "hien_nha",
-    "cau": "Đừng lấy vết mẻ để đo cả chiếc bát.",
+    "cau": "Một vết mẻ đâu kể hết chuyện của chiếc bát.",
     "thoai": [
       {
         "ai": "be",
-        "loi": "Bát mẻ rồi, sao ông vẫn dùng?",
+        "loi": "Bát mẻ rồi, ông bỏ đi nhé?",
         "cam_xuc": "ngac_nhien",
         "nghe": "vui_ve",
-        "tu_the": "gai_dau"
+        "tu_the": "dung"
       },
       {
         "ai": "ong",
-        "loi": "Nó vẫn đựng được cơm.",
+        "loi": "Cháu cầm thử. Nó vẫn đựng được cơm.",
         "cam_xuc": "vui_ve",
-        "nghe": "suy_nghi",
-        "tu_the": "dung"
+        "nghe": "ngac_nhien",
+        "tu_the": "dung",
+        "hanh_dong": "trao_bat"
       }
     ],
-    "ket": "Đừng lấy vết mẻ để đo cả chiếc bát."
+    "ket": "Một vết mẻ đâu kể hết chuyện của chiếc bát."
   }
 }

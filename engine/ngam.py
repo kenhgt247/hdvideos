@@ -17,6 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import engine as E  # noqa: E402
 import tintuc as T  # noqa: E402
+from ngam_interaction import bowl_handoff, local_palm, bowl_image
 import bantin as B  # noqa: E402
 from tintuc import F, plain, SR  # noqa: E402
 
@@ -330,7 +331,8 @@ def norm_items(ng):
         cx = c.get('cam_xuc') if c.get('cam_xuc') in EXPRS else 'dang_noi'
         tt = c.get('tu_the') if c.get('tu_the') in BOY_POSES else ''
         items.append({'ai': ai, 'loi': loi, 'cam_xuc': cx, 'tu_the': tt,
-                      'nghe': c.get('nghe') if c.get('nghe') in EXPRS else ''})
+                      'nghe': c.get('nghe') if c.get('nghe') in EXPRS else '',
+                      'hanh_dong': 'trao_bat' if c.get('hanh_dong') == 'trao_bat' else ''})
     return items
 
 
@@ -492,6 +494,8 @@ def build(job, out_dir, log=print):
                 blinks[ai].add(int(tb * FPS) + k)
             tb += rng.uniform(lo, hi)
     H_ONG, H_BE = 840, 672
+    handoff_index = next((i for i, it in enumerate(items) if it.get('hanh_dong') == 'trao_bat' and it['ai'] == 'ong'), None) if v2 else None
+    bowl = bowl_image() if handoff_index is not None else None
 
     def frame(fi):
         t = fi / FPS
@@ -502,7 +506,14 @@ def build(job, out_dir, log=print):
         base = Image.new('RGBA', (W, H), BG + (255,))
         base.alpha_composite(title, (0, title_y))
         panel = bg.copy().convert('RGBA')
-        sc = 0.8 if it.get('ket') else 1.0
+        interaction = None
+        if handoff_index is not None:
+            action_start = starts[handoff_index]
+            action_duration = max(.5, items[handoff_index]['dur'] - .12)
+            # Quantization bounds the SVG cache while preserving the shared prop trajectory.
+            phase = round((t-action_start)/action_duration * 48)/48
+            interaction = bowl_handoff(phase)
+        sc = 0.8 if it.get('ket') and interaction is None else 1.0
         for ai in ('ong', 'be'):
             speaking = it['ai'] == ai
             if speaking:
@@ -520,7 +531,18 @@ def build(job, out_dir, log=print):
                 if ai == 'ong':
                     opts['gesture'] = round((ease * pulse if speaking and not it.get('ket') else 0.0) * 5) / 5
             if speaking and talk:
-                opts['mouth'] = 'noi' if (fi // 3) % 2 == 0 else 'o'
+                # Audio envelope selects mouth opening, instead of alternating blindly.
+                opts['mouth'] = ('o' if env[fi] > thr * 2.3 else 'noi') if v2 else ('noi' if (fi // 3) % 2 == 0 else 'o')
+            elif v2:
+                # No open talking mouth during pauses/listening.
+                if expr == 'dang_noi': expr = 'binh_thuong'
+            if interaction:
+                opts['height'], opts['width'] = 670, 420
+                opts['look'] = [-3, 5 if ai == 'ong' else 3]
+                h0 = H_ONG if ai == 'ong' else H_BE
+                center = 365 if ai == 'ong' else 720
+                origin = PH - 28 - int(h0 * (688 - 40) / 670)
+                opts['reach'] = local_palm(interaction[ai], center, h0, origin, ai == 'ong')
             if ai == 'be':
                 k = min(1.0, st / 0.5)
                 pz = pose_mix(POSE_LIB[it['pose_from']], POSE_LIB[it['pose_to']], round(k * 8) / 8)
@@ -529,14 +551,17 @@ def build(job, out_dir, log=print):
                 opts['pose'] = pz
                 h = int(H_BE * sc)
                 im = painter.img('be', 'nghieng_trai', expr, h, opts)
-                cx = int(PW * (0.72 if not it.get('ket') else 0.76))
+                cx = 720 if interaction else int(PW * (0.72 if not it.get('ket') else 0.76))
             else:
                 h = int(H_ONG * sc)
                 im = painter.img('ong', 'nghieng_phai', expr, h, opts)
-                cx = int(PW * (0.27 if not it.get('ket') else 0.24))
+                cx = 365 if interaction else int(PW * (0.27 if not it.get('ket') else 0.24))
             bob = 0 if v2 else (int(round(3 * math.sin(t * 2 * math.pi * 1.3))) if speaking and talk else 0)
             feet = int(h * (688 - 40) / 670)
             panel.alpha_composite(im, (cx - im.width // 2, PH - 28 - feet + bob - (0 if ai == 'be' else 0)))
+        if interaction:
+            bx, by = interaction['bowl']
+            panel.alpha_composite(bowl, (round(bx - bowl.width/2), round(by - bowl.height + 4)))
         if v2 and not it.get('ket'):
             # Máy quay tiến nhẹ theo người nói, giữ nguyên tọa độ phụ đề / tiêu đề.
             z = 1.0 + .055 * min(1.0, st / .8) * min(1.0, max(0.0, (it['dur'] - st) / .6))

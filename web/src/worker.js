@@ -1045,8 +1045,9 @@ MỖI LƯỢT THOẠI:
 - "cam_xuc" (nét mặt người đang nói): ${NG_CX}
 - "nghe" (nét mặt người đang nghe): một giá trị như trên
 - "tu_the" (chỉ khi ai = "be"): dung | vay_tay | khoanh_tay (giận dỗi, phản đối) | gai_dau (bối rối, suy nghĩ) | chong_hong (tự tin, ra vẻ) | om_sach (đi học về)
+- "hanh_dong": chỉ dùng "trao_bat" ở TỐI ĐA một lượt của ông khi câu chuyện thật sự có chiếc bát và ông đưa bát cho Bin; trường hợp khác để chuỗi rỗng. Không bịa đạo cụ ngoài khả năng dựng. Hành động phải thay thế lời giải thích, không chỉ trang trí.
 Đổi nét mặt và tư thế cho sinh động, hợp cảm xúc từng câu.
-TRẢ VỀ DUY NHẤT JSON: {"tieu_de": "...|...", "boi_canh": "...", "thoai": [{"ai": "be", "loi": "...", "cam_xuc": "...", "nghe": "...", "tu_the": "..."}], "ket": "câu triết lý"}`;
+TRẢ VỀ DUY NHẤT JSON: {"tieu_de": "...|...", "boi_canh": "...", "thoai": [{"ai": "be", "loi": "...", "cam_xuc": "...", "nghe": "...", "tu_the": "...", "hanh_dong": ""}], "ket": "câu triết lý"}`;
 function ngJson(text) { const raw = text.replace(/```json|```/g, ''); return JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); }
 
 
@@ -1121,7 +1122,7 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
     let j; try { j = ngJson(out.text); } catch { return err('AI trả về sai định dạng, hãy bấm lại.', 502); }
     const s = x => String(x || '').trim();
     return json({ tieu_de: s(j.tieu_de), boi_canh: s(j.boi_canh), ket: cau, cau,
-      thoai: (j.thoai || []).map(c => ({ ai: c.ai === 'be' ? 'be' : 'ong', loi: s(c.loi), cam_xuc: s(c.cam_xuc), nghe: s(c.nghe), tu_the: s(c.tu_the) })).filter(c => c.loi).slice(0, 16) });
+      thoai: (j.thoai || []).map(c => ({ ai: c.ai === 'be' ? 'be' : 'ong', loi: s(c.loi), cam_xuc: s(c.cam_xuc), nghe: s(c.nghe), tu_the: s(c.tu_the), hanh_dong: c.ai === 'ong' && c.hanh_dong === 'trao_bat' ? 'trao_bat' : '' })).filter(c => c.loi).slice(0, 16) });
   }
   return err('Không có chức năng này', 404);
 }
@@ -1524,7 +1525,7 @@ export default {
           if (!admin) return err(ADMIN_ONLY, 403);
           const n = b.ngam || {}, s = (x, k) => String(x || '').trim().slice(0, k);
           const thoai = (Array.isArray(n.thoai) ? n.thoai : []).slice(0, 16).map(c => ({ ai: c.ai === 'be' ? 'be' : 'ong', loi: s(c.loi, 220),
-            cam_xuc: s(c.cam_xuc, 20), nghe: s(c.nghe, 20), tu_the: s(c.tu_the, 20) })).filter(c => c.loi);
+            cam_xuc: s(c.cam_xuc, 20), nghe: s(c.nghe, 20), tu_the: s(c.tu_the, 20), hanh_dong: c.ai === 'ong' && c.hanh_dong === 'trao_bat' ? 'trao_bat' : '' })).filter(c => c.loi);
           if (!thoai.length) return err('Chưa có lời thoại.');
           const ngam = { tieu_de: s(n.tieu_de, 80), ket: s(n.ket, 600), cau: s(n.cau, 600), boi_canh: s(n.boi_canh, 20), link: s(n.link, 300) || 'https://www.ngam.blog', thoai,
             chu_de: s(n.chu_de, 40), tam_trang: s(n.tam_trang, 20), dang_ngam: n.dang_ngam !== false };

@@ -2351,7 +2351,7 @@ function ngDraw() {
     <textarea rows="2" style="min-height:0" oninput="ngSet(${i},'loi',this.value)">${esc(c.loi)}</textarea>
     <div class="row" style="margin-top:6px;gap:6px"><select title="Nét mặt người nói" onchange="ngSet(${i},'cam_xuc',this.value)" style="flex:1">${ngOpt(NG_CX, c.cam_xuc || 'dang_noi')}</select>
       <select title="Nét mặt người nghe" onchange="ngSet(${i},'nghe',this.value)" style="flex:1">${ngOpt([['', '— người nghe —'], ...NG_CX], c.nghe || '')}</select>
-      ${c.ai === 'be' ? `<select title="Tư thế của Bin" onchange="ngSet(${i},'tu_the',this.value)" style="flex:1">${ngOpt(NG_TT, c.tu_the || '')}</select>` : ''}</div></div>`).join('');
+      ${c.ai === 'be' ? `<select title="Tư thế của Bin" onchange="ngSet(${i},'tu_the',this.value)" style="flex:1">${ngOpt(NG_TT, c.tu_the || '')}</select>` : `<select title="Hành động của ông" onchange="ngSet(${i},'hanh_dong',this.value)" style="flex:1">${ngOpt([['','— hành động —'],['trao_bat','Trao bát cho Bin']],c.hanh_dong || '')}</select>`}</div></div>`).join('');
   ngEst();
 }
 function ngSet(i, k, v) { NG.thoai[i][k] = v; ngSave(); }

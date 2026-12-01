@@ -5,6 +5,8 @@ on:
     paths:
       - 'tools/ngam_v2_demo*'
       - 'engine/ngam.py'
+      - 'engine/ngam_interaction.py'
+      - 'web/src/page.html'
       - 'engine/nhanvat/**'
       - 'web/src/worker.js'
       - '.github/workflows/ngam-v2-preview.yml'
@@ -36,6 +38,7 @@ jobs:
           pip install -r requirements.txt
       - name: Render private-to-workflow demo
         run: |
+          python tools/ngam_v2_demo_test.py
           python tools/ngam_v2_demo.py
           ffprobe -v error -show_entries format=duration:stream=width,height -of json preview-out/video.mp4
       - uses: actions/upload-artifact@v4

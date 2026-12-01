@@ -338,13 +338,32 @@
     return s + '</g>';
   }
 
+
+  // A continuous arm with a horizontal supporting palm. The wrist follows a scene-space target.
+  function supportArm(u,c,S,target,old) {
+    const [x,y] = target.map(Number);
+    const wx=x+17, wy=y+4;
+    const dx=wx-S[0],dy=wy-S[1],len=Math.max(1,Math.hypot(dx,dy));
+    const bend=Math.min(old?40:29,Math.max(8, (old?175:125-len)*.25));
+    const E=[(S[0]+wx)/2 + dy/len*bend,(S[1]+wy)/2-dx/len*bend];
+    const M=[(S[0]*.64+E[0]*.36),(S[1]*.64+E[1]*.36)];
+    const path=P`M${S[0]},${S[1]} Q${E[0]},${E[1]} ${wx},${wy}`;
+    const sleevePath=old?path:P`M${S[0]},${S[1]} L${M[0]},${M[1]}`;
+    const width=old?31:23;
+    let s=P`<g data-part="support_arm" data-palm="${x},${y}"><path d="${path}" fill="none" stroke="${INK}" stroke-width="${width+5}" stroke-linecap="round"/><path d="${path}" fill="none" stroke="url(#${u}skin)" stroke-width="${width}" stroke-linecap="round"/><path d="${sleevePath}" fill="none" stroke="${INK}" stroke-width="${old?37:34}" stroke-linecap="round"/><path d="${sleevePath}" fill="none" stroke="url(#${u}shirt)" stroke-width="${old?31:28}" stroke-linecap="round"/>`;
+    if(old) s+=P`<path d="M${wx-7},${wy-13} Q${wx+4},${wy} ${wx-7},${wy+13}" fill="none" stroke="${shade(c.shirt,-.3)}" stroke-width="2"/>`;
+    s+=P`<g transform="translate(${x},${y})"><path d="M19,-8 C13,-10 7,-10 2,-8 L-15,-10 Q-23,-10 -23,-5 Q-23,-1 -16,0 L-24,1 Q-29,4 -24,8 Q-16,13 1,13 Q14,12 20,8Z" fill="url(#${u}skin)" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M-19,4 Q-9,7 -3,5 M-12,10 Q-5,11 0,8 M4,-5 Q10,-7 14,-3" fill="none" stroke="${shade(c.skin,-.32)}" stroke-width="1.4" stroke-linecap="round"/></g></g>`;
+    return s;
+  }
+
   function oldBody(u, c, e, t, opts = {}) {
     const X = 210 - t * 6, k = 1 - Math.abs(t) * .22;
     const sx = v => X + (v - 210) * k;
     let s = '';
     // gậy (bên phải người xem) – sau tay, trước chân
     const caneX = sx(322);
-    const gesture = opts.v2 ? Math.max(0, Math.min(1, Number(opts.gesture) || 0)) : 0;
+    const reach = opts.v2 && Array.isArray(opts.reach) ? opts.reach : null;
+    const gesture = reach ? 1 : (opts.v2 ? Math.max(0, Math.min(1, Number(opts.gesture) || 0)) : 0);
     // chân + quần
     s += `<g id="chan" data-anchor="210,470">`;
     s += P`<path id="quan" d="M${sx(152)},${452} L${sx(268)},${452} C${sx(274)},${520} ${sx(278)},${590} ${sx(274)},${640} L${sx(220)},${640} C${sx(218)},${600} ${sx(214)},${560} ${sx(210)},${536} C${sx(206)},${560} ${sx(202)},${600} ${sx(200)},${640} L${sx(146)},${640} C${sx(142)},${590} ${sx(146)},${520} ${sx(152)},${452}Z" fill="url(#${u}pants)" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
@@ -379,7 +398,10 @@
     // bàn tay trái buông, bàn tay phải nắm gậy
     const hx = sx(121) + (t > 0 ? 16 * t : 0), hy = 514;
     if (!gesture) s += P`<g id="tay_trai" data-anchor="${f(sx(140))},300"><path id="ban_tay_trai" d="M${hx - 14},${hy - 16} C${hx - 20},${hy} ${hx - 16},${hy + 18} ${hx - 6},${hy + 24} C${hx + 2},${hy + 30} ${hx + 10},${hy + 26} ${hx + 14},${hy + 18} C${hx + 18},${hy + 6} ${hx + 16},${hy - 6} ${hx + 14},${hy - 16}Z" fill="url(#${u}skin)" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/><path d="M${hx - 8},${hy + 6} q1,9 4,14 M${hx},${hy + 8} q1,8 3,14 M${hx + 7},${hy + 6} q1,7 1,12" fill="none" stroke="${shade(c.skin, -.32)}" stroke-width="1.5" stroke-linecap="round"/><path d="M${hx + 10},${hy - 8} C${hx + 22},${hy - 4} ${hx + 22},${hy + 8} ${hx + 14},${hy + 10}" fill="url(#${u}skin)" stroke="${INK}" stroke-width="2.4"/></g>`;
-    if (gesture) {
+    if (reach) {
+      s += supportArm(u,c,[sx(136),322],reach,true);
+      s += P`<path d="M${sx(290)},462 L${sx(318)},458 L${sx(320)},472 L${sx(292)},476Z" fill="${shade(c.shirt,-.08)}" stroke="${INK}" stroke-width="2.4"/>`;
+    } else if (gesture) {
       // Cánh tay tự do: đường cong liền áo, khuỷu và bàn tay đi cùng nhau; tay cầm gậy giữ nguyên.
       const ax = sx(136), ay = 322, ex = sx(115) - 14 * gesture, ey = 412 - 20 * gesture;
       const wx = sx(117) - 42 * gesture, wy = 488 - 100 * gesture;
@@ -716,7 +738,7 @@
   }
 
   // cậu bé có khung xương: chính diện & 3/4
-  function boyRig(u, c, e, t, pose, headSvg) {
+  function boyRig(u, c, e, t, pose, headSvg, opts = {}) {
     const X = 210 - t * 6, k = 1 - Math.abs(t) * .22;
     const sx = v => X + (v - 210) * k;
     const bob = pose.bob || 0, sgn = Math.sign(t);
@@ -743,7 +765,7 @@
       s += book(W[0] - 24, W[1] - 6);
     }
     s += `<g id="${u}dau_khop" data-part="dau" data-pivot="${f(X)},290" transform="rotate(${f(pose.tilt || 0)} ${f(X)} 290)">${headSvg}</g>`;
-    s += rigArm(u, c, 'trai', jL.S, pose.L, jL.T, jL.A);
+    s += opts.v2 && Array.isArray(opts.reach) ? supportArm(u,c,jL.S,opts.reach,false) : rigArm(u, c, 'trai', jL.S, pose.L, jL.T, jL.A);
     s += rigArm(u, c, 'phai', jR.S, pose.R, jR.T, jR.A);
     s += `</g>`;
     return s;
@@ -780,7 +802,7 @@
     let e = EXPR[exprId] || EXPR.binh_thuong;
     if (opts.blink) e = Object.assign({}, e, { eo: 0, smile: 0, lid: 0 });
     if (opts.mouth) e = Object.assign({}, e, { m: opts.mouth });
-    if (opts.v2 && Array.isArray(opts.look) && !e.look) e = Object.assign({}, e, { look: opts.look });
+    if (opts.v2 && Array.isArray(opts.look) && (!e.look || opts.reach)) e = Object.assign({}, e, { look: opts.look });
     const u = opts.uid || ('nv' + (++uid) + '_');
     const pose = typeof opts.pose === 'object' ? opts.pose : (POSES[opts.pose] || POSES.dung);
     let body = '', head = '';
@@ -791,7 +813,7 @@
     } else if (view === 'phia_sau') {
       body = cid === 'be' ? boyBack(u, c) : oldBack(u, c);
     } else {
-      body = cid === 'be' ? boyRig(u, c, e, t, pose, boyHead(u, c, e, t)) : oldBody(u, c, e, t, opts) + (opts.v2 ? P`<g transform="rotate(${Number(opts.tilt)||0} 210 250)">${oldHead(u,c,e,t,opts)}</g>` : oldHead(u,c,e,t,opts));
+      body = cid === 'be' ? boyRig(u, c, e, t, pose, boyHead(u, c, e, t), opts) : oldBody(u, c, e, t, opts) + (opts.v2 ? P`<g transform="rotate(${Number(opts.tilt)||0} 210 250)">${oldHead(u,c,e,t,opts)}</g>` : oldHead(u,c,e,t,opts));
     }
     const shadow = `<ellipse cx="210" cy="684" rx="${cid === 'be' ? 110 : 130}" ry="16" fill="url(#${u}ground)"/>`;
     const tr = flip ? ' transform="translate(420,0) scale(-1,1)"' : '';
