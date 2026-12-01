@@ -156,6 +156,62 @@ class Painter:
             pass
 
 
+class Puppet:
+    """Nhân vật 3D dạng rối 2.5D: mỗi dáng là ảnh đã tách nền + các biến thể miệng/mắt (engine/nv3d, dựng bằng nv3d_lam.py)."""
+    DIR = os.path.join(HERE, 'nv3d')
+
+    def __init__(self):
+        self.man = json.load(open(os.path.join(self.DIR, 'manifest.json'), encoding='utf-8'))
+        self.raw, self.cache = {}, {}
+
+    @classmethod
+    def ok(cls):
+        return os.path.exists(os.path.join(cls.DIR, 'manifest.json'))
+
+    def has(self, cid, pose, v='goc'):
+        p = self.man['poses'].get(cid + '_' + pose)
+        return bool(p) and v in p['files']
+
+    def img(self, cid, pose, v, k):
+        """Ảnh RGBA của dáng ở tỉ lệ k (1 = chiều cao chuẩn) và điểm neo chân (ax, đáy)."""
+        p = self.man['poses'][cid + '_' + pose]
+        v = v if v in p['files'] else 'goc'
+        key = (cid, pose, v, round(k, 3))
+        if key not in self.cache:
+            fn = p['files'][v]
+            if fn not in self.raw:
+                self.raw[fn] = Image.open(os.path.join(self.DIR, fn)).convert('RGBA')
+            im = self.raw[fn]
+            w, h = max(1, round(p['w'] * k)), max(1, round(p['h'] * k))
+            self.cache[key] = (im.resize((w, h), Image.LANCZOS) if (w, h) != im.size else im, p['ax'] * k)
+        return self.cache[key]
+
+    def scene(self, kind):
+        f = os.path.join(self.DIR, 'nen_%s.jpg' % kind)
+        if not os.path.exists(f):
+            return None
+        im = Image.open(f).convert('RGB')                      # đã cắt sẵn đúng khung PW x PH
+        return im if im.size == (PW, PH) else im.resize((PW, PH), Image.LANCZOS)
+
+
+def pup_pose(ai, speaking, cx, ket, pup):
+    """Chọn dáng 3D theo người nói, cảm xúc."""
+    e = cx or ''
+    if ai == 'ong':
+        if speaking:
+            return 'noi' if ket or e in ('binh_thuong', 'dang_noi', 'suy_nghi') else 'giang'
+        return 'nghe' if e in ('suy_nghi', 'binh_thuong', 'buon_ba') else 'dung'
+    if e in ('buon_ba', 'khoc', 'so_hai'):
+        pose = 'buon'
+    elif e == 'suy_nghi':
+        pose = 'nghi'
+    elif e in ('vui_ve', 'cuoi_lon', 'ngac_nhien'):
+        pose = 'vui'
+    else:
+        pose = 'noi' if speaking else 'nghe'
+    return pose if pup.has('be', pose) else ('noi' if speaking else 'nghe')
+
+
 POSE_LIB = {
     'dung': {'L': {'d': 9, 'k': 6, 'w': 0, 'h': 'mo'}, 'R': {'d': 9, 'k': 6, 'w': 0, 'h': 'mo'}},
     'vay_tay': {'L': {'d': 9, 'k': 6, 'w': 0, 'h': 'mo'}, 'R': {'d': 104, 'k': -62, 'w': -6, 'h': 'vay'}},
@@ -419,8 +475,19 @@ def build(job, out_dir, log=print):
 
     # ---- lớp cố định
     log('Đang vẽ bối cảnh...')
+    pup = Puppet() if Puppet.ok() and not job.get('nv_cu') else None
     painter = Painter()
-    bg = painter.scene(scene) if scene in SVG_SCENES else scene_img(scene, 3)
+    bg = (pup.scene(scene) if pup else None) or (painter.scene(scene) if scene in SVG_SCENES else scene_img(scene, 3))
+    if pup:                                                  # dáng 3D cho từng câu
+        for it in items:
+            for ai in ('ong', 'be'):
+                sp = it['ai'] == ai
+                it['p3_' + ai] = pup_pose(ai, sp, it['cam_xuc'] if sp else (it['nghe'] or ('vui_ve' if it.get('ket') else 'binh_thuong')),
+                                          it.get('ket'), pup)
+        shadow = Image.new('RGBA', (400, 70), (0, 0, 0, 0))
+        ImageDraw.Draw(shadow).ellipse((20, 15, 380, 55), fill=(0, 0, 0, 90))
+        shadow = shadow.filter(ImageFilter.GaussianBlur(9))
+        mouth_seq = {}
     tt = [x.strip() for x in re.split(r'[|\n]', ng.get('tieu_de') or '') if x.strip()][:2] or ['Ngẫm']
     title = Image.new('RGBA', (W, 400), (0, 0, 0, 0))
     y = 0
@@ -500,9 +567,39 @@ def build(job, out_dir, log=print):
         talk = (env[fi] > thr if fi < len(env) else False) and st > it['lead']
         base = Image.new('RGBA', (W, H), BG + (255,))
         base.alpha_composite(title, (0, title_y))
-        panel = bg.copy().convert('RGBA')
+        if pup:
+            z = 1.0 + 0.045 * t / max(1.0, total)                 # máy quay tiến chậm vào cảnh
+            bw, bh = round(PW * z), round(PH * z)
+            panel = bg.resize((bw, bh), Image.BILINEAR).crop(((bw - PW) // 2, bh - PH, (bw - PW) // 2 + PW, bh)).convert('RGBA')
+        else:
+            panel = bg.copy().convert('RGBA')
         sc = 0.8 if it.get('ket') else 1.0
-        for ai in ('ong', 'be'):
+        for ai in (('ong', 'be') if pup else ()):
+            speaking = it['ai'] == ai
+            pose = it['p3_' + ai]
+            v = 'nham' if fi in blinks[ai] else 'goc'
+            if speaking and talk:
+                f2 = fi - fi % 2                                    # giữ mỗi khẩu hình ít nhất 2 khung
+                lv = (env[f2] if f2 < len(env) else 0) / thr
+                v = 'he' if lv < 1.9 else ('o' if (f2 // 2) % 4 == 3 else 'a')
+            ph = 0.0 if ai == 'ong' else 1.7
+            k = sc * (1 + round(0.007 * math.sin(t * 2 * math.pi / 3.4 + ph) / 0.002) * 0.002)   # thở
+            bob = int(round(3 * math.sin(t * 2 * math.pi * 1.6))) if speaking and talk else 0
+            cxp = PW * ((0.27 if not it.get('ket') else 0.24) if ai == 'ong' else (0.72 if not it.get('ket') else 0.76))
+            yb = PH - 36
+            prev = items[i - 1]['p3_' + ai] if i > 0 else pose
+            fade = min(1.0, st / 0.28) if prev != pose else 1.0
+            sw = int(pup.man['poses'][ai + '_' + pose]['w'] * sc * 0.62)
+            panel.alpha_composite(shadow.resize((max(10, sw), 46)), (int(cxp - sw / 2), yb - 26))
+            if fade < 1:
+                im0, ax0 = pup.img(ai, prev, 'goc', k)
+                im0 = im0.copy(); im0.putalpha(im0.getchannel('A').point(lambda a_: int(a_ * (1 - fade))))
+                panel.alpha_composite(im0, (int(cxp - ax0), yb - im0.height))
+            im, ax = pup.img(ai, pose, v, k)
+            if fade < 1:
+                im = im.copy(); im.putalpha(im.getchannel('A').point(lambda a_: int(a_ * fade)))
+            panel.alpha_composite(im, (int(cxp - ax), yb - im.height + bob))
+        for ai in (() if pup else ('ong', 'be')):
             speaking = it['ai'] == ai
             if speaking:
                 expr = it['cam_xuc']
