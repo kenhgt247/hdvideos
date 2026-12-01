@@ -10,3 +10,4 @@ for nv in sorted(os.listdir('ve/di')):
         if os.path.exists(out): continue
         remove(Image.open('ve/di/%s/%s' % (nv, f)).convert('RGB'), session=ss, only_mask=True).save(out)
     print('xong', nv, flush=True)
+
