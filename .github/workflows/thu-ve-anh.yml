@@ -2,6 +2,7 @@ name: thu-ve-anh
 on:
   push:
     branches: [thu-ve-anh]
+    paths: ['ve/jobs.json']
 permissions:
   contents: write
 jobs:
@@ -9,24 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Thu khoa Gemini ve anh
+      - name: Ve anh
         env:
           K: ${{ secrets.GEMINI_KEY }}
         run: |
-          mkdir -p ketqua
-          curl -s "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200" -H "x-goog-api-key: $K" | python3 -c "import sys,json;d=json.load(sys.stdin);print('\n'.join(m['name'] for m in d.get('models',[]) if 'image' in m['name'] or 'imagen' in m['name']))" > ketqua/models.txt || true
-          for M in $(cat ketqua/models.txt | sed 's#models/##' | grep -v imagen); do
-            curl -s "https://generativelanguage.googleapis.com/v1beta/models/$M:generateContent" -H "x-goog-api-key: $K" -H 'content-type: application/json' \
-              -d '{"contents":[{"parts":[{"text":"A small red apple on a plain grey background, 3D render"}]}],"generationConfig":{"responseModalities":["IMAGE"]}}' > r.json
-            python3 - "$M" <<'PY'
-          import json,sys,base64
-          m=sys.argv[1];d=json.load(open('r.json'))
-          if 'error' in d:
-              print(m,'LOI',d['error'].get('code'),d['error'].get('message','')[:200]); sys.exit()
-          for p in d['candidates'][0]['content']['parts']:
-              if 'inlineData' in p:
-                  open('ketqua/'+m+'.png','wb').write(base64.b64decode(p['inlineData']['data'])); print(m,'OK'); break
-          PY
-          done | tee ketqua/ketqua.txt
+          python3 ve/ve.py | tee ve/nhatky.txt
           git config user.name bot; git config user.email bot@x
-          git add ketqua && git commit -qm "ket qua thu ve" && git push -q
+          git add ve && git commit -qm "anh da ve [skip ci]" && git push -q

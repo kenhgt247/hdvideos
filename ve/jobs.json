@@ -1,0 +1,99 @@
+[
+ {
+  "ten": "B05",
+  "ref": [
+   "ve/ref/B01.png",
+   "ve/ref/B04.png"
+  ],
+  "prompt": "Image 1 and 2 show the character Bin, a little Vietnamese boy, Pixar-style 3D animation. Keep EXACTLY the same face, curly black hair, royal-blue polo shirt with white stripes on sleeves, beige chino pants rolled at the ankle, blue-white sneakers, dark navy backpack, same skin tone. Same soft studio lighting and plain flat light-grey background as image 1. Bin's body is turned 3/4 to the RIGHT like image 1. Full body from head to toe, centered, nothing cropped, vertical 2:3. One single image, no grid, no text. Pose: sitting on a small low wooden stool, hands resting on his knees, leaning slightly forward, looking up attentively as if listening to his grandfather's story. Backpack on the ground next to the stool. Show the whole stool."
+ },
+ {
+  "ten": "B06",
+  "ref": [
+   "ve/ref/B01.png",
+   "ve/ref/B04.png"
+  ],
+  "prompt": "Image 1 and 2 show the character Bin, a little Vietnamese boy, Pixar-style 3D animation. Keep EXACTLY the same face, curly black hair, royal-blue polo shirt with white stripes on sleeves, beige chino pants rolled at the ankle, blue-white sneakers, dark navy backpack, same skin tone. Same soft studio lighting and plain flat light-grey background as image 1. Bin's body is turned 3/4 to the RIGHT like image 1. Full body from head to toe, centered, nothing cropped, vertical 2:3. One single image, no grid, no text. Pose: walking forward to the right, left leg stepping forward, arms swinging naturally, happy face."
+ },
+ {
+  "ten": "B07",
+  "ref": [
+   "ve/ref/B01.png",
+   "ve/ref/B04.png"
+  ],
+  "prompt": "Image 1 and 2 show the character Bin, a little Vietnamese boy, Pixar-style 3D animation. Keep EXACTLY the same face, curly black hair, royal-blue polo shirt with white stripes on sleeves, beige chino pants rolled at the ankle, blue-white sneakers, dark navy backpack, same skin tone. Same soft studio lighting and plain flat light-grey background as image 1. Bin's body is turned 3/4 to the RIGHT like image 1. Full body from head to toe, centered, nothing cropped, vertical 2:3. One single image, no grid, no text. Pose: walking forward to the right, right leg stepping forward, arms swinging naturally, happy face."
+ },
+ {
+  "ten": "B08",
+  "ref": [
+   "ve/ref/B01.png",
+   "ve/ref/B04.png"
+  ],
+  "prompt": "Image 1 and 2 show the character Bin, a little Vietnamese boy, Pixar-style 3D animation. Keep EXACTLY the same face, curly black hair, royal-blue polo shirt with white stripes on sleeves, beige chino pants rolled at the ankle, blue-white sneakers, dark navy backpack, same skin tone. Same soft studio lighting and plain flat light-grey background as image 1. Bin's body is turned 3/4 to the RIGHT like image 1. Full body from head to toe, centered, nothing cropped, vertical 2:3. One single image, no grid, no text. Pose: pointing forward with his right index finger, excited delighted face, mouth open in a smile."
+ },
+ {
+  "ten": "B09",
+  "ref": [
+   "ve/ref/B01.png",
+   "ve/ref/B04.png"
+  ],
+  "prompt": "Image 1 and 2 show the character Bin, a little Vietnamese boy, Pixar-style 3D animation. Keep EXACTLY the same face, curly black hair, royal-blue polo shirt with white stripes on sleeves, beige chino pants rolled at the ankle, blue-white sneakers, dark navy backpack, same skin tone. Same soft studio lighting and plain flat light-grey background as image 1. Bin's body is turned 3/4 to the RIGHT like image 1. Full body from head to toe, centered, nothing cropped, vertical 2:3. One single image, no grid, no text. Pose: head slightly bowed, a little sad and regretful, arms hanging down, mouth closed."
+ },
+ {
+  "ten": "B10",
+  "ref": [
+   "ve/ref/B01.png",
+   "ve/ref/B04.png"
+  ],
+  "khung": "1:1",
+  "prompt": "Image 1 and 2 show the character Bin, Pixar-style 3D. Make a close-up portrait of Bin from the chest up, head turned 3/4 to the RIGHT, plain flat light-grey background, same lighting, same face, hair, polo shirt and backpack straps. Eyes open looking forward, mouth closed, gentle smile. One single image, no text."
+ },
+ {
+  "ten": "B11",
+  "ref": [
+   "B10.png"
+  ],
+  "khung": "1:1",
+  "prompt": "Image 1 is the close-up of Bin. Redraw image 1 EXACTLY: identical framing, size, head position and angle, hair, ears, shirt, backpack straps, lighting, colors and grey background. Change ONLY: both eyes gently closed, mouth closed. One single image, no text."
+ },
+ {
+  "ten": "B12",
+  "ref": [
+   "B10.png"
+  ],
+  "khung": "1:1",
+  "prompt": "Image 1 is the close-up of Bin. Redraw image 1 EXACTLY: identical framing, size, head position and angle, hair, ears, shirt, backpack straps, lighting, colors and grey background. Change ONLY: mouth slightly open as if talking, a bit of the upper teeth visible. One single image, no text."
+ },
+ {
+  "ten": "B13",
+  "ref": [
+   "B10.png"
+  ],
+  "khung": "1:1",
+  "prompt": "Image 1 is the close-up of Bin. Redraw image 1 EXACTLY: identical framing, size, head position and angle, hair, ears, shirt, backpack straps, lighting, colors and grey background. Change ONLY: mouth medium open as if saying \"a\". One single image, no text."
+ },
+ {
+  "ten": "B14",
+  "ref": [
+   "B10.png"
+  ],
+  "khung": "1:1",
+  "prompt": "Image 1 is the close-up of Bin. Redraw image 1 EXACTLY: identical framing, size, head position and angle, hair, ears, shirt, backpack straps, lighting, colors and grey background. Change ONLY: mouth wide open as if cheering. One single image, no text."
+ },
+ {
+  "ten": "B15",
+  "ref": [
+   "B10.png"
+  ],
+  "khung": "1:1",
+  "prompt": "Image 1 is the close-up of Bin. Redraw image 1 EXACTLY: identical framing, size, head position and angle, hair, ears, shirt, backpack straps, lighting, colors and grey background. Change ONLY: lips rounded as if saying \"o\". One single image, no text."
+ },
+ {
+  "ten": "B16",
+  "ref": [
+   "B10.png"
+  ],
+  "khung": "1:1",
+  "prompt": "Image 1 is the close-up of Bin. Redraw image 1 EXACTLY: identical framing, size, head position and angle, hair, ears, shirt, backpack straps, lighting, colors and grey background. Change ONLY: lips pressed together as if saying \"m\", eyes open. One single image, no text."
+ }
+]
