@@ -1,11 +1,11 @@
 da co nen_san_vuon
-da co nen_hien_nha
+OK ve/ra/nen_hien_nha.png
 da co nen_thien_nhien
 da co nen_phong
-OK ve/ra/nen_duong.png
+da co nen_duong
 da co nen_pho
-da co nen_cafe
-da co nen_san_khau
+OK ve/ra/nen_cafe.png
+OK ve/ra/nen_san_khau.png
 da co O02_nham
 da co O02_ngam
 da co O02_he
