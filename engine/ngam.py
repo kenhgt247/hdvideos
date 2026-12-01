@@ -36,7 +36,7 @@ SCENES = ('san_vuon', 'hien_nha', 'pho', 'phong', 'cafe', 'duong', 'san_khau', '
 SVG_SCENES = ('san_vuon', 'hien_nha')
 # Mặt đất của từng nền 3D: (vị trí chân tính từ đỉnh khung PH, tỉ lệ người). Nền có mặt đường lùi xa thì đặt chân
 # cao hơn và người nhỏ lại cho đúng xa gần (đỉnh đầu giữ nguyên chỗ cũ).
-GROUND = {'duong': (878, 0.9)}
+GROUND = {'duong': (930, 0.96)}
 
 
 # ------------------------------------------------------------------ vẽ cơ bản (toạ độ đã nhân S)
