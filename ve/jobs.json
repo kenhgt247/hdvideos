@@ -262,5 +262,237 @@
   ],
   "khung": "2:3",
   "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: both eyes gently closed (a blink), mouth closed, calm. One single image, no text."
+ },
+ {
+  "ten": "O04_nham",
+  "ref": [
+   "ve/ref/O04.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: both eyes gently closed (a blink), mouth closed, calm. One single image, no text."
+ },
+ {
+  "ten": "O04_ngam",
+  "ref": [
+   "ve/ref/O04.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth closed, same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "O04_he",
+  "ref": [
+   "ve/ref/O04.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth slightly open as if talking, a bit of upper teeth visible, same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "O04_a",
+  "ref": [
+   "ve/ref/O04.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth medium-open as if saying \"a\", same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "O04_o",
+  "ref": [
+   "ve/ref/O04.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, lips rounded as if saying \"o\", same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "O05_nham",
+  "ref": [
+   "ve/ref/O05.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: both eyes gently closed (a blink), mouth closed, calm. One single image, no text."
+ },
+ {
+  "ten": "O05_ngam",
+  "ref": [
+   "ve/ref/O05.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth closed, same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "O05_he",
+  "ref": [
+   "ve/ref/O05.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth slightly open as if talking, a bit of upper teeth visible, same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "O05_a",
+  "ref": [
+   "ve/ref/O05.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth medium-open as if saying \"a\", same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "O05_o",
+  "ref": [
+   "ve/ref/O05.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, lips rounded as if saying \"o\", same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "O08_nham",
+  "ref": [
+   "ve/ref/O08.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: both eyes gently closed (a blink), mouth closed, calm. One single image, no text."
+ },
+ {
+  "ten": "O08_ngam",
+  "ref": [
+   "ve/ref/O08.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth closed, same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "O08_he",
+  "ref": [
+   "ve/ref/O08.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth slightly open as if talking, a bit of upper teeth visible, same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "O08_a",
+  "ref": [
+   "ve/ref/O08.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth medium-open as if saying \"a\", same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "O08_o",
+  "ref": [
+   "ve/ref/O08.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, lips rounded as if saying \"o\", same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "B04_ngam",
+  "ref": [
+   "ve/ref/B04.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth closed, same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "B04_he",
+  "ref": [
+   "ve/ref/B04.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth slightly open as if talking, a bit of upper teeth visible, same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "B04_a",
+  "ref": [
+   "ve/ref/B04.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth medium-open as if saying \"a\", same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "B04_o",
+  "ref": [
+   "ve/ref/B04.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, lips rounded as if saying \"o\", same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "B08_nham",
+  "ref": [
+   "ve/ref/B08.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: both eyes gently closed (a blink), mouth closed, calm. One single image, no text."
+ },
+ {
+  "ten": "B08_ngam",
+  "ref": [
+   "ve/ref/B08.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth closed, same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "B08_he",
+  "ref": [
+   "ve/ref/B08.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth slightly open as if talking, a bit of upper teeth visible, same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "B08_a",
+  "ref": [
+   "ve/ref/B08.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth medium-open as if saying \"a\", same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "B08_o",
+  "ref": [
+   "ve/ref/B08.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, lips rounded as if saying \"o\", same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "B09_nham",
+  "ref": [
+   "ve/ref/B09.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: both eyes gently closed (a blink), mouth closed, calm. One single image, no text."
+ },
+ {
+  "ten": "B09_ngam",
+  "ref": [
+   "ve/ref/B09.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth closed, same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "B09_he",
+  "ref": [
+   "ve/ref/B09.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth slightly open as if talking, a bit of upper teeth visible, same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "B09_a",
+  "ref": [
+   "ve/ref/B09.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth medium-open as if saying \"a\", same expression as image 1. One single image, no text."
+ },
+ {
+  "ten": "B09_o",
+  "ref": [
+   "ve/ref/B09.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, lips rounded as if saying \"o\", same expression as image 1. One single image, no text."
  }
 ]

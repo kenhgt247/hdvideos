@@ -2,7 +2,7 @@ name: thu-ve-anh
 on:
   push:
     branches: [thu-ve-anh]
-    paths: ['ve/jobs.json', 've/tach.py', 've/ref/**']
+    paths: ['ve/jobs.json', 've/tach.py', 've/ref/**', 've/emb.py']
 permissions:
   contents: write
 jobs:
@@ -15,6 +15,10 @@ jobs:
         env:
           K: ${{ secrets.GEMINI_KEY }}
         run: python3 ve/ve.py | tee ve/nhatky.txt
+      - name: Thu so nghia
+        env:
+          K: ${{ secrets.GEMINI_KEY }}
+        run: python3 ve/emb.py | tee ve/emb.txt
       - name: Tach nen
         run: |
           pip install -q "rembg[cpu]" 2>&1 | tail -2
