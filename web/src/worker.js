@@ -1068,7 +1068,7 @@ const NG_DANG = {
   be: { vui: 'hớn hở, hai tay nắm quai ba lô', noi: 'đang nói, một tay đưa ra như hỏi', nghe: 'ngước nhìn lắng nghe', nghi: 'chống cằm suy nghĩ', chi: 'chỉ tay thích thú', buon: 'cúi đầu buồn' },
 };
 const NG_DANG_TXT = Object.entries(NG_DANG).map(([ai, d]) => `  ${ai === 'ong' ? 'ÔNG' : 'BIN'}: ` + Object.entries(d).map(([k, v]) => `${k} (${v})`).join(' | ')).join('\n');
-const NG_TOC = 3.1;   // chữ/giây, đo từ giọng VieNeu thật trên các video đã dựng
+const NG_TOC = 3.9;   // chữ/giây: đo từ 11 video Ngẫm đã dựng (giọng VieNeu, đã trừ khoảng nghỉ giữa câu)
 const NG_SYS = NG_BRAND + `
 
 NHIỆM VỤ: bạn vừa là BIÊN KỊCH vừa là ĐẠO DIỄN HOẠT HÌNH một video ngắn dọc (TikTok/Reels) của NGẪM với hai nhân vật 3D:
@@ -1095,9 +1095,12 @@ ${NG_DANG_TXT}
 "y_tuong": ý tưởng trung tâm của video, dưới 15 chữ.
 TRẢ VỀ DUY NHẤT JSON: {"tieu_de": "...|...", "boi_canh": "...", "y_tuong": "...", "thoai": [{"ai": "be", "loi": "...", "cam_xuc": "...", "dang": "...", "nghe": "...", "dang_nghe": "...", "goc_may": "toan", "lang": 0}], "cau_ngam": "...", "ket_kieu": "ong_doc", "ket_dang_ong": "...", "ket_dang_be": "..."}`;
 // Số lượt thoại và số chữ theo thời lượng (tối đa 90 giây)
-function ngNhip(sec) {
-  const n = sec <= 15 ? 3 : sec <= 30 ? 5 : sec <= 45 ? 7 : sec <= 60 ? 10 : sec <= 75 ? 12 : 15;
-  return { n, chu: Math.max(15, Math.round((sec - 0.65 * n - 3) * NG_TOC)) };
+// Ngân sách lời thoại theo thời lượng: trừ khoảng nghỉ giữa câu (0,65s/câu), phần kết (câu ngẫm + 2,2s, hoặc 4,2s khoảng lặng)
+// và khoảng 1s cho các chỗ ngừng Gemini tự thêm.
+function ngNhip(sec, cau = '', lang = false) {
+  const n = sec <= 15 ? 3 : sec <= 30 ? 5 : sec <= 45 ? 7 : sec <= 60 ? 9 : sec <= 75 ? 11 : 13;
+  const ket = lang ? 4.2 : 0.65 + 2.2 + String(cau).split(/\s+/).filter(Boolean).length / NG_TOC;
+  return { n, chu: Math.max(12, Math.round((sec - 0.65 * n - ket - (sec > 20 ? 1 : 0)) * NG_TOC)) };
 }
 
 // ===== Chống trùng theo ý nghĩa: mỗi câu lưu một "dấu vân tay ý nghĩa" (embedding 256 chiều, nén int8) trong ngam/vec.json
@@ -1245,7 +1248,7 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
     const cau = String(b.cau || b.noi_dung || '').trim().slice(0, 600);
     if (cau.length < 5) return err('Chưa có câu nào.');
     const sec = Math.max(15, Math.min(90, Math.round(+b.giay || 45)));
-    const nh = ngNhip(sec);
+    const nh = ngNhip(sec, cau, b.ket_kieu === 'khung_lang');
     const base = (b.chuyen_that ? 'CHUYỆN THẬT (có thể lấy làm tình huống, đổi tên, không kể nguyên văn): ' + String(b.chuyen_that).slice(0, 800) + '\n' : '')
       + `THỜI LƯỢNG: khoảng ${sec} giây. Giọng đọc máy nói khoảng ${NG_TOC} chữ/giây, nên: khoảng ${nh.n} lượt thoại (±2), TỔNG lời thoại khoảng ${nh.chu} chữ (không vượt quá ${Math.round(nh.chu * 1.1)} chữ), chưa tính câu ngẫm.`
       + `\nCÂU NGẪM (giữ nguyên văn): "${cau}"${b.chu_de ? '\nChủ đề: ' + String(b.chu_de).slice(0, 60) : ''}`;

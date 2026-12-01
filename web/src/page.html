@@ -2381,7 +2381,7 @@ function ngEst() {
   const doc = $('ngKK').value !== 'khung_lang';
   const w = [...NG.thoai.map(c => c.loi || ''), doc ? $('ngKet').value : ''].join(' ').split(/\s+/).filter(Boolean).length;
   const lang = NG.thoai.reduce((a, c) => a + (+c.lang || 0), 0);
-  const sec = Math.round(w / 3.1 + NG.thoai.length * 0.65 + lang + (doc ? 2.4 : 4.2));
+  const sec = Math.round(w / 3.9 + (NG.thoai.length + (doc ? 1 : 0)) * 0.65 + lang + (doc ? 2.2 : 4.2));
   $('ngEst').textContent = w ? `${NG.thoai.length} lượt thoại · ${w} chữ ≈ ${sec} giây` + (sec > 92 ? ' ⚠️ quá 90 giây, nên bớt lời' : '') : '';
 }
 ['ngT1', 'ngT2', 'ngKet'].forEach(id => $(id).addEventListener('input', ngSave));

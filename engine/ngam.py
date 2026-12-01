@@ -622,8 +622,10 @@ def build(job, out_dir, log=print):
             sp = it['ai']
             w_, h_, _ = pup.size(sp, it['p3_' + sp])
             return 1.7, cx_[sp] + (60 if sp == 'ong' else -60), PH - 36 - h_ * sc * 0.80
-        if c == 'trung':
-            return 1.3, (cx_['ong'] + cx_['be']) / 2, PH * 0.56
+        if c == 'trung':                                              # giữ trọn đầu người cao nhất trong khung
+            z = 1.28
+            top = min(PH - 36 - pup.size(a_, it['p3_' + a_])[1] * sc for a_ in ('ong', 'be'))
+            return z, (cx_['ong'] + cx_['be']) / 2, min(PH * 0.56, top - 40 + PH / z / 2)
         return 1.0, PW / 2, PH / 2
 
     def pup_frame(fi, t, i, it, st, talk):
