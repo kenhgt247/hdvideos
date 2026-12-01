@@ -1001,49 +1001,157 @@ async function ngQuery(filters, limit = 200) {
 }
 const NG_CAU = 'ngam/cau_ai.json';
 const NG_CX = 'binh_thuong | vui_ve | cuoi_lon | buon_ba | khoc | tuc_gian | ngac_nhien | so_hai | suy_nghi | dang_noi';
-const NG_CM = {
-  ong_day_chau: 'Ông dạy cháu – đạo lý làm người: tử tế, biết ơn, trung thực, nhường nhịn, giữ lời',
-  tien_doi: 'Tiền & Đời – kiếm tiền, tiêu tiền, tiết kiệm, nợ nần, giàu nghèo, giá trị thật của đồng tiền',
-  cha_me: 'Cha mẹ – hiếu thảo, những hy sinh lặng lẽ, những điều con cái nhận ra muộn',
-  di_lam: 'Đi làm – công việc, sếp, đồng nghiệp, thất bại, khởi nghiệp, đi làm xa quê',
-  mot_chu: 'Một chữ – mỗi câu ngẫm sâu về MỘT chữ (Nhẫn, Đủ, Buông, Tử tế, Chờ, Im lặng, Thương...), nêu rõ chữ đó trong câu',
-  que_huong: 'Quê hương & đi xa – làng quê, bữa cơm nhà, người đi xa nhớ nhà, đi rồi mới hiểu',
-  ban_be: 'Bạn bè & lòng người – bạn thật, bạn giả, lời nói, sự im lặng, cho và nhận',
-  theo_mua: 'Theo mùa – gắn với dịp gần đây (Tết, Vu Lan, mùa thi, 20/11, ngày của mẹ/cha, mùa gặt...)',
+// ===== NGẪM: biên tập viên trưởng (giọng thương hiệu dùng chung cho câu nói và kịch bản)
+const NG_BRAND = `Bạn là BIÊN TẬP VIÊN TRƯỞNG của NGẪM (ngam.blog), thương hiệu nội dung tiếng Việt về bài học cuộc sống, tình người, sự trưởng thành, cách đối nhân xử thế và những điều đáng suy ngẫm.
+TRIẾT LÝ THƯƠNG HIỆU: "Không dạy người khác cách sống, chỉ kể những điều khiến họ muốn nhìn lại cách mình đang sống."
+CHẤT GIỌNG: sâu sắc nhưng dễ hiểu; giản dị nhưng không tầm thường; có cảm xúc nhưng không bi lụy; nhân văn nhưng không giáo điều; từng trải nhưng không lên lớp; gần gũi văn hoá và đời sống người Việt (bữa cơm, mái nhà, quê, chợ, đồng lương, xe máy, tin nhắn, cuộc gọi về nhà...); có GÓC NHÌN MỚI, không diễn đạt lại câu quen thuộc trên mạng.
+CẤM SÁO RỖNG: "cuộc sống là một hành trình", "phiên bản tốt nhất của chính mình", "sau cơn mưa trời lại sáng", "mọi chuyện xảy ra đều có lý do", "hãy yêu thương bản thân", "đôi khi trong cuộc sống", "hạnh phúc không phải là đích đến", "hãy luôn", "đừng bao giờ", "vũ trụ", "năng lượng", "giá trị bản thân", và mọi biến thể của chúng.
+KHÔNG LẠM DỤNG cấu trúc "Không phải... mà là...", "Có những người...", "Đôi khi...": tối đa 1 lần trong cả một lần trả lời, tốt nhất là không dùng.
+KHÔNG gán câu cho danh nhân hay bất kỳ ai; không chép ca dao, tục ngữ, câu nổi tiếng. Không chính trị, tôn giáo, từ tục.
+CHUẨN CHẤT LƯỢNG (chỉ để cảm độ sâu, TUYỆT ĐỐI không chép hay biến tấu):
+- "Ngày bé, ta sợ cha mẹ không về. Lớn lên, cha mẹ lại sợ ta chẳng về."
+- "Có người dành nửa đời kiếm tiền để có một mái nhà, rồi dành nửa đời còn lại mong có người về ăn cơm cùng."
+- "Đừng dành cả đời để lau sạch chiếc gương trong mắt người khác."`;
+const NG_SAO = /(cuộc sống là một hành trình|phiên bản tốt nhất|sau cơn mưa trời lại sáng|mọi (chuyện|việc|thứ) (xảy ra )?đều có lý do|yêu thương bản thân|đôi khi trong cuộc sống|hạnh phúc không phải là đích|hãy luôn|đừng bao giờ|vũ trụ|năng lượng tích cực|giá trị bản thân|cuộc sống mà)/i;
+const NG_CAUTRUC = /(không phải[^.!?]{0,60}mà là|^có những người|^đôi khi)/i;
+// Ngân hàng chủ đề: mỗi chủ đề kèm vài góc tiếp cận gợi ý
+const NG_CD = {
+  gia_dinh: ['Tình cảm gia đình', 'bữa cơm chung, căn nhà vắng dần, những điều không nói ra'],
+  cha_me: ['Cha mẹ và con cái', 'hy sinh lặng lẽ, khoảng cách thế hệ, điều con hiểu muộn, cha mẹ già đi'],
+  ong_ba: ['Ông bà và cháu', 'ký ức tuổi thơ, sự chậm rãi của người già, điều ông bà dạy không bằng lời'],
+  ban_be: ['Tình bạn', 'bạn cũ, bạn lúc khó, bạn chỉ còn trong danh bạ, cho và nhận'],
+  tinh_yeu: ['Tình yêu', 'thương mà không giữ, im lặng trong tình yêu, yêu bằng việc làm nhỏ'],
+  hon_nhan: ['Hôn nhân', 'sống chung, nhường nhịn, cơm áo, thói quen của nhau'],
+  long_nguoi: ['Lòng người', 'lời khen lời chê, người đổi khác khi có tiền, thật lòng và xã giao'],
+  tien_bac: ['Tiền bạc', 'kiếm và tiêu, nợ, giàu nghèo, đồng tiền và lòng tự trọng'],
+  danh_loi: ['Danh lợi', 'hư danh, so bì, chạy theo cái nhìn của người khác'],
+  duoc_mat: ['Được và mất', 'cái giá của lựa chọn, thứ mất rồi mới thấy quý'],
+  thoi_gian: ['Thời gian', 'tuổi tác, thứ không quay lại, để dành cho "sau này"'],
+  truong_thanh: ['Sự trưởng thành', 'lần đầu tự lo, im lặng nhiều hơn, hiểu cha mẹ'],
+  biet_on: ['Lòng biết ơn', 'người lặng lẽ đỡ mình, điều nhỏ được coi là đương nhiên'],
+  tu_te: ['Sự tử tế', 'tử tế khi không ai nhìn, tử tế với người lạ'],
+  tha_thu: ['Tha thứ', 'tha cho người và cho mình, nhớ mà không giận'],
+  buong_bo: ['Buông bỏ', 'giữ mãi thứ đã hết, buông mà không bỏ cuộc'],
+  that_bai: ['Thất bại', 'ngã ở tuổi nào, thất bại dạy gì, người đứng cạnh lúc thua'],
+  thanh_cong: ['Thành công', 'đo bằng gì, cái giá phía sau, ai vui cùng'],
+  binh_yen: ['Bình yên', 'bình yên giản dị, không cần chứng minh'],
+  co_don: ['Sự cô đơn', 'giữa đám đông, người già, người đi xa'],
+  long_tham: ['Lòng tham', 'đủ là bao nhiêu, muốn thêm một chút nữa'],
+  do_ky: ['Sự đố kỵ', 'nhìn sân nhà người, so sánh'],
+  loi_hua: ['Lời hứa', 'hứa dễ giữ khó, lời hứa với trẻ con'],
+  uy_tin: ['Uy tín', 'chữ tín, mất một lần, làm ăn tử tế'],
+  nhin_nguoi: ['Cách nhìn người', 'đừng nhìn vẻ ngoài, lúc khó mới biết'],
+  doi_nhan: ['Đối nhân xử thế', 'lời nói, im lặng đúng lúc, giữ thể diện cho người'],
+  nghich_ly: ['Những nghịch lý cuộc sống', 'điều ngược đời ai cũng gặp mà ít ai để ý'],
+  mot_chu: ['Một chữ', 'ngẫm sâu về MỘT chữ (Nhẫn, Đủ, Buông, Chờ, Tín, Thương...), nêu rõ chữ đó'],
+  que_huong: ['Quê hương & đi xa', 'làng quê, đi rồi mới hiểu, cuộc gọi về nhà'],
+  theo_mua: ['Theo mùa, dịp lễ', 'gắn với dịp gần nhất (Tết, Vu Lan, mùa thi, 20/11...)'],
 };
-const NG_SANG_TAC = `Bạn là người viết câu ngẫm (câu triết lý sống) bằng tiếng Việt cho trang NGẪM (ngam.blog). Giọng của trang là giọng một ông nội ở làng quê Việt Nam nói với cháu: mộc mạc, ấm áp, thấm, không màu mè.
-LUẬT VIẾT (bắt buộc):
-- Tự nghĩ ra, MỚI. Không chép câu danh nhân, ca dao, tục ngữ, câu nổi tiếng trên mạng; không gán cho ai nói.
-- 10–25 chữ. Mỗi câu MỘT ý, MỘT hình ảnh cụ thể của đời thường Việt (bát cơm, cái nón, bờ tre, bếp rơm, chiếc xe đạp cũ, đồng lương, tờ lịch, cơn mưa, ấm trà...).
-- Có đối lập hoặc cú lật ở cuối câu khiến người đọc khựng lại. Ví dụ đạt chuẩn: "Người ta khen cái cây cao, ít ai nhớ cái rễ nằm im dưới đất."
-- CẤM sáo rỗng: không dùng "hãy luôn", "đừng bao giờ", "thành công", "hạnh phúc là", "cuộc sống mà", "hãy sống", "giá trị bản thân", "phiên bản tốt nhất", "vũ trụ", "năng lượng". Không giảng đạo, không ra lệnh, chỉ gợi để người đọc tự ngẫm.
-- Không tiêu cực cực đoan, không chính trị, tôn giáo, không từ tục.
-CÁCH LÀM: tự nháp 12 câu trong đầu, chấm điểm từng câu theo 3 tiêu chí (mới lạ, hình ảnh cụ thể, cú lật thấm), loại câu sáo hoặc giống câu quen thuộc, CHỈ trả về những câu hay nhất theo số lượng được yêu cầu, xếp câu hay nhất lên đầu.
+const NG_PC = { sau_sac: 'Sâu sắc', tung_trai: 'Từng trải', nhe_nhang: 'Nhẹ nhàng', tham_thia: 'Thấm thía', nghich_ly: 'Nghịch lý cuộc sống',
+  doi_nhan: 'Đối nhân xử thế', gia_dinh: 'Tình cảm gia đình', chua_lanh: 'Chữa lành', hai_huoc: 'Hài hước mà sâu cay', thuc_te: 'Thực tế, không tô hồng' };
+const NG_DD = { ngan: [8, 20, 'Câu ngắn'], chuan: [20, 45, 'Câu tiêu chuẩn'], doan: [45, 100, 'Đoạn suy ngẫm'] };
+const NG_SANG_TAC = NG_BRAND + `
+
+NHIỆM VỤ: sáng tác CÂU NÓI HAY (độc lập, không phải kịch bản).
+MỖI CÂU PHẢI: (1) có MỘT ý tưởng trung tâm rõ ràng; (2) có chiều sâu hoặc góc nhìn bất ngờ; (3) khiến người đọc dừng lại nghĩ; (4) dễ nhớ, dễ chia sẻ; (5) không dài dòng, không giải thích thừa; (6) không gượng ép ẩn dụ; (7) không ký tên tác giả.
+CÁCH LÀM: tự nháp gấp 3 số câu được yêu cầu, tự chấm theo 3 tiêu chí (mới lạ, chạm thật, dễ nhớ), loại câu sáo hoặc giống câu quen thuộc, chỉ giữ câu hay nhất. Các câu phải khác nhau về ý, không chỉ khác chữ.
 MỖI CÂU TRẢ VỀ KÈM:
-- "diem": điểm 1–10 bạn chấm.
-- "vi_sao": 1 câu ngắn (dưới 15 chữ) nói vì sao câu này hay.
-- "chu_de": chọn ĐÚNG MỘT trong: Châm ngôn cuộc sống, Bài học cuộc sống, Ngẫm sự đời, Trưởng thành, Cô đơn, Buông bỏ, Cố gắng, Động lực, Thức tỉnh, Chữa lành, Tình người, Tiền bạc và giá trị, Im lặng, Nhân quả, Bình yên.
-- "tam_trang": chọn ĐÚNG MỘT trong: Trầm lắng, Tích cực, Buồn, Bình yên, Sâu sắc, Động lực, Ngẫm sự đời.
-TRẢ VỀ DUY NHẤT JSON: {"items": [{"cau": "...", "diem": 9, "vi_sao": "...", "chu_de": "...", "tam_trang": "..."}]}`;
-const NG_SAO = /(hãy luôn|đừng bao giờ|thành công|hạnh phúc là|cuộc sống mà|hãy sống|giá trị bản thân|phiên bản tốt nhất|vũ trụ|năng lượng)/i;
-const NG_SYS = `Bạn là biên kịch video ngắn thể loại "ngẫm" (triết lý sống) trên TikTok/Facebook Reels tiếng Việt cho kênh NGAM.VN.
-Hai nhân vật hoạt hình: ÔNG (ông Tư, ông nội 72 tuổi, hiền hậu, từng trải, nói chậm rãi, ví von mộc mạc) và BIN (cháu trai 9 tuổi, lanh lợi, hồn nhiên, hay hỏi "vì sao", đôi khi nói ngây ngô buồn cười).
-Từ MỘT câu triết lý, viết đoạn hội thoại ông – cháu dẫn tới câu đó.
-YÊU CẦU:
-- Câu đầu tiên phải "móc" người xem: Bin hỏi một câu ngây thơ mà khó, hoặc kể một chuyện nhỏ vừa xảy ra (ở trường, ở nhà, ngoài đường).
-- Mạch: tình huống đời thường → Bin thắc mắc / phản đối → ông ví von dễ hiểu → Bin ngộ ra (có thể nói một câu dễ thương). Không giảng đạo, không sáo rỗng, không nêu số liệu, không bịa lời danh nhân.
-- Văn nói tự nhiên của người Việt. Ông xưng "ông", gọi "cháu"; Bin xưng "cháu", gọi "ông". Mỗi lượt 1–2 câu, tối đa 20 chữ.
-- Số lượt thoại và tổng số chữ theo yêu cầu độ dài. Hai người nói xen kẽ (có thể một người nói 2 lượt liền khi cần).
-- KHÔNG đưa câu triết lý vào lượt thoại cuối; câu đó để riêng ở "ket" (ông sẽ đọc ở cuối video).
-- "tieu_de": 2 dòng ngắn, mỗi dòng 2–4 chữ, cách nhau bằng "|", gợi tò mò.
-- "boi_canh" (cả video, ưu tiên 2 nền quê): san_vuon (sân vườn quê, lũy tre, gà) | hien_nha (hiên nhà quê, bàn trà) | thien_nhien (hoàng hôn trên đồi) | phong (trong nhà) | duong (con đường làng ban ngày) | pho (phố đêm) | cafe (quán nước) | san_khau (tối, đèn chiếu).
-MỖI LƯỢT THOẠI:
-- "ai": "ong" hoặc "be"
-- "cam_xuc" (nét mặt người đang nói): ${NG_CX}
-- "nghe" (nét mặt người đang nghe): một giá trị như trên
-- "tu_the" (chỉ khi ai = "be"): dung | vay_tay | khoanh_tay (giận dỗi, phản đối) | gai_dau (bối rối, suy nghĩ) | chong_hong (tự tin, ra vẻ) | om_sach (đi học về)
-Đổi nét mặt và tư thế cho sinh động, hợp cảm xúc từng câu.
-TRẢ VỀ DUY NHẤT JSON: {"tieu_de": "...|...", "boi_canh": "...", "thoai": [{"ai": "be", "loi": "...", "cam_xuc": "...", "nghe": "...", "tu_the": "..."}], "ket": "câu triết lý"}`;
+- "y_tuong": ý tưởng trung tâm, dưới 12 chữ.
+- "diem": điểm 1–10 tự chấm (khắt khe).
+- "vi_sao": dưới 15 chữ, vì sao câu này đáng đọc.
+- "chu_de": ĐÚNG MỘT trong: Châm ngôn cuộc sống, Bài học cuộc sống, Ngẫm sự đời, Trưởng thành, Cô đơn, Buông bỏ, Cố gắng, Động lực, Thức tỉnh, Chữa lành, Tình người, Tiền bạc và giá trị, Im lặng, Nhân quả, Bình yên.
+- "tam_trang": ĐÚNG MỘT trong: Trầm lắng, Tích cực, Buồn, Bình yên, Sâu sắc, Động lực, Ngẫm sự đời.
+TRẢ VỀ DUY NHẤT JSON: {"items": [{"cau": "...", "y_tuong": "...", "diem": 9, "vi_sao": "...", "chu_de": "...", "tam_trang": "..."}]}`;
+// Danh mục dáng 3D thật có trong bộ dựng (engine/ngam.py: DANG). Dáng có khẩu hình mới dùng khi đang nói.
+const NG_DANG = {
+  ong: { dung: 'đứng chống gậy', noi: 'đang nói, một tay đưa ra', giang: 'giảng giải, xòe tay', nghe: 'đứng chống gậy lắng nghe', chi: 'chỉ tay về phía trước', xoa: 'đưa tay xoa đầu cháu' },
+  be: { vui: 'hớn hở, hai tay nắm quai ba lô', noi: 'đang nói, một tay đưa ra như hỏi', nghe: 'ngước nhìn lắng nghe', nghi: 'chống cằm suy nghĩ', chi: 'chỉ tay thích thú', buon: 'cúi đầu buồn' },
+};
+const NG_DANG_TXT = Object.entries(NG_DANG).map(([ai, d]) => `  ${ai === 'ong' ? 'ÔNG' : 'BIN'}: ` + Object.entries(d).map(([k, v]) => `${k} (${v})`).join(' | ')).join('\n');
+const NG_TOC = 3.1;   // chữ/giây, đo từ giọng VieNeu thật trên các video đã dựng
+const NG_SYS = NG_BRAND + `
+
+NHIỆM VỤ: bạn vừa là BIÊN KỊCH vừa là ĐẠO DIỄN HOẠT HÌNH một video ngắn dọc (TikTok/Reels) của NGẪM với hai nhân vật 3D:
+- ÔNG TƯ: ông nội ngoài 70, hiền hậu, từng trải, nói chậm, ví von mộc mạc. Xưng "ông", gọi "cháu".
+- BIN: cháu trai 9 tuổi, lanh lợi, hồn nhiên, hay hỏi khó, đôi khi ngây ngô đáng yêu. Xưng "cháu", gọi "ông".
+CẤU TRÚC BẮT BUỘC:
+1. MỞ ĐẦU (lượt thoại đầu, đọc dưới 3 giây, tối đa 9 chữ): một câu hỏi, tình huống hoặc mâu thuẫn khiến người xem muốn nghe tiếp.
+2. PHÁT TRIỂN: diễn biến tự nhiên, có cảm xúc, hai người thật sự đối đáp (hỏi vặn, phản đối, kể chuyện nhỏ), không phải ông giảng một mạch.
+3. ĐIỂM CHUYỂN: một góc nhìn mới hoặc chi tiết khiến người xem hiểu câu chuyện theo cách khác.
+4. KẾT: một câu đắt giá, MỘT hành động, hoặc MỘT khoảng lặng. Không bắt buộc kết bằng câu triết lý.
+KHÔNG kêu gọi theo dõi/like/share trong lời thoại. Văn nói tự nhiên của người Việt, mỗi lượt 1–2 câu, tối đa 22 chữ.
+"cau_ngam": câu ngẫm của video (sẽ đăng lên ngam.blog và hiện thành khung chữ ở cuối video). Nếu người dùng đưa sẵn câu thì giữ NGUYÊN VĂN câu đó.
+"ket_kieu": "ong_doc" (ông nói to câu ngẫm ở cuối) HOẶC "khung_lang" (không ai nói; khoảng lặng vài giây, câu ngẫm chỉ hiện chữ). Chọn "khung_lang" khi lượt thoại cuối đã đủ thấm hoặc khi im lặng đẹp hơn. Khi đã chọn "ong_doc" thì KHÔNG đưa câu ngẫm vào lượt thoại cuối.
+"ket_dang_ong", "ket_dang_be": dáng hai người ở cảnh kết (ví dụ ông "xoa" đầu cháu, Bin "vui").
+ĐẠO DIỄN – chỉ được dùng đúng các mã có trong bộ dựng, không tự bịa mã:
+- "dang" (dáng người ĐANG NÓI) và "dang_nghe" (dáng người ĐANG NGHE), chọn trong:
+${NG_DANG_TXT}
+- "cam_xuc" (nét mặt người nói) và "nghe" (nét mặt người nghe): binh_thuong | vui_ve | cuoi_lon | buon_ba | khoc | ngac_nhien | suy_nghi | dang_noi
+- Khi một người nói, người kia phải có phản ứng nghe hợp lý (lắng nghe, suy nghĩ, buồn, vui). Đừng đổi dáng mỗi câu; chỉ đổi khi cảm xúc đổi.
+- "goc_may": toan (toàn cảnh, thấy cả hai) | trung (trung cảnh, gần hơn) | can (cận mặt người đang nói). Mở đầu bằng toan; dùng trung cho đoạn đối đáp; chỉ dùng can cho 1–2 câu quan trọng nhất (điểm chuyển, câu đắt giá). Không đổi góc máy liên tục từng câu.
+- "lang": số giây im lặng SAU lượt thoại (0, 0.5, 1, 1.5 hoặc 2), dùng cho khoảnh khắc thấm; phần lớn để 0.
+- "boi_canh" cả video: san_vuon (sân vườn quê) | hien_nha (hiên nhà, bàn trà) | thien_nhien (đồi hoàng hôn) | phong (trong nhà) | duong (đường làng) | pho (phố đêm) | cafe (quán nước ven đường) | san_khau (sân khấu tối, đèn chiếu).
+"tieu_de": 2 dòng ngắn (2–4 chữ mỗi dòng), cách nhau bằng "|", gợi tò mò, không sáo.
+"y_tuong": ý tưởng trung tâm của video, dưới 15 chữ.
+TRẢ VỀ DUY NHẤT JSON: {"tieu_de": "...|...", "boi_canh": "...", "y_tuong": "...", "thoai": [{"ai": "be", "loi": "...", "cam_xuc": "...", "dang": "...", "nghe": "...", "dang_nghe": "...", "goc_may": "toan", "lang": 0}], "cau_ngam": "...", "ket_kieu": "ong_doc", "ket_dang_ong": "...", "ket_dang_be": "..."}`;
+// Số lượt thoại và số chữ theo thời lượng (tối đa 90 giây)
+function ngNhip(sec) {
+  const n = sec <= 15 ? 3 : sec <= 30 ? 5 : sec <= 45 ? 7 : sec <= 60 ? 10 : sec <= 75 ? 12 : 15;
+  return { n, chu: Math.max(15, Math.round((sec - 0.65 * n - 3) * NG_TOC)) };
+}
+
+// ===== Chống trùng theo ý nghĩa: mỗi câu lưu một "dấu vân tay ý nghĩa" (embedding 256 chiều, nén int8) trong ngam/vec.json
+const NG_VEC = 'ngam/vec.json';
+const NG_GIONG = 0.88;   // giống ý từ mức này trở lên thì loại
+async function ngEmbed(env, texts) {
+  const out = [];
+  for (let i = 0; i < texts.length; i += 90) {
+    const part = texts.slice(i, i + 90);
+    const r = await aiFetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:batchEmbedContents', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
+      body: JSON.stringify({ requests: part.map(t => ({ model: 'models/gemini-embedding-001', content: { parts: [{ text: t }] }, taskType: 'SEMANTIC_SIMILARITY', outputDimensionality: 256 })) }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((d.error && d.error.message) || 'Không so được ý nghĩa (' + r.status + ')');
+    for (const e of d.embeddings) { const v = e.values; const n = Math.hypot(...v) || 1; out.push(v.map(x => x / n)); }
+  }
+  return out;
+}
+const ngPack = v => btoa(String.fromCharCode(...v.map(x => (Math.max(-127, Math.min(127, Math.round(x * 127))) + 256) % 256)));
+const ngUnpack = s => { const b = atob(s); const v = new Float32Array(b.length); for (let i = 0; i < b.length; i++) { const c = b.charCodeAt(i); v[i] = (c > 127 ? c - 256 : c) / 127; } return v; };
+const ngCos = (a, b) => { let s = 0, na = 0, nb = 0; for (let i = 0; i < a.length; i++) { s += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; } return s / Math.sqrt(na * nb || 1); };
+// Đọc kho, tự bổ sung các câu mới trên ngam.blog và câu đã làm video chưa có dấu vân tay
+async function ngVecSync(env) {
+  const { data } = await readJson(env, NG_VEC);
+  const items = data.items || [];
+  const have = new Set(items.map(x => x.t));
+  const [site, done] = await Promise.all([ngQuery([], 400).catch(() => []), readJson(env, NG_CAU).then(r => r.data.items || []).catch(() => [])]);
+  const add = [...new Set([...site.map(q => q.noi_dung), ...done].map(t => String(t || '').trim()).filter(t => t.length > 8 && !have.has(t)))].slice(0, 400);
+  if (add.length) {
+    const V = await ngEmbed(env, add);
+    add.forEach((t, i) => items.push({ t, v: ngPack(V[i]), cd: '', at: Date.now() }));
+    await trSave(env, NG_VEC, { items: items.slice(-1500) }, 'Ngẫm: cập nhật kho chống trùng').catch(() => {});
+  }
+  return items.map(x => ({ ...x, vec: ngUnpack(x.v) }));
+}
+async function ngVecAdd(env, entries) {
+  const L = entries.filter(e => e.t && e.t.length > 8);
+  if (!L.length) return;
+  const V = await ngEmbed(env, L.map(e => e.t));
+  const { data } = await readJson(env, NG_VEC);
+  const items = (data.items || []).filter(x => !L.some(e => e.t === x.t));
+  L.forEach((e, i) => items.push({ t: e.t, v: ngPack(V[i]), cd: e.cd || '', at: Date.now() }));
+  await trSave(env, NG_VEC, { items: items.slice(-1500) }, 'Ngẫm: ghi câu đã dùng');
+}
+const ngGan = (kho, vec, n) => kho.map(x => ({ t: x.t, s: ngCos(vec, x.vec) })).sort((a, b) => b.s - a.s).slice(0, n);
+// Chủ đề dùng ít nhất (xoay vòng), trừ "theo mùa"/"một chữ" để dành cho người chọn tay
+function ngXoayVong(kho) {
+  const dem = {}; kho.forEach(x => { if (x.cd) dem[x.cd] = (dem[x.cd] || 0) + 1; });
+  const L = Object.keys(NG_CD).filter(k => !['theo_mua', 'mot_chu'].includes(k));
+  const min = Math.min(...L.map(k => dem[k] || 0));
+  const it = L.filter(k => (dem[k] || 0) === min);
+  return it[Math.floor(Math.random() * it.length)];
+}
 function ngJson(text) { const raw = text.replace(/```json|```/g, ''); return JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); }
 
 
@@ -1086,37 +1194,91 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
   if (p === '/api/ngam/sangtac' && req.method === 'POST') {
     const b = await req.json().catch(() => ({}));
     const n = Math.max(3, Math.min(8, +b.so || 5));
-    const old = await readJson(env, NG_CAU).then(r => r.data.items || []).catch(() => []);
-    const cm = NG_CM[b.chuyen_muc] || '';
+    const dd = NG_DD[b.do_dai] || NG_DD.ngan;
+    const pc = NG_PC[b.phong_cach] || '';
+    let kho = [];
+    try { kho = await ngVecSync(env); } catch (e) { console.log('kho chống trùng:', e.message); }
+    let cdKey = b.chuyen_muc === 'moi' ? 'moi' : (NG_CD[b.chuyen_muc] ? b.chuyen_muc : (kho.length ? ngXoayVong(kho) : 'nghich_ly'));
+    const cd = NG_CD[cdKey];
     const now = new Date(Date.now() + 7 * 3600e3);
-    const user = `Hãy đưa ra ${n} câu hay nhất.`
-      + (cm ? `\nCHUYÊN MỤC: ${cm}` : '\nCHUYÊN MỤC: tự chọn đa dạng, mỗi câu một góc đời khác nhau.')
-      + (b.chuyen_muc === 'theo_mua' ? `\nHôm nay là ngày ${now.getUTCDate()}/${now.getUTCMonth() + 1}/${now.getUTCFullYear()} (dương lịch).` : '')
+    // vài câu cũ gần nghĩa nhất với hướng đang viết để Gemini né (không gửi cả kho)
+    let ne = [];
+    if (kho.length) try {
+      const [q] = await ngEmbed(env, [[cd ? cd[0] + ': ' + cd[1] : 'chủ đề mới', pc, b.chu_de || '', String(b.chuyen_that || '').slice(0, 200)].filter(Boolean).join('. ')]);
+      ne = ngGan(kho, q, 12).map(x => x.t);
+    } catch {}
+    const user = `Hãy đưa ra ${n + 3} câu (sẽ chọn lọc lại ${n} câu).\nĐỘ DÀI: ${dd[2]}, mỗi câu ${dd[0]}–${dd[1]} chữ.`
+      + (pc ? `\nPHONG CÁCH: ${pc}.` : '\nPHONG CÁCH: tự chọn, đa dạng.')
+      + (cdKey === 'moi' ? '\nCHỦ ĐỀ: tự đề xuất một chủ đề/góc đời CHƯA được khai thác (không trùng các chủ đề quen như gia đình, tiền bạc, thời gian...), nêu tên chủ đề trong "y_tuong".'
+        : `\nCHỦ ĐỀ: ${cd[0]}. Gợi ý góc tiếp cận (có thể chọn góc khác lạ hơn): ${cd[1]}.`)
+      + (cdKey === 'theo_mua' ? `\nHôm nay là ngày ${now.getUTCDate()}/${now.getUTCMonth() + 1}/${now.getUTCFullYear()} (dương lịch).` : '')
       + (b.chu_de ? '\nÝ THÊM CỦA NGƯỜI DÙNG: ' + String(b.chu_de).slice(0, 120) : '')
-      + (b.chuyen_that ? '\nCHUYỆN THẬT LÀM CHẤT LIỆU (lấy hình ảnh, cảm xúc từ đây, không kể lại nguyên văn, không nêu tên người):\n' + String(b.chuyen_that).slice(0, 1200) : '')
-      + (old.length ? '\nĐỪNG lặp lại ý của các câu đã làm trước đây:\n- ' + old.slice(-60).join('\n- ') : '');
+      + (b.chuyen_that ? '\nCHUYỆN THẬT LÀM CHẤT LIỆU (lấy hình ảnh, cảm xúc, không kể nguyên văn, không nêu tên người):\n' + String(b.chuyen_that).slice(0, 1200) : '')
+      + (ne.length ? '\nKHO ĐÃ CÓ những câu gần hướng này, TRÁNH trùng ý (không chỉ trùng chữ):\n- ' + ne.join('\n- ') : '');
     let out;
     try { out = await aiGemini(env, NG_SANG_TAC, user); } catch (e) { return err('AI chưa nghĩ được: ' + e.message, 502); }
     let j; try { j = ngJson(out.text); } catch { return err('AI trả về sai định dạng, hãy bấm lại.', 502); }
-    const items = (j.items || []).map(x => ({ cau: String(x.cau || '').trim(), chu_de: String(x.chu_de || '').trim(), tam_trang: String(x.tam_trang || '').trim(),
+    const nchu = t => t.split(/\s+/).filter(Boolean).length;
+    let items = (j.items || []).map(x => ({ cau: String(x.cau || '').trim().replace(/^["“]|["”]$/g, ''), y_tuong: String(x.y_tuong || '').trim().slice(0, 80),
+      chu_de: String(x.chu_de || '').trim(), tam_trang: String(x.tam_trang || '').trim(),
       diem: Math.max(0, Math.min(10, +x.diem || 0)), vi_sao: String(x.vi_sao || '').trim().slice(0, 120) }))
-      .filter(x => x.cau.length > 8 && !NG_SAO.test(x.cau)).sort((a, b) => b.diem - a.diem);
-    return json({ items });
+      .filter(x => x.cau.length > 8 && !NG_SAO.test(x.cau) && !NG_CAUTRUC.test(x.cau)
+        && nchu(x.cau) >= dd[0] * 0.8 && nchu(x.cau) <= dd[1] * 1.2);
+    // so ý nghĩa với kho và với nhau
+    if (items.length && kho.length) try {
+      const V = await ngEmbed(env, items.map(x => x.cau));
+      const giu = [];
+      items.forEach((x, i) => {
+        const g = ngGan(kho, V[i], 1)[0] || { s: 0, t: '' };
+        x.giong = Math.round(g.s * 100); x.giong_cau = g.t;
+        if (g.s >= NG_GIONG) return;
+        if (giu.some(k => ngCos(V[k], V[i]) >= NG_GIONG)) return;
+        giu.push(i);
+      });
+      items = giu.map(i => items[i]);
+    } catch (e) { console.log('so trùng lỗi:', e.message); }
+    items.sort((a, b) => b.diem - a.diem);
+    return json({ items: items.slice(0, n), chuyen_muc: cdKey, ten_chu_de: cd ? cd[0] : 'Chủ đề mới' });
   }
   if (p === '/api/ngam/viet' && req.method === 'POST') {
     const b = await req.json().catch(() => ({}));
     const cau = String(b.cau || b.noi_dung || '').trim().slice(0, 600);
     if (cau.length < 5) return err('Chưa có câu nào.');
-    const sec = [25, 35, 45].includes(+b.giay) ? +b.giay : 35;
-    const n = sec <= 25 ? '5–6' : (sec <= 35 ? '7–8' : '9–10');
-    const user = (b.chuyen_that ? 'CHUYỆN THẬT (có thể lấy làm tình huống mở đầu, đổi tên, không kể nguyên văn): ' + String(b.chuyen_that).slice(0, 800) + '\n' : '')
-      + `Độ dài video khoảng ${sec} giây: ${n} lượt thoại, tổng lời thoại khoảng ${Math.round(sec * 2.8)} chữ (chưa tính "ket").\nCÂU TRIẾT LÝ: "${cau}"${b.chu_de ? '\nChủ đề: ' + String(b.chu_de).slice(0, 60) : ''}`;
-    let out;
-    try { out = await aiGemini(env, NG_SYS, user); } catch (e) { return err('AI chưa viết được: ' + e.message, 502); }
-    let j; try { j = ngJson(out.text); } catch { return err('AI trả về sai định dạng, hãy bấm lại.', 502); }
+    const sec = Math.max(15, Math.min(90, Math.round(+b.giay || 45)));
+    const nh = ngNhip(sec);
+    const base = (b.chuyen_that ? 'CHUYỆN THẬT (có thể lấy làm tình huống, đổi tên, không kể nguyên văn): ' + String(b.chuyen_that).slice(0, 800) + '\n' : '')
+      + `THỜI LƯỢNG: khoảng ${sec} giây. Giọng đọc máy nói khoảng ${NG_TOC} chữ/giây, nên: khoảng ${nh.n} lượt thoại (±2), TỔNG lời thoại khoảng ${nh.chu} chữ (không vượt quá ${Math.round(nh.chu * 1.1)} chữ), chưa tính câu ngẫm.`
+      + `\nCÂU NGẪM (giữ nguyên văn): "${cau}"${b.chu_de ? '\nChủ đề: ' + String(b.chu_de).slice(0, 60) : ''}`;
     const s = x => String(x || '').trim();
-    return json({ tieu_de: s(j.tieu_de), boi_canh: s(j.boi_canh), ket: s(j.ket) || cau, cau,
-      thoai: (j.thoai || []).map(c => ({ ai: c.ai === 'be' ? 'be' : 'ong', loi: s(c.loi), cam_xuc: s(c.cam_xuc), nghe: s(c.nghe), tu_the: s(c.tu_the) })).filter(c => c.loi).slice(0, 16) });
+    const okD = (ai, v) => (NG_DANG[ai] && NG_DANG[ai][v]) ? v : '';
+    const CX = ['binh_thuong', 'vui_ve', 'cuoi_lon', 'buon_ba', 'khoc', 'tuc_gian', 'ngac_nhien', 'so_hai', 'suy_nghi', 'dang_noi'];
+    let user = base, res = null;
+    for (let lan = 0; lan < 2; lan++) {
+      let out;
+      try { out = await aiGemini(env, NG_SYS, user); } catch (e) { if (res) break; return err('AI chưa viết được: ' + e.message, 502); }
+      let j; try { j = ngJson(out.text); } catch { if (res) break; if (lan) return err('AI trả về sai định dạng, hãy bấm lại.', 502); continue; }
+      const thoai = (j.thoai || []).map(c => {
+        const ai = c.ai === 'be' ? 'be' : 'ong', khac = ai === 'be' ? 'ong' : 'be';
+        const lang = [0, 0.5, 1, 1.5, 2].includes(+c.lang) ? +c.lang : 0;
+        return { ai, loi: s(c.loi), cam_xuc: CX.includes(c.cam_xuc) ? c.cam_xuc : 'dang_noi', nghe: CX.includes(c.nghe) ? c.nghe : '',
+          dang: okD(ai, c.dang), dang_nghe: okD(khac, c.dang_nghe), goc_may: ['toan', 'trung', 'can'].includes(c.goc_may) ? c.goc_may : '', lang };
+      }).filter(c => c.loi).slice(0, 24);
+      res = { tieu_de: s(j.tieu_de), boi_canh: s(j.boi_canh), y_tuong: s(j.y_tuong).slice(0, 100), ket: cau, cau, thoai,
+        ket_kieu: j.ket_kieu === 'khung_lang' ? 'khung_lang' : 'ong_doc', ket_dang_ong: okD('ong', j.ket_dang_ong), ket_dang_be: okD('be', j.ket_dang_be) };
+      // tự kiểm: sáo rỗng, lạm dụng cấu trúc, quá dài -> bắt viết lại 1 lần
+      const all = thoai.map(c => c.loi).join('\n');
+      const loi = [];
+      const sao = all.match(NG_SAO); if (sao) loi.push(`dùng cụm sáo rỗng "${sao[0]}"`);
+      const ct = thoai.filter(c => NG_CAUTRUC.test(c.loi)).length; if (ct > 1) loi.push(`lạm dụng cấu trúc "Không phải... mà là / Có những người / Đôi khi" (${ct} lần)`);
+      const chu = all.split(/\s+/).filter(Boolean).length; if (chu > nh.chu * 1.2) loi.push(`quá dài (${chu} chữ, cần khoảng ${nh.chu})`);
+      if (chu < nh.chu * 0.6) loi.push(`quá ngắn (${chu} chữ, cần khoảng ${nh.chu})`);
+      if (thoai[0] && thoai[0].loi.split(/\s+/).length > 12) loi.push('câu mở đầu quá dài, phải dưới 3 giây');
+      if (/theo dõi|đăng ký kênh|like|chia sẻ video|bấm follow/i.test(all)) loi.push('có lời kêu gọi theo dõi/chia sẻ');
+      if (!loi.length) break;
+      res.canh_bao = loi;
+      user = base + '\n\nBẢN TRƯỚC CHƯA ĐẠT: ' + loi.join('; ') + '. Viết lại toàn bộ cho đạt.';
+    }
+    return json(res);
   }
   return err('Không có chức năng này', 404);
 }
@@ -1518,11 +1680,13 @@ export default {
         if (b.kind === 'ngam') {
           if (!admin) return err(ADMIN_ONLY, 403);
           const n = b.ngam || {}, s = (x, k) => String(x || '').trim().slice(0, k);
-          const thoai = (Array.isArray(n.thoai) ? n.thoai : []).slice(0, 16).map(c => ({ ai: c.ai === 'be' ? 'be' : 'ong', loi: s(c.loi, 220),
-            cam_xuc: s(c.cam_xuc, 20), nghe: s(c.nghe, 20), tu_the: s(c.tu_the, 20) })).filter(c => c.loi);
+          const thoai = (Array.isArray(n.thoai) ? n.thoai : []).slice(0, 24).map(c => ({ ai: c.ai === 'be' ? 'be' : 'ong', loi: s(c.loi, 220),
+            cam_xuc: s(c.cam_xuc, 20), nghe: s(c.nghe, 20), tu_the: s(c.tu_the, 20), dang: s(c.dang, 12), dang_nghe: s(c.dang_nghe, 12),
+            goc_may: s(c.goc_may, 8), lang: Math.max(0, Math.min(3, +c.lang || 0)) })).filter(c => c.loi);
           if (!thoai.length) return err('Chưa có lời thoại.');
           const ngam = { tieu_de: s(n.tieu_de, 80), ket: s(n.ket, 600), cau: s(n.cau, 600), boi_canh: s(n.boi_canh, 20), link: s(n.link, 300) || 'https://www.ngam.blog', thoai,
-            chu_de: s(n.chu_de, 40), tam_trang: s(n.tam_trang, 20), dang_ngam: n.dang_ngam !== false };
+            chu_de: s(n.chu_de, 40), tam_trang: s(n.tam_trang, 20), dang_ngam: n.dang_ngam !== false,
+            ket_kieu: n.ket_kieu === 'khung_lang' ? 'khung_lang' : 'ong_doc', ket_dang_ong: s(n.ket_dang_ong, 12), ket_dang_be: s(n.ket_dang_be, 12) };
           const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
           const VV = ['vieneu_nam', 'vieneu_nu', 'vieneu', 'namminh', 'hoaimy'];
           const job = { kind: 'ngam', lv: 'tin', name: s(b.name, 80), by: s(b.by, 40), ngam,
@@ -1536,6 +1700,7 @@ export default {
           if (ngam.cau) ctx.waitUntil((async () => {
             try { const { data } = await readJson(env, NG_CAU); const L = (data.items || []).filter(x => x !== ngam.cau); L.push(ngam.cau);
               await trSave(env, NG_CAU, { items: L.slice(-500) }, 'Ghi câu Ngẫm đã làm video'); } catch {}
+            try { await ngVecAdd(env, [{ t: ngam.cau, cd: s(n.cm, 20) }]); } catch {}
           })());
           return json({ id });
         }

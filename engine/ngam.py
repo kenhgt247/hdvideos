@@ -157,8 +157,10 @@ class Painter:
 
 
 class Puppet:
-    """Nhân vật 3D dạng rối 2.5D: mỗi dáng là ảnh đã tách nền + các biến thể miệng/mắt (engine/nv3d, dựng bằng nv3d_lam.py)."""
+    """Nhân vật 3D dạng rối 2.5D: mỗi dáng là ảnh đã tách nền + các biến thể miệng/mắt (engine/nv3d, dựng bằng nv3d_lam.py).
+    Ảnh lưu ở độ phân giải cao (res lần chiều cao chuẩn) để quay cận vẫn nét."""
     DIR = os.path.join(HERE, 'nv3d')
+    MOUTH = ('he', 'a', 'o')
 
     def __init__(self):
         self.man = json.load(open(os.path.join(self.DIR, 'manifest.json'), encoding='utf-8'))
@@ -172,44 +174,75 @@ class Puppet:
         p = self.man['poses'].get(cid + '_' + pose)
         return bool(p) and v in p['files']
 
+    def talks(self, cid, pose):
+        return all(self.has(cid, pose, v) for v in self.MOUTH)
+
+    def size(self, cid, pose):
+        p = self.man['poses'][cid + '_' + pose]
+        return p['w'], p['h'], p['ax']
+
     def img(self, cid, pose, v, k):
-        """Ảnh RGBA của dáng ở tỉ lệ k (1 = chiều cao chuẩn) và điểm neo chân (ax, đáy)."""
+        """Ảnh RGBA của dáng ở tỉ lệ k (1 = chiều cao chuẩn) và điểm neo chân x."""
         p = self.man['poses'][cid + '_' + pose]
         v = v if v in p['files'] else 'goc'
-        key = (cid, pose, v, round(k, 3))
+        w, h = max(1, round(p['w'] * k)), max(1, round(p['h'] * k))
+        key = (p['files'][v], w)
         if key not in self.cache:
             fn = p['files'][v]
             if fn not in self.raw:
                 self.raw[fn] = Image.open(os.path.join(self.DIR, fn)).convert('RGBA')
+            if len(self.cache) > 160:                       # giới hạn bộ nhớ
+                self.cache.pop(next(iter(self.cache)))
             im = self.raw[fn]
-            w, h = max(1, round(p['w'] * k)), max(1, round(p['h'] * k))
-            self.cache[key] = (im.resize((w, h), Image.LANCZOS) if (w, h) != im.size else im, p['ax'] * k)
-        return self.cache[key]
+            self.cache[key] = im.resize((w, h), Image.LANCZOS if w < im.width * 0.7 else Image.BICUBIC) if (w, h) != im.size else im
+        return self.cache[key], p['ax'] * k
 
     def scene(self, kind):
         f = os.path.join(self.DIR, 'nen_%s.jpg' % kind)
         if not os.path.exists(f):
             return None
-        im = Image.open(f).convert('RGB')                      # đã cắt sẵn đúng khung PW x PH
-        return im if im.size == (PW, PH) else im.resize((PW, PH), Image.LANCZOS)
+        return Image.open(f).convert('RGB')                     # khổ rộng hơn khung để quay cận vẫn nét
 
 
-def pup_pose(ai, speaking, cx, ket, pup):
-    """Chọn dáng 3D theo người nói, cảm xúc."""
-    e = cx or ''
-    if ai == 'ong':
-        if speaking:
-            return 'noi' if ket or e in ('binh_thuong', 'dang_noi', 'suy_nghi') else 'giang'
-        return 'nghe' if e in ('suy_nghi', 'binh_thuong', 'buon_ba') else 'dung'
-    if e in ('buon_ba', 'khoc', 'so_hai'):
-        pose = 'buon'
-    elif e == 'suy_nghi':
-        pose = 'nghi'
-    elif e in ('vui_ve', 'cuoi_lon', 'ngac_nhien'):
-        pose = 'vui'
-    else:
-        pose = 'noi' if speaking else 'nghe'
-    return pose if pup.has('be', pose) else ('noi' if speaking else 'nghe')
+# Dáng 3D có trong bộ ảnh (Gemini chỉ được chọn trong danh sách này; worker.js dùng cùng danh mục)
+DANG = {'ong': ('dung', 'noi', 'giang', 'nghe', 'chi', 'xoa'),
+        'be': ('vui', 'noi', 'nghe', 'nghi', 'chi', 'buon')}
+# Thiếu ảnh/khẩu hình -> dùng dáng gần nhất
+DANG_THAY = {'ong': {'chi': 'giang', 'xoa': 'giang', 'dung': 'noi', 'nghe': 'noi', 'giang': 'noi'},
+             'be': {'nghi': 'noi', 'buon': 'noi', 'chi': 'vui', 'nghe': 'noi', 'vui': 'noi'}}
+
+
+def put(dst, im, x, y):
+    """Dán ảnh RGBA lên dst kể cả khi tràn ra ngoài mép (quay cận)."""
+    l, t = max(0, -x), max(0, -y)
+    r, b = min(im.width, dst.width - x), min(im.height, dst.height - y)
+    if r > l and b > t:
+        dst.alpha_composite(im.crop((l, t, r, b)) if (l, t, r, b) != (0, 0, im.width, im.height) else im, (x + l, y + t))
+
+
+def pup_pose(ai, speaking, it, pup):
+    """Dáng 3D cho nhân vật ai ở câu it: ưu tiên dáng kịch bản chọn, không có thì suy từ cảm xúc."""
+    want = (it.get('dang') if speaking else it.get('dang_nghe')) or ''
+    e = (it.get('cam_xuc') if speaking else it.get('nghe')) or ''
+    if want not in DANG[ai] or not pup.has(ai, want):
+        if ai == 'ong':
+            if speaking:
+                want = 'noi' if it.get('ket') or e in ('binh_thuong', 'dang_noi', 'suy_nghi') else 'giang'
+            else:
+                want = 'nghe' if e in ('suy_nghi', 'binh_thuong', 'buon_ba') else 'dung'
+        elif e in ('buon_ba', 'khoc', 'so_hai'):
+            want = 'buon'
+        elif e == 'suy_nghi':
+            want = 'nghi'
+        elif e in ('vui_ve', 'cuoi_lon', 'ngac_nhien'):
+            want = 'vui'
+        else:
+            want = 'noi' if speaking else 'nghe'
+    if speaking and not pup.talks(ai, want):                  # dáng không có khẩu hình -> dáng nói gần nhất
+        seen = set()
+        while not pup.talks(ai, want) and want not in seen:
+            seen.add(want); want = DANG_THAY[ai].get(want, 'noi')
+    return want if pup.has(ai, want) else ('noi' if speaking or ai == 'be' else 'dung')
 
 
 POSE_LIB = {
@@ -378,15 +411,22 @@ def norm_items(ng):
     if not th:
         th = [{'ai': 'ong', 'loi': c.get('loi'), 'cam_xuc': 'dang_noi'} for c in (ng.get('canh') or [])]
     items = []
-    for c in th[:16]:
+    for c in th[:24]:
         loi = plain(c.get('loi'))
         if not loi:
             continue
         ai = c.get('ai') if c.get('ai') in ('ong', 'be') else 'ong'
         cx = c.get('cam_xuc') if c.get('cam_xuc') in EXPRS else 'dang_noi'
         tt = c.get('tu_the') if c.get('tu_the') in BOY_POSES else ''
+        try:
+            lang = max(0.0, min(3.0, float(c.get('lang') or 0)))
+        except (TypeError, ValueError):
+            lang = 0.0
         items.append({'ai': ai, 'loi': loi, 'cam_xuc': cx, 'tu_the': tt,
-                      'nghe': c.get('nghe') if c.get('nghe') in EXPRS else ''})
+                      'nghe': c.get('nghe') if c.get('nghe') in EXPRS else '',
+                      'dang': c.get('dang') if c.get('dang') in DANG[ai] else '',
+                      'dang_nghe': c.get('dang_nghe') if c.get('dang_nghe') in DANG['be' if ai == 'ong' else 'ong'] else '',
+                      'goc_may': c.get('goc_may') if c.get('goc_may') in ('toan', 'trung', 'can') else '', 'lang': lang})
     return items
 
 
@@ -430,20 +470,32 @@ def build(job, out_dir, log=print):
         raise E.VideoError('Chưa có lời thoại.')
     ket = plain(ng.get('ket') or ng.get('cau') or '')
     if ket:
-        items.append({'ai': 'ong', 'loi': ket, 'cam_xuc': 'vui_ve', 'tu_the': 'dung', 'nghe': 'vui_ve', 'ket': True})
+        im_lang = ng.get('ket_kieu') == 'khung_lang'           # kết bằng khoảng lặng + khung chữ, không ai đọc
+        items.append({'ai': 'ong', 'loi': ket, 'cam_xuc': 'vui_ve', 'tu_the': 'dung', 'nghe': 'vui_ve', 'ket': True, 'im': im_lang,
+                      'dang': ng.get('ket_dang_ong') if ng.get('ket_dang_ong') in DANG['ong'] else ('xoa' if im_lang else 'noi'),
+                      'dang_nghe': ng.get('ket_dang_be') if ng.get('ket_dang_be') in DANG['be'] else ('vui' if im_lang else 'nghe'),
+                      'goc_may': 'toan'})
     scene = ng.get('boi_canh') if ng.get('boi_canh') in SCENES else 'san_vuon'
     tmp = tempfile.mkdtemp(prefix='ngam_')
     log('Đang tạo giọng đọc %d câu...' % len(items))
-    wavs, voice_name, fallback = voices_for(items, job, tmp, log)
+    spoken = [it for it in items if not it.get('im')]
+    ws, voice_name, fallback = voices_for(spoken, job, tmp, log)
+    wmap = {id(it): w for it, w in zip(spoken, ws)}
+    wavs = [wmap.get(id(it)) for it in items]
 
     tracks, starts, acc = [], [], 0.0
     for it, wv in zip(items, wavs):
+        if it.get('im'):                                       # khoảng lặng cuối: chỉ có hình và khung chữ
+            dur = 4.2
+            it.update(dur=dur, vd=0.0, lead=0.0)
+            tracks.append(np.zeros(int(round(dur * SR)), np.float32)); starts.append(acc); acc += dur
+            continue
         a = T.read_wav(wv)
         nz = np.nonzero(np.abs(a) > 300)[0]
         if len(nz):
             a = a[max(0, nz[0] - int(.03 * SR)):nz[-1] + int(.08 * SR)]
         lead = 0.2
-        dur = lead + len(a) / SR + (2.2 if it.get('ket') else 0.45)
+        dur = lead + len(a) / SR + (2.2 if it.get('ket') else 0.45) + it.get('lang', 0.0)
         seg = np.zeros(int(round(dur * SR)), np.float32)
         seg[int(lead * SR):int(lead * SR) + len(a)] = a
         it.update(dur=dur, vd=len(a) / SR, lead=lead)
@@ -482,12 +534,15 @@ def build(job, out_dir, log=print):
         for it in items:
             for ai in ('ong', 'be'):
                 sp = it['ai'] == ai
-                it['p3_' + ai] = pup_pose(ai, sp, it['cam_xuc'] if sp else (it['nghe'] or ('vui_ve' if it.get('ket') else 'binh_thuong')),
-                                          it.get('ket'), pup)
+                it['p3_' + ai] = pup_pose(ai, sp and not it.get('im'), it, pup)
+        # góc máy: câu nào không ghi thì giữ góc câu trước; câu đầu và câu kết luôn toàn cảnh
+        cur_cam = 'toan'
+        for k_, it in enumerate(items):
+            cur_cam = it.get('goc_may') or (cur_cam if k_ else 'toan')
+            it['cam'] = 'toan' if it.get('ket') else cur_cam
         shadow = Image.new('RGBA', (400, 70), (0, 0, 0, 0))
         ImageDraw.Draw(shadow).ellipse((20, 15, 380, 55), fill=(0, 0, 0, 90))
         shadow = shadow.filter(ImageFilter.GaussianBlur(9))
-        mouth_seq = {}
     tt = [x.strip() for x in re.split(r'[|\n]', ng.get('tieu_de') or '') if x.strip()][:2] or ['Ngẫm']
     title = Image.new('RGBA', (W, 400), (0, 0, 0, 0))
     y = 0
@@ -559,46 +614,69 @@ def build(job, out_dir, log=print):
             tb += rng.uniform(lo, hi)
     H_ONG, H_BE = 840, 672
 
+    def cam_of(it, sc):
+        """(độ phóng z, tâm x, tâm y) theo góc máy, tính trong toạ độ khung cảnh PW x PH."""
+        c = it['cam']
+        cx_ = {a_: PW * ((0.27 if not it.get('ket') else 0.24) if a_ == 'ong' else (0.72 if not it.get('ket') else 0.76)) for a_ in ('ong', 'be')}
+        if c == 'can':
+            sp = it['ai']
+            w_, h_, _ = pup.size(sp, it['p3_' + sp])
+            return 1.7, cx_[sp] + (60 if sp == 'ong' else -60), PH - 36 - h_ * sc * 0.80
+        if c == 'trung':
+            return 1.3, (cx_['ong'] + cx_['be']) / 2, PH * 0.56
+        return 1.0, PW / 2, PH / 2
+
+    def pup_frame(fi, t, i, it, st, talk):
+        sc = 0.8 if it.get('ket') else 1.0
+        z, ccx, ccy = cam_of(it, sc)
+        if it['cam'] == 'toan':
+            z *= 1.0 + 0.035 * min(1.0, st / max(1.0, it['dur']))      # đẩy máy rất chậm trong cảnh toàn
+        bw, bh = bg.size
+        kb = bw / PW                                                  # nền lưu khổ lớn hơn khung
+        vw, vh = PW / z, PH / z                                       # vùng nhìn thấy (toạ độ khung cảnh)
+        x0 = min(max(0.0, ccx - vw / 2), PW - vw); y0 = min(max(0.0, ccy - vh / 2), PH - vh)
+        panel = bg.crop((round(x0 * kb), round(y0 * kb), round((x0 + vw) * kb), round((y0 + vh) * kb))).resize((PW, PH), Image.BILINEAR).convert('RGBA')
+        for ai in ('ong', 'be'):
+            speaking = it['ai'] == ai and not it.get('im')
+            pose = it['p3_' + ai]
+            v = 'nham' if fi in blinks[ai] else 'goc'
+            if speaking and talk:
+                f2 = fi - fi % 2                                      # giữ mỗi khẩu hình ít nhất 2 khung
+                lv = (env[f2] if f2 < len(env) else 0) / thr
+                v = 'he' if lv < 1.9 else ('o' if (f2 // 2) % 4 == 3 else 'a')
+            ph = 0.0 if ai == 'ong' else 1.7
+            k = sc * z * (1 + round(0.006 * math.sin(t * 2 * math.pi / 3.4 + ph) / 0.003) * 0.003)   # thở
+            bob = 2.5 * z * math.sin(t * 2 * math.pi * 1.6) if speaking and talk else 0
+            wx = PW * ((0.27 if not it.get('ket') else 0.24) if ai == 'ong' else (0.72 if not it.get('ket') else 0.76))
+            sx, sy = (wx - x0) * z, (PH - 36 - y0) * z                 # chân nhân vật trên màn hình
+            prev = items[i - 1]['p3_' + ai] if i > 0 else pose
+            fade = min(1.0, st / 0.2) if i > 0 and prev != pose and items[i - 1]['cam'] == it['cam'] else 1.0
+            sw = int(pup.size(ai, pose)[0] * sc * z * 0.62)
+            if sw > 10:
+                put(panel, shadow.resize((sw, max(8, int(46 * z)))), int(sx - sw / 2), int(sy - 26 * z))
+            if fade < 1:
+                im0, ax0 = pup.img(ai, prev, 'goc', k)
+                im0 = im0.copy(); im0.putalpha(im0.getchannel('A').point(lambda a_: int(a_ * (1 - fade))))
+                put(panel, im0, int(sx - ax0), int(sy - im0.height))
+            im, ax = pup.img(ai, pose, v, k)
+            if fade < 1:
+                im = im.copy(); im.putalpha(im.getchannel('A').point(lambda a_: int(a_ * fade)))
+            put(panel, im, int(sx - ax), int(sy - im.height + bob))
+        return panel
+
     def frame(fi):
         t = fi / FPS
         i = max(j for j in range(len(items)) if starts[j] <= t + 1e-6)
         it = items[i]
         st = t - starts[i]
-        talk = (env[fi] > thr if fi < len(env) else False) and st > it['lead']
+        talk = (env[fi] > thr if fi < len(env) else False) and st > it['lead'] and not it.get('im')
         base = Image.new('RGBA', (W, H), BG + (255,))
         base.alpha_composite(title, (0, title_y))
         if pup:
-            z = 1.0 + 0.045 * t / max(1.0, total)                 # máy quay tiến chậm vào cảnh
-            bw, bh = round(PW * z), round(PH * z)
-            panel = bg.resize((bw, bh), Image.BILINEAR).crop(((bw - PW) // 2, bh - PH, (bw - PW) // 2 + PW, bh)).convert('RGBA')
+            panel = pup_frame(fi, t, i, it, st, talk)
         else:
             panel = bg.copy().convert('RGBA')
         sc = 0.8 if it.get('ket') else 1.0
-        for ai in (('ong', 'be') if pup else ()):
-            speaking = it['ai'] == ai
-            pose = it['p3_' + ai]
-            v = 'nham' if fi in blinks[ai] else 'goc'
-            if speaking and talk:
-                f2 = fi - fi % 2                                    # giữ mỗi khẩu hình ít nhất 2 khung
-                lv = (env[f2] if f2 < len(env) else 0) / thr
-                v = 'he' if lv < 1.9 else ('o' if (f2 // 2) % 4 == 3 else 'a')
-            ph = 0.0 if ai == 'ong' else 1.7
-            k = sc * (1 + round(0.007 * math.sin(t * 2 * math.pi / 3.4 + ph) / 0.002) * 0.002)   # thở
-            bob = int(round(3 * math.sin(t * 2 * math.pi * 1.6))) if speaking and talk else 0
-            cxp = PW * ((0.27 if not it.get('ket') else 0.24) if ai == 'ong' else (0.72 if not it.get('ket') else 0.76))
-            yb = PH - 36
-            prev = items[i - 1]['p3_' + ai] if i > 0 else pose
-            fade = min(1.0, st / 0.28) if prev != pose else 1.0
-            sw = int(pup.man['poses'][ai + '_' + pose]['w'] * sc * 0.62)
-            panel.alpha_composite(shadow.resize((max(10, sw), 46)), (int(cxp - sw / 2), yb - 26))
-            if fade < 1:
-                im0, ax0 = pup.img(ai, prev, 'goc', k)
-                im0 = im0.copy(); im0.putalpha(im0.getchannel('A').point(lambda a_: int(a_ * (1 - fade))))
-                panel.alpha_composite(im0, (int(cxp - ax0), yb - im0.height))
-            im, ax = pup.img(ai, pose, v, k)
-            if fade < 1:
-                im = im.copy(); im.putalpha(im.getchannel('A').point(lambda a_: int(a_ * fade)))
-            panel.alpha_composite(im, (int(cxp - ax), yb - im.height + bob))
         for ai in (() if pup else ('ong', 'be')):
             speaking = it['ai'] == ai
             if speaking:
