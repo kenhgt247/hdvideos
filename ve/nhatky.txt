@@ -1,7 +1,7 @@
-OK ve/ra/nen_san_vuon.png
-OK ve/ra/nen_hien_nha.png
+da co nen_san_vuon
+da co nen_hien_nha
 da co nen_thien_nhien
-OK ve/ra/nen_phong.png
+da co nen_phong
 da co nen_duong
 da co nen_pho
 da co nen_cafe
@@ -33,3 +33,32 @@ da co O03_ngam
 da co B03_nham
 da co B03_ngam
 da co B04_nham
+OK ve/ra/O04_nham.png
+OK ve/ra/O04_ngam.png
+OK ve/ra/O04_he.png
+OK ve/ra/O04_a.png
+OK ve/ra/O04_o.png
+OK ve/ra/O05_nham.png
+OK ve/ra/O05_ngam.png
+OK ve/ra/O05_he.png
+OK ve/ra/O05_a.png
+OK ve/ra/O05_o.png
+OK ve/ra/O08_nham.png
+OK ve/ra/O08_ngam.png
+OK ve/ra/O08_he.png
+OK ve/ra/O08_a.png
+OK ve/ra/O08_o.png
+OK ve/ra/B04_ngam.png
+OK ve/ra/B04_he.png
+OK ve/ra/B04_a.png
+OK ve/ra/B04_o.png
+OK ve/ra/B08_nham.png
+OK ve/ra/B08_ngam.png
+OK ve/ra/B08_he.png
+OK ve/ra/B08_a.png
+OK ve/ra/B08_o.png
+OK ve/ra/B09_nham.png
+OK ve/ra/B09_ngam.png
+OK ve/ra/B09_he.png
+OK ve/ra/B09_a.png
+OK ve/ra/B09_o.png

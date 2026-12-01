@@ -1,0 +1,8 @@
+gemini-embedding-001 0.948 | Ngày bé, ta sợ cha mẹ không về ~ Hồi nhỏ mình lo bố mẹ đi mãi không về, g
+gemini-embedding-001 0.799 | Ngày bé, ta sợ cha mẹ không về ~ Người ta khen cái cây cao, ít ai nhớ cái
+gemini-embedding-001 0.893 | Đừng dành cả đời để lau sạch c ~ Sống để người khác nhìn mình cho đẹp thì
+gemini-embedding-001 0.764 | Đừng dành cả đời để lau sạch c ~ Tiền tiết kiệm được là đồng tiền mình ki
+gemini-embedding-001 0.887 | Có người dành nửa đời kiếm tiề ~ Nhà to mấy mà bữa cơm chỉ một bóng người
+gemini-embedding-001 0.809 | Có người dành nửa đời kiếm tiề ~ Lời hứa nhỏ mà giữ được thì nặng hơn lời
+gemini-embedding-001 0.897 | Bát cơm nguội mẹ để phần nói n ~ Mẹ không nói thương, mẹ chỉ để phần con 
+gemini-embedding-001 0.948 | Im lặng đúng lúc là câu trả lờ ~ Có những lúc không nói gì lại là cách nó
