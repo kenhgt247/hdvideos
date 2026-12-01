@@ -1,0 +1,46 @@
+name: Ngam V2 isolated preview
+on:
+  push:
+    branches: [ngam-v2-studio-preview]
+    paths:
+      - 'tools/ngam_v2_demo*'
+      - 'engine/ngam.py'
+      - 'engine/nhanvat/**'
+      - 'web/src/worker.js'
+      - '.github/workflows/ngam-v2-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/ngam-v2-studio-preview'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Syntax checks
+        run: |
+          node --check engine/nhanvat/nv.js
+          node --input-type=module --check < web/src/worker.js
+          python -m py_compile engine/ngam.py tools/ngam_v2_demo.py
+      - name: Install offline renderer dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq librsvg2-bin espeak-ng ffmpeg
+          pip install -r requirements.txt
+      - name: Render private-to-workflow demo
+        run: |
+          python tools/ngam_v2_demo.py
+          ffprobe -v error -show_entries format=duration:stream=width,height -of json preview-out/video.mp4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ngam-v2-demo
+          path: preview-out/
+          retention-days: 7
