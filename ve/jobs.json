@@ -1,176 +1,266 @@
 [
  {
-  "ten": "O02_m0",
+  "ten": "nen_san_vuon",
+  "ref": [],
+  "khung": "1:1",
+  "prompt": "Background plate for a Pixar-style 3D animated film, Vietnamese countryside, warm soft natural light, rich but calm detail, camera at child eye level. NO people, NO animals in the center. The lower-middle area is open flat ground where two characters will stand, the ground clearly visible across the bottom 25% of the image. Upper part calmer (sky, foliage or wall) so white subtitles stay readable. No text, no watermark. Scene: a rural Vietnamese front yard: packed earth courtyard, bamboo hedge, banana and areca trees, a terracotta-tiled old house at one side, a few chickens far at the edge, late afternoon golden light."
+ },
+ {
+  "ten": "nen_hien_nha",
+  "ref": [],
+  "khung": "1:1",
+  "prompt": "Background plate for a Pixar-style 3D animated film, Vietnamese countryside, warm soft natural light, rich but calm detail, camera at child eye level. NO people, NO animals in the center. The lower-middle area is open flat ground where two characters will stand, the ground clearly visible across the bottom 25% of the image. Upper part calmer (sky, foliage or wall) so white subtitles stay readable. No text, no watermark. Scene: the veranda of an old northern Vietnamese house: wooden pillars, red brick tiled floor, a small low wooden tea table with a teapot at the side, yellow walls, view of a garden, warm afternoon light."
+ },
+ {
+  "ten": "nen_thien_nhien",
+  "ref": [],
+  "khung": "1:1",
+  "prompt": "Background plate for a Pixar-style 3D animated film, Vietnamese countryside, warm soft natural light, rich but calm detail, camera at child eye level. NO people, NO animals in the center. The lower-middle area is open flat ground where two characters will stand, the ground clearly visible across the bottom 25% of the image. Upper part calmer (sky, foliage or wall) so white subtitles stay readable. No text, no watermark. Scene: a gentle grassy hill at sunset overlooking rice fields and distant mountains, a lone tree at the side, orange-pink sky."
+ },
+ {
+  "ten": "nen_phong",
+  "ref": [],
+  "khung": "1:1",
+  "prompt": "Background plate for a Pixar-style 3D animated film, Vietnamese countryside, warm soft natural light, rich but calm detail, camera at child eye level. NO people, NO animals in the center. The lower-middle area is open flat ground where two characters will stand, the ground clearly visible across the bottom 25% of the image. Upper part calmer (sky, foliage or wall) so white subtitles stay readable. No text, no watermark. Scene: inside a cozy old Vietnamese living room: wooden cabinet, ancestor altar far in the background, framed calligraphy, window light, tiled floor."
+ },
+ {
+  "ten": "nen_duong",
+  "ref": [],
+  "khung": "1:1",
+  "prompt": "Background plate for a Pixar-style 3D animated film, Vietnamese countryside, warm soft natural light, rich but calm detail, camera at child eye level. NO people, NO animals in the center. The lower-middle area is open flat ground where two characters will stand, the ground clearly visible across the bottom 25% of the image. Upper part calmer (sky, foliage or wall) so white subtitles stay readable. No text, no watermark. Scene: a peaceful village dirt road by daylight, bamboo rows and green rice fields on both sides, blue sky with soft clouds."
+ },
+ {
+  "ten": "nen_pho",
+  "ref": [],
+  "khung": "1:1",
+  "prompt": "Background plate for a Pixar-style 3D animated film, Vietnamese countryside, warm soft natural light, rich but calm detail, camera at child eye level. NO people, NO animals in the center. The lower-middle area is open flat ground where two characters will stand, the ground clearly visible across the bottom 25% of the image. Upper part calmer (sky, foliage or wall) so white subtitles stay readable. No text, no watermark. Scene: a small Vietnamese town street at night: shophouses with warm lit windows, string lights, wet pavement reflections, deep blue sky."
+ },
+ {
+  "ten": "nen_cafe",
+  "ref": [],
+  "khung": "1:1",
+  "prompt": "Background plate for a Pixar-style 3D animated film, Vietnamese countryside, warm soft natural light, rich but calm detail, camera at child eye level. NO people, NO animals in the center. The lower-middle area is open flat ground where two characters will stand, the ground clearly visible across the bottom 25% of the image. Upper part calmer (sky, foliage or wall) so white subtitles stay readable. No text, no watermark. Scene: a simple roadside Vietnamese tea stall: low plastic stools and a wooden bench at the side, tea kettle, tarpaulin roof, tree shade, afternoon."
+ },
+ {
+  "ten": "nen_san_khau",
+  "ref": [],
+  "khung": "1:1",
+  "prompt": "Background plate for a Pixar-style 3D animated film, Vietnamese countryside, warm soft natural light, rich but calm detail, camera at child eye level. NO people, NO animals in the center. The lower-middle area is open flat ground where two characters will stand, the ground clearly visible across the bottom 25% of the image. Upper part calmer (sky, foliage or wall) so white subtitles stay readable. No text, no watermark. Scene: a dark empty stage with a single warm spotlight circle on the floor in the center, soft haze, dark curtains."
+ },
+ {
+  "ten": "O02_nham",
   "ref": [
    "ve/ref/O02.png"
   ],
-  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: closed, a gentle kind smile. Keep the eyes open as they are. One single image, no text."
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: both eyes gently closed (a blink), mouth closed, calm. One single image, no text."
  },
  {
-  "ten": "O02_m1",
+  "ten": "O02_ngam",
   "ref": [
-   "O02_m0.png"
+   "ve/ref/O02.png"
   ],
-  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: slightly open as if talking, a little of the upper teeth visible. Keep the eyes exactly as they are. One single image, no text."
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth closed, gentle smile. One single image, no text."
  },
  {
-  "ten": "O02_m2",
+  "ten": "O02_he",
   "ref": [
-   "O02_m0.png"
+   "ve/ref/O02.png"
   ],
-  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: open medium as if saying \"a\". Keep the eyes exactly as they are. One single image, no text."
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth slightly open as if talking, a bit of upper teeth visible. One single image, no text."
  },
  {
-  "ten": "O02_m3",
+  "ten": "O02_a",
   "ref": [
-   "O02_m0.png"
+   "ve/ref/O02.png"
   ],
-  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: lips rounded as if saying \"o\". Keep the eyes exactly as they are. One single image, no text."
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth medium-open as if saying \"a\". One single image, no text."
  },
  {
-  "ten": "O02_e",
+  "ten": "O02_o",
   "ref": [
-   "O02_m0.png"
+   "ve/ref/O02.png"
   ],
-  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the eyes: both eyes gently closed as in a natural blink. Keep the mouth exactly as it is. One single image, no text."
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, lips rounded as if saying \"o\". One single image, no text."
  },
  {
-  "ten": "O03_m0",
+  "ten": "O09_nham",
   "ref": [
-   "ve/ref/O03.png"
+   "ve/ref/O09.png"
   ],
-  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: closed, a gentle smile (keep as it is). Keep the eyes open as they are. One single image, no text."
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: both eyes gently closed (a blink), mouth closed, calm. One single image, no text."
  },
  {
-  "ten": "O03_e",
+  "ten": "O09_ngam",
   "ref": [
-   "O03_m0.png"
+   "ve/ref/O09.png"
   ],
-  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the eyes: both eyes gently closed as in a natural blink. Keep the mouth exactly as it is. One single image, no text."
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth closed, gentle smile. One single image, no text."
  },
  {
-  "ten": "O01_m0",
+  "ten": "O09_he",
   "ref": [
-   "ve/ref/O01.png"
+   "ve/ref/O09.png"
   ],
-  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: closed, a warm smile (keep as it is). Keep the eyes open as they are. One single image, no text."
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth slightly open as if talking, a bit of upper teeth visible. One single image, no text."
  },
  {
-  "ten": "O01_e",
+  "ten": "O09_a",
   "ref": [
-   "O01_m0.png"
+   "ve/ref/O09.png"
   ],
-  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the eyes: both eyes gently closed as in a natural blink. Keep the mouth exactly as it is. One single image, no text."
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth medium-open as if saying \"a\". One single image, no text."
  },
  {
-  "ten": "B02_m0",
+  "ten": "O09_o",
+  "ref": [
+   "ve/ref/O09.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, lips rounded as if saying \"o\". One single image, no text."
+ },
+ {
+  "ten": "B01_nham",
+  "ref": [
+   "ve/ref/B01.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: both eyes gently closed (a blink), mouth closed, calm. One single image, no text."
+ },
+ {
+  "ten": "B01_ngam",
+  "ref": [
+   "ve/ref/B01.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth closed, gentle smile. One single image, no text."
+ },
+ {
+  "ten": "B01_he",
+  "ref": [
+   "ve/ref/B01.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth slightly open as if talking, a bit of upper teeth visible. One single image, no text."
+ },
+ {
+  "ten": "B01_a",
+  "ref": [
+   "ve/ref/B01.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth medium-open as if saying \"a\". One single image, no text."
+ },
+ {
+  "ten": "B01_o",
+  "ref": [
+   "ve/ref/B01.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, lips rounded as if saying \"o\". One single image, no text."
+ },
+ {
+  "ten": "B02_nham",
   "ref": [
    "ve/ref/B02.png"
   ],
-  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: closed, a gentle smile. Keep the eyes open as they are. One single image, no text."
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: both eyes gently closed (a blink), mouth closed, calm. One single image, no text."
  },
  {
-  "ten": "B02_m1",
+  "ten": "B02_ngam",
   "ref": [
-   "B02_m0.png"
+   "ve/ref/B02.png"
   ],
-  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: slightly open as if talking, a little of the upper teeth visible. Keep the eyes exactly as they are. One single image, no text."
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth closed, gentle smile. One single image, no text."
  },
  {
-  "ten": "B02_m2",
+  "ten": "B02_he",
   "ref": [
-   "B02_m0.png"
+   "ve/ref/B02.png"
   ],
-  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: open medium as if saying \"a\". Keep the eyes exactly as they are. One single image, no text."
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth slightly open as if talking, a bit of upper teeth visible. One single image, no text."
  },
  {
-  "ten": "B02_m3",
+  "ten": "B02_a",
   "ref": [
-   "B02_m0.png"
+   "ve/ref/B02.png"
   ],
-  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: lips rounded as if saying \"o\". Keep the eyes exactly as they are. One single image, no text."
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth medium-open as if saying \"a\". One single image, no text."
  },
  {
-  "ten": "B02_e",
+  "ten": "B02_o",
   "ref": [
-   "B02_m0.png"
+   "ve/ref/B02.png"
   ],
-  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the eyes: both eyes gently closed as in a natural blink. Keep the mouth exactly as it is. One single image, no text."
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, lips rounded as if saying \"o\". One single image, no text."
  },
  {
-  "ten": "B03_m0",
+  "ten": "O01_nham",
+  "ref": [
+   "ve/ref/O01.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: both eyes gently closed (a blink), mouth closed, calm. One single image, no text."
+ },
+ {
+  "ten": "O01_ngam",
+  "ref": [
+   "ve/ref/O01.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth closed, gentle smile. One single image, no text."
+ },
+ {
+  "ten": "O03_nham",
+  "ref": [
+   "ve/ref/O03.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: both eyes gently closed (a blink), mouth closed, calm. One single image, no text."
+ },
+ {
+  "ten": "O03_ngam",
+  "ref": [
+   "ve/ref/O03.png"
+  ],
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth closed, gentle smile. One single image, no text."
+ },
+ {
+  "ten": "B03_nham",
   "ref": [
    "ve/ref/B03.png"
   ],
-  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: closed, gentle smile (keep as it is). Keep the eyes open as they are. One single image, no text."
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: both eyes gently closed (a blink), mouth closed, calm. One single image, no text."
  },
  {
-  "ten": "B03_e",
+  "ten": "B03_ngam",
   "ref": [
-   "B03_m0.png"
+   "ve/ref/B03.png"
   ],
-  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the eyes: both eyes gently closed as in a natural blink. Keep the mouth exactly as it is. One single image, no text."
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: eyes open, mouth closed, gentle smile. One single image, no text."
  },
  {
-  "ten": "B04_m0",
+  "ten": "B04_nham",
   "ref": [
    "ve/ref/B04.png"
   ],
-  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: pouting closed in thought (keep as it is). Keep the eyes open as they are. One single image, no text."
- },
- {
-  "ten": "B04_e",
-  "ref": [
-   "B04_m0.png"
-  ],
-  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the eyes: both eyes gently closed as in a natural blink. Keep the mouth exactly as it is. One single image, no text."
- },
- {
-  "ten": "N_san_vuon",
-  "ref": [],
-  "khung": "1:1",
-  "prompt": "Pixar-style 3D animated film background, warm soft late-afternoon light, rural northern Vietnam village, cozy, peaceful, rich detail, shallow depth of field in the far distance. Eye-level camera at a child's height. The lower third of the image is open flat ground in the foreground, empty and clear in the center, where two characters will stand later. NO people, no animals in the foreground, no text. Square image. Scene: a front yard of an old Vietnamese tile-roofed house with a brick courtyard, a jackfruit tree, potted plants, a low brick wall and banana trees behind."
- },
- {
-  "ten": "N_hien_nha",
-  "ref": [],
-  "khung": "1:1",
-  "prompt": "Pixar-style 3D animated film background, warm soft late-afternoon light, rural northern Vietnam village, cozy, peaceful, rich detail, shallow depth of field in the far distance. Eye-level camera at a child's height. The lower third of the image is open flat ground in the foreground, empty and clear in the center, where two characters will stand later. NO people, no animals in the foreground, no text. Square image. Scene: the veranda of an old Vietnamese three-room house with wooden pillars, red brick floor, a wooden tea table with a teapot on the side, a bamboo blind, and the garden visible beyond."
- },
- {
-  "ten": "N_thien_nhien",
-  "ref": [],
-  "khung": "1:1",
-  "prompt": "Pixar-style 3D animated film background, warm soft late-afternoon light, rural northern Vietnam village, cozy, peaceful, rich detail, shallow depth of field in the far distance. Eye-level camera at a child's height. The lower third of the image is open flat ground in the foreground, empty and clear in the center, where two characters will stand later. NO people, no animals in the foreground, no text. Square image. Scene: a village pond with lotus leaves, a bamboo grove, rice fields stretching to the horizon, a dirt path along the pond bank in the foreground."
- },
- {
-  "ten": "N_duong",
-  "ref": [],
-  "khung": "1:1",
-  "prompt": "Pixar-style 3D animated film background, warm soft late-afternoon light, rural northern Vietnam village, cozy, peaceful, rich detail, shallow depth of field in the far distance. Eye-level camera at a child's height. The lower third of the image is open flat ground in the foreground, empty and clear in the center, where two characters will stand later. NO people, no animals in the foreground, no text. Square image. Scene: a small village road with a banyan tree, a village gate in the distance, bamboo hedges along the road, dirt and brick path in the foreground."
- },
- {
-  "ten": "N_phong",
-  "ref": [],
-  "khung": "1:1",
-  "prompt": "Pixar-style 3D animated film background, warm soft late-afternoon light, rural northern Vietnam village, cozy, peaceful, rich detail, shallow depth of field in the far distance. Eye-level camera at a child's height. The lower third of the image is open flat ground in the foreground, empty and clear in the center, where two characters will stand later. NO people, no animals in the foreground, no text. Square image. Scene: inside a simple old Vietnamese house, wooden furniture, an ancestor altar on the back wall with soft candlelight, a wooden bed with a straw mat, tiled floor in the foreground."
- },
- {
-  "ten": "N_cafe",
-  "ref": [],
-  "khung": "1:1",
-  "prompt": "Pixar-style 3D animated film background, warm soft late-afternoon light, rural northern Vietnam village, cozy, peaceful, rich detail, shallow depth of field in the far distance. Eye-level camera at a child's height. The lower third of the image is open flat ground in the foreground, empty and clear in the center, where two characters will stand later. NO people, no animals in the foreground, no text. Square image. Scene: a humble roadside tea stall in a Vietnamese village, low plastic stools, a wooden bench, kettles, a canvas awning, a lane behind, packed earth floor in the foreground."
- },
- {
-  "ten": "N_pho",
-  "ref": [],
-  "khung": "1:1",
-  "prompt": "Pixar-style 3D animated film background, warm soft late-afternoon light, rural northern Vietnam village, cozy, peaceful, rich detail, shallow depth of field in the far distance. Eye-level camera at a child's height. The lower third of the image is open flat ground in the foreground, empty and clear in the center, where two characters will stand later. NO people, no animals in the foreground, no text. Square image. Scene: a quiet small-town Vietnamese street in early evening, old shophouses with warm lights, motorbikes parked far away, a clean sidewalk in the foreground."
- },
- {
-  "ten": "N_san_khau",
-  "ref": [],
-  "khung": "1:1",
-  "prompt": "Pixar-style 3D animated film background, warm soft late-afternoon light, rural northern Vietnam village, cozy, peaceful, rich detail, shallow depth of field in the far distance. Eye-level camera at a child's height. The lower third of the image is open flat ground in the foreground, empty and clear in the center, where two characters will stand later. NO people, no animals in the foreground, no text. Square image. Scene: the communal house (đình làng) yard of a Vietnamese village, ancient curved tile roof, big old trees, red lanterns, a wide brick yard in the foreground."
+  "khung": "2:3",
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical framing, size, pose, body, hands, clothes, colors, lighting, and plain grey background; the head stays in exactly the same position and angle. Change ONLY the face as follows: both eyes gently closed (a blink), mouth closed, calm. One single image, no text."
  }
 ]

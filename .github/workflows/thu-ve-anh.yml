@@ -2,20 +2,24 @@ name: thu-ve-anh
 on:
   push:
     branches: [thu-ve-anh]
-    paths: ['ve/jobs.json', 've/cat.py']
+    paths: ['ve/jobs.json', 've/tach.py', 've/ref/**']
 permissions:
   contents: write
 jobs:
   thu:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Ve anh
         env:
           K: ${{ secrets.GEMINI_KEY }}
+        run: python3 ve/ve.py | tee ve/nhatky.txt
+      - name: Tach nen
         run: |
-          python3 ve/ve.py | tee ve/nhatky.txt
-          pip install -q 'rembg[cpu]' pymatting
-          python3 ve/cat.py | tee -a ve/nhatky.txt
+          pip install -q "rembg[cpu]" 2>&1 | tail -2
+          python3 ve/tach.py birefnet-general 2>&1 | tail -40
+      - name: Luu
+        run: |
           git config user.name bot; git config user.email bot@x
-          git add ve && git commit -qm "anh da ve [skip ci]" && git push -q
+          git add ve && git commit -qm "anh da ve + mat na [skip ci]" && git pull -q --rebase && git push -q
