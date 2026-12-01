@@ -33,32 +33,32 @@ da co O03_ngam
 da co B03_nham
 da co B03_ngam
 da co B04_nham
-OK ve/ra/O04_nham.png
-OK ve/ra/O04_ngam.png
-OK ve/ra/O04_he.png
-OK ve/ra/O04_a.png
-OK ve/ra/O04_o.png
-OK ve/ra/O05_nham.png
-OK ve/ra/O05_ngam.png
-OK ve/ra/O05_he.png
-OK ve/ra/O05_a.png
-OK ve/ra/O05_o.png
-OK ve/ra/O08_nham.png
-OK ve/ra/O08_ngam.png
-OK ve/ra/O08_he.png
-OK ve/ra/O08_a.png
-OK ve/ra/O08_o.png
-OK ve/ra/B04_ngam.png
-OK ve/ra/B04_he.png
-OK ve/ra/B04_a.png
-OK ve/ra/B04_o.png
-OK ve/ra/B08_nham.png
-OK ve/ra/B08_ngam.png
-OK ve/ra/B08_he.png
-OK ve/ra/B08_a.png
-OK ve/ra/B08_o.png
-OK ve/ra/B09_nham.png
-OK ve/ra/B09_ngam.png
-OK ve/ra/B09_he.png
-OK ve/ra/B09_a.png
-OK ve/ra/B09_o.png
+da co O04_nham
+da co O04_ngam
+da co O04_he
+da co O04_a
+da co O04_o
+da co O05_nham
+da co O05_ngam
+da co O05_he
+da co O05_a
+da co O05_o
+da co O08_nham
+da co O08_ngam
+da co O08_he
+da co O08_a
+da co O08_o
+da co B04_ngam
+da co B04_he
+da co B04_a
+da co B04_o
+da co B08_nham
+da co B08_ngam
+da co B08_he
+da co B08_a
+da co B08_o
+da co B09_nham
+da co B09_ngam
+da co B09_he
+da co B09_a
+da co B09_o
