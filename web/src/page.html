@@ -536,6 +536,8 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
     <textarea id="ngKet" rows="2" style="min-height:0"></textarea>
     <label class="f" for="ngKK">Cách kết video</label>
     <select id="ngKK"><option value="ong_doc">Ông đọc câu ngẫm</option><option value="khung_lang">Khoảng lặng, chỉ hiện chữ</option></select>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="ngMoDi"> 🚶 Mở đầu: hai ông cháu đi bộ vào rồi mới nói</label>
+    <label class="chk"><input type="checkbox" id="ngKetDi"> 🚶 Kết: hai ông cháu cùng đi về phía xa</label>
     <div class="row" style="gap:8px"><div style="flex:1"><label class="f" for="ngVoice">Giọng ông</label><select id="ngVoice"></select></div>
       <div style="flex:1"><label class="f" for="ngVoiceBe">Giọng bé Bin</label><select id="ngVoiceBe"></select></div></div>
     <label class="chk" style="margin-top:12px"><input type="checkbox" id="ngBed" checked> Nhạc nền nhẹ nhàng</label>
@@ -2356,6 +2358,7 @@ function ngOpen() {
   $('ngCau').value = NG.cau || ''; $('ngChuDe').value = NG.chu_de || '';
   $('ngCM').innerHTML = ngOpt(NG_CMS, NG.cm || ''); $('ngChuyen').value = NG.chuyen || '';
   $('ngPC').innerHTML = ngOpt(NG_PCS, NG.pc || ''); $('ngDD').value = NG.dd || 'ngan'; $('ngKK').value = NG.ket_kieu || 'ong_doc';
+  $('ngMoDi').checked = NG.mo_dau === 'di_vao'; $('ngKetDi').checked = !!NG.ket_di;
   $('ngGiay').value = String(NG.giay || 45);
   $('ngT1').value = NG.t1 || ''; $('ngT2').value = NG.t2 || ''; $('ngKet').value = NG.ket || '';
   if (NG.thoai.length) { $('ngEdit').classList.remove('hide'); ngDraw(); }
@@ -2381,7 +2384,7 @@ function ngEst() {
   const doc = $('ngKK').value !== 'khung_lang';
   const w = [...NG.thoai.map(c => c.loi || ''), doc ? $('ngKet').value : ''].join(' ').split(/\s+/).filter(Boolean).length;
   const lang = NG.thoai.reduce((a, c) => a + (+c.lang || 0), 0);
-  const sec = Math.round(w / 3.9 + (NG.thoai.length + (doc ? 1 : 0)) * 0.65 + lang + (doc ? 2.2 : 4.2));
+  const sec = Math.round((NG.mo_dau === 'di_vao' ? 2.8 : 0) + (NG.ket_di ? 1.2 : 0) + w / 3.9 + (NG.thoai.length + (doc ? 1 : 0)) * 0.65 + lang + (doc ? 2.2 : 4.2));
   $('ngEst').textContent = w ? `${NG.thoai.length} lượt thoại · ${w} chữ ≈ ${sec} giây` + (sec > 92 ? ' ⚠️ quá 90 giây, nên bớt lời' : '') : '';
 }
 ['ngT1', 'ngT2', 'ngKet'].forEach(id => $(id).addEventListener('input', ngSave));
@@ -2393,6 +2396,8 @@ $('ngPC').addEventListener('change', () => { NG.pc = $('ngPC').value; store.set(
 $('ngDD').addEventListener('change', () => { NG.dd = $('ngDD').value; store.set('ng2_draft', NG); });
 $('ngGiay').addEventListener('change', () => { NG.giay = +$('ngGiay').value; store.set('ng2_draft', NG); });
 $('ngKK').addEventListener('change', () => { NG.ket_kieu = $('ngKK').value; ngSave(); });
+$('ngMoDi').addEventListener('change', () => { NG.mo_dau = $('ngMoDi').checked ? 'di_vao' : ''; ngSave(); });
+$('ngKetDi').addEventListener('change', () => { NG.ket_di = $('ngKetDi').checked; ngSave(); });
 $('ngChuyen').addEventListener('input', () => { NG.chuyen = $('ngChuyen').value; store.set('ng2_draft', NG); });
 $('ngCopyCau').onclick = () => { const t = $('ngCau').value.trim(); if (!t) { toast('Chưa có câu'); return; } copyText(t).then(() => toast('Đã copy câu')); };
 function ngChon(i) {
@@ -2420,6 +2425,7 @@ $('ngViet').onclick = async () => {
     const [t1, t2] = (d.tieu_de || '').split('|');
     NG.thoai = d.thoai; NG.t1 = (t1 || '').trim(); NG.t2 = (t2 || '').trim(); NG.ket = d.ket; NG.cau = cau;
     NG.ket_kieu = d.ket_kieu || 'ong_doc'; NG.ket_dang_ong = d.ket_dang_ong || ''; NG.ket_dang_be = d.ket_dang_be || ''; $('ngKK').value = NG.ket_kieu;
+    NG.mo_dau = d.mo_dau || ''; NG.ket_di = !!d.ket_di; $('ngMoDi').checked = NG.mo_dau === 'di_vao'; $('ngKetDi').checked = NG.ket_di;
     $('ngCanhBao').textContent = d.canh_bao && d.canh_bao.length ? '⚠️ AI chưa sửa hết: ' + d.canh_bao.join('; ') + '. Bạn có thể sửa tay hoặc bấm viết lại.' : '';
     if (NG_BC.some(x => x[0] === d.boi_canh)) NG.boi_canh = d.boi_canh;
     $('ngT1').value = NG.t1; $('ngT2').value = NG.t2; $('ngKet').value = NG.ket; $('ngBC').value = NG.boi_canh || 'san_vuon';
@@ -2440,7 +2446,7 @@ $('ngGo').onclick = async () => {
     const d = await api('/api/jobs', { kind: 'ngam', name, voice, vieneu_voice, voice_be, vieneu_voice_be, nen_am: $('ngBed').checked, by: store.get('by', ''),
       ngam: { tieu_de, thoai, ket: $('ngKet').value.trim(), cau: $('ngCau').value.trim(), boi_canh: $('ngBC').value,
         chu_de: NG.chu_de_cau || '', tam_trang: NG.tam_trang || '', dang_ngam: $('ngDang').checked, cm: NG.cm_dung || NG.cm || '',
-        ket_kieu: $('ngKK').value, ket_dang_ong: NG.ket_dang_ong || '', ket_dang_be: NG.ket_dang_be || '' } });
+        ket_kieu: $('ngKK').value, ket_dang_ong: NG.ket_dang_ong || '', ket_dang_be: NG.ket_dang_be || '', mo_dau: NG.mo_dau || '', ket_di: !!NG.ket_di } });
     const jobs = store.get('tin_jobs', []); jobs.unshift({ id: d.id, name, t: Date.now() }); store.set('tin_jobs', jobs.slice(0, 20));
     toast('Đã gửi! Video Ngẫm đang được dựng.'); tinRenderJobs(); tinPoll(); window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (e) { toast(e.message, 6000); }
