@@ -2,7 +2,7 @@ da co nen_san_vuon
 da co nen_hien_nha
 da co nen_thien_nhien
 da co nen_phong
-da co nen_duong
+OK ve/ra/nen_duong.png
 da co nen_pho
 da co nen_cafe
 da co nen_san_khau
