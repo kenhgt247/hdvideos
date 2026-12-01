@@ -1,0 +1,44 @@
+name: Ngam 3D isolated studio
+on:
+  push:
+    branches: [ngam-v2-studio-preview]
+    paths:
+      - 'engine/ngam3d/**'
+      - '.github/workflows/ngam-3d-preview.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/ngam-v2-studio-preview'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install free local tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq blender xvfb ffmpeg espeak-ng fonts-noto-core libgl1-mesa-dri
+          blender --version
+      - name: Create the editable 3D scene and render
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          python3 -m py_compile engine/ngam3d/*.py
+          mkdir -p preview3d
+          xvfb-run -a blender -b -t 4 -P engine/ngam3d/studio.py -- preview3d
+          test -f preview3d/frames/frame_0120.png
+      - name: Assemble 10-second film
+        run: |
+          python3 engine/ngam3d/audio.py preview3d
+          ffmpeg -hide_banner -loglevel error -y -framerate 12 -i preview3d/frames/frame_%04d.png -i preview3d/mix.wav -vf "subtitles=preview3d/subs.srt:force_style='FontName=Noto Sans,FontSize=16,PrimaryColour=&H00FFFFFF,OutlineColour=&H00251B16,BorderStyle=3,Outline=2,Shadow=0,Alignment=2,MarginV=24',fps=24" -c:v libx264 -preset fast -crf 19 -pix_fmt yuv420p -c:a aac -b:a 128k -t 10 -movflags +faststart preview3d/video.mp4
+          ffprobe -v error -show_entries format=duration:stream=width,height -of json preview3d/video.mp4
+          cp preview3d/frames/frame_0060.png preview3d/cover.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ngam-3d-studio
+          path: |
+            preview3d/video.mp4
+            preview3d/cover.png
+            preview3d/ngam3d_studio.blend
+          retention-days: 7
