@@ -1,0 +1,140 @@
+{
+ "h": {
+  "ong": 840,
+  "be": 672
+ },
+ "poses": {
+  "ong_dung": {
+   "files": {
+    "goc": "ong_dung_goc.webp",
+    "nham": "ong_dung_nham.webp"
+   },
+   "w": 297,
+   "h": 845,
+   "ax": 157
+  },
+  "ong_noi": {
+   "files": {
+    "goc": "ong_noi_goc.webp",
+    "he": "ong_noi_he.webp",
+    "a": "ong_noi_a.webp",
+    "o": "ong_noi_o.webp",
+    "nham": "ong_noi_nham.webp"
+   },
+   "w": 408,
+   "h": 844,
+   "ax": 166
+  },
+  "ong_nghe": {
+   "files": {
+    "goc": "ong_nghe_goc.webp",
+    "nham": "ong_nghe_nham.webp"
+   },
+   "w": 253,
+   "h": 839,
+   "ax": 126
+  },
+  "ong_xoa": {
+   "files": {
+    "goc": "ong_xoa_goc.webp"
+   },
+   "w": 422,
+   "h": 842,
+   "ax": 155
+  },
+  "ong_ngoi": {
+   "files": {
+    "goc": "ong_ngoi_goc.webp"
+   },
+   "w": 354,
+   "h": 827,
+   "ax": 205
+  },
+  "ong_chi": {
+   "files": {
+    "goc": "ong_chi_goc.webp"
+   },
+   "w": 475,
+   "h": 872,
+   "ax": 157
+  },
+  "ong_giang": {
+   "files": {
+    "goc": "ong_giang_goc.webp",
+    "he": "ong_giang_he.webp",
+    "a": "ong_giang_a.webp",
+    "o": "ong_giang_o.webp",
+    "nham": "ong_giang_nham.webp"
+   },
+   "w": 482,
+   "h": 877,
+   "ax": 158
+  },
+  "be_vui": {
+   "files": {
+    "goc": "be_vui_goc.webp",
+    "he": "be_vui_he.webp",
+    "a": "be_vui_a.webp",
+    "o": "be_vui_o.webp",
+    "nham": "be_vui_nham.webp"
+   },
+   "w": 239,
+   "h": 674,
+   "ax": 120
+  },
+  "be_noi": {
+   "files": {
+    "goc": "be_noi_goc.webp",
+    "he": "be_noi_he.webp",
+    "a": "be_noi_a.webp",
+    "o": "be_noi_o.webp",
+    "nham": "be_noi_nham.webp"
+   },
+   "w": 360,
+   "h": 676,
+   "ax": 241
+  },
+  "be_nghe": {
+   "files": {
+    "goc": "be_nghe_goc.webp",
+    "nham": "be_nghe_nham.webp"
+   },
+   "w": 251,
+   "h": 676,
+   "ax": 123
+  },
+  "be_nghi": {
+   "files": {
+    "goc": "be_nghi_goc.webp",
+    "nham": "be_nghi_nham.webp"
+   },
+   "w": 261,
+   "h": 678,
+   "ax": 123
+  },
+  "be_ngoi": {
+   "files": {
+    "goc": "be_ngoi_goc.webp"
+   },
+   "w": 366,
+   "h": 607,
+   "ax": 210
+  },
+  "be_chi": {
+   "files": {
+    "goc": "be_chi_goc.webp"
+   },
+   "w": 285,
+   "h": 679,
+   "ax": 163
+  },
+  "be_buon": {
+   "files": {
+    "goc": "be_buon_goc.webp"
+   },
+   "w": 239,
+   "h": 679,
+   "ax": 123
+  }
+ }
+}
