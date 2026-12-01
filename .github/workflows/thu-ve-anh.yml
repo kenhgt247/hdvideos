@@ -2,7 +2,7 @@ name: thu-ve-anh
 on:
   push:
     branches: [thu-ve-anh]
-    paths: ['ve/jobs.json']
+    paths: ['ve/jobs.json', 've/cat.py']
 permissions:
   contents: write
 jobs:
@@ -15,5 +15,7 @@ jobs:
           K: ${{ secrets.GEMINI_KEY }}
         run: |
           python3 ve/ve.py | tee ve/nhatky.txt
+          pip install -q 'rembg[cpu]' pymatting
+          python3 ve/cat.py | tee -a ve/nhatky.txt
           git config user.name bot; git config user.email bot@x
           git add ve && git commit -qm "anh da ve [skip ci]" && git push -q

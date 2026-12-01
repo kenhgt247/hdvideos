@@ -21,6 +21,8 @@ jobs = json.load(open('ve/jobs.json'))
 os.makedirs('ve/ra', exist_ok=True)
 for j in jobs:
     refs = [r if r.startswith('ve/') else 've/ra/' + r for r in j['ref']]
+    if os.path.exists('ve/ra/' + j['ten'] + '.png'):
+        print('da co', j['ten']); continue
     if all(os.path.exists(r) for r in refs):
         ve(j['prompt'], refs, 've/ra/' + j['ten'] + '.png', j.get('khung', '2:3'))
     else:

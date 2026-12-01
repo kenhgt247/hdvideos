@@ -1,99 +1,176 @@
 [
  {
-  "ten": "B05",
+  "ten": "O02_m0",
   "ref": [
-   "ve/ref/B01.png",
+   "ve/ref/O02.png"
+  ],
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: closed, a gentle kind smile. Keep the eyes open as they are. One single image, no text."
+ },
+ {
+  "ten": "O02_m1",
+  "ref": [
+   "O02_m0.png"
+  ],
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: slightly open as if talking, a little of the upper teeth visible. Keep the eyes exactly as they are. One single image, no text."
+ },
+ {
+  "ten": "O02_m2",
+  "ref": [
+   "O02_m0.png"
+  ],
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: open medium as if saying \"a\". Keep the eyes exactly as they are. One single image, no text."
+ },
+ {
+  "ten": "O02_m3",
+  "ref": [
+   "O02_m0.png"
+  ],
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: lips rounded as if saying \"o\". Keep the eyes exactly as they are. One single image, no text."
+ },
+ {
+  "ten": "O02_e",
+  "ref": [
+   "O02_m0.png"
+  ],
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the eyes: both eyes gently closed as in a natural blink. Keep the mouth exactly as it is. One single image, no text."
+ },
+ {
+  "ten": "O03_m0",
+  "ref": [
+   "ve/ref/O03.png"
+  ],
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: closed, a gentle smile (keep as it is). Keep the eyes open as they are. One single image, no text."
+ },
+ {
+  "ten": "O03_e",
+  "ref": [
+   "O03_m0.png"
+  ],
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the eyes: both eyes gently closed as in a natural blink. Keep the mouth exactly as it is. One single image, no text."
+ },
+ {
+  "ten": "O01_m0",
+  "ref": [
+   "ve/ref/O01.png"
+  ],
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: closed, a warm smile (keep as it is). Keep the eyes open as they are. One single image, no text."
+ },
+ {
+  "ten": "O01_e",
+  "ref": [
+   "O01_m0.png"
+  ],
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the eyes: both eyes gently closed as in a natural blink. Keep the mouth exactly as it is. One single image, no text."
+ },
+ {
+  "ten": "B02_m0",
+  "ref": [
+   "ve/ref/B02.png"
+  ],
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: closed, a gentle smile. Keep the eyes open as they are. One single image, no text."
+ },
+ {
+  "ten": "B02_m1",
+  "ref": [
+   "B02_m0.png"
+  ],
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: slightly open as if talking, a little of the upper teeth visible. Keep the eyes exactly as they are. One single image, no text."
+ },
+ {
+  "ten": "B02_m2",
+  "ref": [
+   "B02_m0.png"
+  ],
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: open medium as if saying \"a\". Keep the eyes exactly as they are. One single image, no text."
+ },
+ {
+  "ten": "B02_m3",
+  "ref": [
+   "B02_m0.png"
+  ],
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: lips rounded as if saying \"o\". Keep the eyes exactly as they are. One single image, no text."
+ },
+ {
+  "ten": "B02_e",
+  "ref": [
+   "B02_m0.png"
+  ],
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the eyes: both eyes gently closed as in a natural blink. Keep the mouth exactly as it is. One single image, no text."
+ },
+ {
+  "ten": "B03_m0",
+  "ref": [
+   "ve/ref/B03.png"
+  ],
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: closed, gentle smile (keep as it is). Keep the eyes open as they are. One single image, no text."
+ },
+ {
+  "ten": "B03_e",
+  "ref": [
+   "B03_m0.png"
+  ],
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the eyes: both eyes gently closed as in a natural blink. Keep the mouth exactly as it is. One single image, no text."
+ },
+ {
+  "ten": "B04_m0",
+  "ref": [
    "ve/ref/B04.png"
   ],
-  "prompt": "Image 1 and 2 show the character Bin, a little Vietnamese boy, Pixar-style 3D animation. Keep EXACTLY the same face, curly black hair, royal-blue polo shirt with white stripes on sleeves, beige chino pants rolled at the ankle, blue-white sneakers, dark navy backpack, same skin tone. Same soft studio lighting and plain flat light-grey background as image 1. Bin's body is turned 3/4 to the RIGHT like image 1. Full body from head to toe, centered, nothing cropped, vertical 2:3. One single image, no grid, no text. Pose: sitting on a small low wooden stool, hands resting on his knees, leaning slightly forward, looking up attentively as if listening to his grandfather's story. Backpack on the ground next to the stool. Show the whole stool."
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the mouth: pouting closed in thought (keep as it is). Keep the eyes open as they are. One single image, no text."
  },
  {
-  "ten": "B06",
+  "ten": "B04_e",
   "ref": [
-   "ve/ref/B01.png",
-   "ve/ref/B04.png"
+   "B04_m0.png"
   ],
-  "prompt": "Image 1 and 2 show the character Bin, a little Vietnamese boy, Pixar-style 3D animation. Keep EXACTLY the same face, curly black hair, royal-blue polo shirt with white stripes on sleeves, beige chino pants rolled at the ankle, blue-white sneakers, dark navy backpack, same skin tone. Same soft studio lighting and plain flat light-grey background as image 1. Bin's body is turned 3/4 to the RIGHT like image 1. Full body from head to toe, centered, nothing cropped, vertical 2:3. One single image, no grid, no text. Pose: walking forward to the right, left leg stepping forward, arms swinging naturally, happy face."
+  "prompt": "Image 1 shows a Pixar-style 3D character. Redraw image 1 EXACTLY: identical pose, framing, size and position in the frame, body, hands, clothes, props, lighting, colors and plain light-grey background. Do not move or rotate the head. Change ONLY the eyes: both eyes gently closed as in a natural blink. Keep the mouth exactly as it is. One single image, no text."
  },
  {
-  "ten": "B07",
-  "ref": [
-   "ve/ref/B01.png",
-   "ve/ref/B04.png"
-  ],
-  "prompt": "Image 1 and 2 show the character Bin, a little Vietnamese boy, Pixar-style 3D animation. Keep EXACTLY the same face, curly black hair, royal-blue polo shirt with white stripes on sleeves, beige chino pants rolled at the ankle, blue-white sneakers, dark navy backpack, same skin tone. Same soft studio lighting and plain flat light-grey background as image 1. Bin's body is turned 3/4 to the RIGHT like image 1. Full body from head to toe, centered, nothing cropped, vertical 2:3. One single image, no grid, no text. Pose: walking forward to the right, right leg stepping forward, arms swinging naturally, happy face."
- },
- {
-  "ten": "B08",
-  "ref": [
-   "ve/ref/B01.png",
-   "ve/ref/B04.png"
-  ],
-  "prompt": "Image 1 and 2 show the character Bin, a little Vietnamese boy, Pixar-style 3D animation. Keep EXACTLY the same face, curly black hair, royal-blue polo shirt with white stripes on sleeves, beige chino pants rolled at the ankle, blue-white sneakers, dark navy backpack, same skin tone. Same soft studio lighting and plain flat light-grey background as image 1. Bin's body is turned 3/4 to the RIGHT like image 1. Full body from head to toe, centered, nothing cropped, vertical 2:3. One single image, no grid, no text. Pose: pointing forward with his right index finger, excited delighted face, mouth open in a smile."
- },
- {
-  "ten": "B09",
-  "ref": [
-   "ve/ref/B01.png",
-   "ve/ref/B04.png"
-  ],
-  "prompt": "Image 1 and 2 show the character Bin, a little Vietnamese boy, Pixar-style 3D animation. Keep EXACTLY the same face, curly black hair, royal-blue polo shirt with white stripes on sleeves, beige chino pants rolled at the ankle, blue-white sneakers, dark navy backpack, same skin tone. Same soft studio lighting and plain flat light-grey background as image 1. Bin's body is turned 3/4 to the RIGHT like image 1. Full body from head to toe, centered, nothing cropped, vertical 2:3. One single image, no grid, no text. Pose: head slightly bowed, a little sad and regretful, arms hanging down, mouth closed."
- },
- {
-  "ten": "B10",
-  "ref": [
-   "ve/ref/B01.png",
-   "ve/ref/B04.png"
-  ],
+  "ten": "N_san_vuon",
+  "ref": [],
   "khung": "1:1",
-  "prompt": "Image 1 and 2 show the character Bin, Pixar-style 3D. Make a close-up portrait of Bin from the chest up, head turned 3/4 to the RIGHT, plain flat light-grey background, same lighting, same face, hair, polo shirt and backpack straps. Eyes open looking forward, mouth closed, gentle smile. One single image, no text."
+  "prompt": "Pixar-style 3D animated film background, warm soft late-afternoon light, rural northern Vietnam village, cozy, peaceful, rich detail, shallow depth of field in the far distance. Eye-level camera at a child's height. The lower third of the image is open flat ground in the foreground, empty and clear in the center, where two characters will stand later. NO people, no animals in the foreground, no text. Square image. Scene: a front yard of an old Vietnamese tile-roofed house with a brick courtyard, a jackfruit tree, potted plants, a low brick wall and banana trees behind."
  },
  {
-  "ten": "B11",
-  "ref": [
-   "B10.png"
-  ],
+  "ten": "N_hien_nha",
+  "ref": [],
   "khung": "1:1",
-  "prompt": "Image 1 is the close-up of Bin. Redraw image 1 EXACTLY: identical framing, size, head position and angle, hair, ears, shirt, backpack straps, lighting, colors and grey background. Change ONLY: both eyes gently closed, mouth closed. One single image, no text."
+  "prompt": "Pixar-style 3D animated film background, warm soft late-afternoon light, rural northern Vietnam village, cozy, peaceful, rich detail, shallow depth of field in the far distance. Eye-level camera at a child's height. The lower third of the image is open flat ground in the foreground, empty and clear in the center, where two characters will stand later. NO people, no animals in the foreground, no text. Square image. Scene: the veranda of an old Vietnamese three-room house with wooden pillars, red brick floor, a wooden tea table with a teapot on the side, a bamboo blind, and the garden visible beyond."
  },
  {
-  "ten": "B12",
-  "ref": [
-   "B10.png"
-  ],
+  "ten": "N_thien_nhien",
+  "ref": [],
   "khung": "1:1",
-  "prompt": "Image 1 is the close-up of Bin. Redraw image 1 EXACTLY: identical framing, size, head position and angle, hair, ears, shirt, backpack straps, lighting, colors and grey background. Change ONLY: mouth slightly open as if talking, a bit of the upper teeth visible. One single image, no text."
+  "prompt": "Pixar-style 3D animated film background, warm soft late-afternoon light, rural northern Vietnam village, cozy, peaceful, rich detail, shallow depth of field in the far distance. Eye-level camera at a child's height. The lower third of the image is open flat ground in the foreground, empty and clear in the center, where two characters will stand later. NO people, no animals in the foreground, no text. Square image. Scene: a village pond with lotus leaves, a bamboo grove, rice fields stretching to the horizon, a dirt path along the pond bank in the foreground."
  },
  {
-  "ten": "B13",
-  "ref": [
-   "B10.png"
-  ],
+  "ten": "N_duong",
+  "ref": [],
   "khung": "1:1",
-  "prompt": "Image 1 is the close-up of Bin. Redraw image 1 EXACTLY: identical framing, size, head position and angle, hair, ears, shirt, backpack straps, lighting, colors and grey background. Change ONLY: mouth medium open as if saying \"a\". One single image, no text."
+  "prompt": "Pixar-style 3D animated film background, warm soft late-afternoon light, rural northern Vietnam village, cozy, peaceful, rich detail, shallow depth of field in the far distance. Eye-level camera at a child's height. The lower third of the image is open flat ground in the foreground, empty and clear in the center, where two characters will stand later. NO people, no animals in the foreground, no text. Square image. Scene: a small village road with a banyan tree, a village gate in the distance, bamboo hedges along the road, dirt and brick path in the foreground."
  },
  {
-  "ten": "B14",
-  "ref": [
-   "B10.png"
-  ],
+  "ten": "N_phong",
+  "ref": [],
   "khung": "1:1",
-  "prompt": "Image 1 is the close-up of Bin. Redraw image 1 EXACTLY: identical framing, size, head position and angle, hair, ears, shirt, backpack straps, lighting, colors and grey background. Change ONLY: mouth wide open as if cheering. One single image, no text."
+  "prompt": "Pixar-style 3D animated film background, warm soft late-afternoon light, rural northern Vietnam village, cozy, peaceful, rich detail, shallow depth of field in the far distance. Eye-level camera at a child's height. The lower third of the image is open flat ground in the foreground, empty and clear in the center, where two characters will stand later. NO people, no animals in the foreground, no text. Square image. Scene: inside a simple old Vietnamese house, wooden furniture, an ancestor altar on the back wall with soft candlelight, a wooden bed with a straw mat, tiled floor in the foreground."
  },
  {
-  "ten": "B15",
-  "ref": [
-   "B10.png"
-  ],
+  "ten": "N_cafe",
+  "ref": [],
   "khung": "1:1",
-  "prompt": "Image 1 is the close-up of Bin. Redraw image 1 EXACTLY: identical framing, size, head position and angle, hair, ears, shirt, backpack straps, lighting, colors and grey background. Change ONLY: lips rounded as if saying \"o\". One single image, no text."
+  "prompt": "Pixar-style 3D animated film background, warm soft late-afternoon light, rural northern Vietnam village, cozy, peaceful, rich detail, shallow depth of field in the far distance. Eye-level camera at a child's height. The lower third of the image is open flat ground in the foreground, empty and clear in the center, where two characters will stand later. NO people, no animals in the foreground, no text. Square image. Scene: a humble roadside tea stall in a Vietnamese village, low plastic stools, a wooden bench, kettles, a canvas awning, a lane behind, packed earth floor in the foreground."
  },
  {
-  "ten": "B16",
-  "ref": [
-   "B10.png"
-  ],
+  "ten": "N_pho",
+  "ref": [],
   "khung": "1:1",
-  "prompt": "Image 1 is the close-up of Bin. Redraw image 1 EXACTLY: identical framing, size, head position and angle, hair, ears, shirt, backpack straps, lighting, colors and grey background. Change ONLY: lips pressed together as if saying \"m\", eyes open. One single image, no text."
+  "prompt": "Pixar-style 3D animated film background, warm soft late-afternoon light, rural northern Vietnam village, cozy, peaceful, rich detail, shallow depth of field in the far distance. Eye-level camera at a child's height. The lower third of the image is open flat ground in the foreground, empty and clear in the center, where two characters will stand later. NO people, no animals in the foreground, no text. Square image. Scene: a quiet small-town Vietnamese street in early evening, old shophouses with warm lights, motorbikes parked far away, a clean sidewalk in the foreground."
+ },
+ {
+  "ten": "N_san_khau",
+  "ref": [],
+  "khung": "1:1",
+  "prompt": "Pixar-style 3D animated film background, warm soft late-afternoon light, rural northern Vietnam village, cozy, peaceful, rich detail, shallow depth of field in the far distance. Eye-level camera at a child's height. The lower third of the image is open flat ground in the foreground, empty and clear in the center, where two characters will stand later. NO people, no animals in the foreground, no text. Square image. Scene: the communal house (đình làng) yard of a Vietnamese village, ancient curved tile roof, big old trees, red lanterns, a wide brick yard in the foreground."
  }
 ]
