@@ -1,0 +1,6 @@
+gemini-2.5-flash-image OK
+gemini-3-pro-image-preview OK
+gemini-3-pro-image OK
+gemini-3.1-flash-image-preview OK
+gemini-3.1-flash-image OK
+gemini-3.1-flash-lite-image OK
