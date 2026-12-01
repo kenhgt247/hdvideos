@@ -369,6 +369,7 @@ def voices_for(items, job, tmp, log):
 
 def build(job, out_dir, log=print):
     ng = job.get('ngam') or {}
+    v2 = ng.get('phien_ban', 2) != 1  # có thể quay lại renderer cũ bằng phien_ban: 1
     items = norm_items(ng)
     if not items:
         raise E.VideoError('Chưa có lời thoại.')
@@ -509,11 +510,22 @@ def build(job, out_dir, log=print):
             else:
                 expr = it['nghe'] or ('vui_ve' if it.get('ket') else 'binh_thuong')
             opts = {'blink': fi in blinks[ai]}
+            if v2:
+                # Ánh nhìn, gật đầu và cử chỉ có nhịp, không nhảy cả thân theo từng âm tiết.
+                ease = min(1.0, st / .45) * min(1.0, max(0.0, (it['dur'] - st) / .45))
+                pulse = .8 + .2 * math.sin(st * 4.0)
+                opts['v2'] = True
+                opts['look'] = [-3, 2 if ai == 'ong' else -3]
+                opts['tilt'] = round(((-3 if speaking else 4) * ease * pulse) / 2) * 2
+                if ai == 'ong':
+                    opts['gesture'] = round((ease * pulse if speaking and not it.get('ket') else 0.0) * 5) / 5
             if speaking and talk:
                 opts['mouth'] = 'noi' if (fi // 3) % 2 == 0 else 'o'
             if ai == 'be':
                 k = min(1.0, st / 0.5)
                 pz = pose_mix(POSE_LIB[it['pose_from']], POSE_LIB[it['pose_to']], round(k * 8) / 8)
+                if v2:
+                    pz['tilt'] = opts['tilt']
                 opts['pose'] = pz
                 h = int(H_BE * sc)
                 im = painter.img('be', 'nghieng_trai', expr, h, opts)
@@ -522,9 +534,17 @@ def build(job, out_dir, log=print):
                 h = int(H_ONG * sc)
                 im = painter.img('ong', 'nghieng_phai', expr, h, opts)
                 cx = int(PW * (0.27 if not it.get('ket') else 0.24))
-            bob = int(round(3 * math.sin(t * 2 * math.pi * 1.3))) if speaking and talk else 0
+            bob = 0 if v2 else (int(round(3 * math.sin(t * 2 * math.pi * 1.3))) if speaking and talk else 0)
             feet = int(h * (688 - 40) / 670)
             panel.alpha_composite(im, (cx - im.width // 2, PH - 28 - feet + bob - (0 if ai == 'be' else 0)))
+        if v2 and not it.get('ket'):
+            # Máy quay tiến nhẹ theo người nói, giữ nguyên tọa độ phụ đề / tiêu đề.
+            z = 1.0 + .055 * min(1.0, st / .8) * min(1.0, max(0.0, (it['dur'] - st) / .6))
+            if z > 1.001:
+                cw, ch = int(PW / z), int(PH / z)
+                anchor = .3 if it['ai'] == 'ong' else .7
+                xx, yy = int((PW - cw) * anchor), int((PH - ch) * .4)
+                panel = panel.crop((xx, yy, xx + cw, yy + ch)).resize((PW, PH), Image.BILINEAR)
         if it.get('ket') and quote_card is not None:
             k = min(1.0, st / 0.45)
             qc = quote_card.resize((max(1, int(quote_card.width * (0.9 + 0.1 * k))), max(1, int(quote_card.height * (0.9 + 0.1 * k)))), Image.BILINEAR)

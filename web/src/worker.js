@@ -1018,7 +1018,7 @@ LUẬT VIẾT (bắt buộc):
 - Có đối lập hoặc cú lật ở cuối câu khiến người đọc khựng lại. Ví dụ đạt chuẩn: "Người ta khen cái cây cao, ít ai nhớ cái rễ nằm im dưới đất."
 - CẤM sáo rỗng: không dùng "hãy luôn", "đừng bao giờ", "thành công", "hạnh phúc là", "cuộc sống mà", "hãy sống", "giá trị bản thân", "phiên bản tốt nhất", "vũ trụ", "năng lượng". Không giảng đạo, không ra lệnh, chỉ gợi để người đọc tự ngẫm.
 - Không tiêu cực cực đoan, không chính trị, tôn giáo, không từ tục.
-CÁCH LÀM: tự nháp 12 câu trong đầu, chấm điểm từng câu theo 3 tiêu chí (mới lạ, hình ảnh cụ thể, cú lật thấm), loại câu sáo hoặc giống câu quen thuộc, CHỈ trả về những câu hay nhất theo số lượng được yêu cầu, xếp câu hay nhất lên đầu.
+CÁCH LÀM: tự nháp ít nhất 12 phương án với các hình ảnh và góc nhìn khác nhau. Chọn bằng 5 tiêu chí ngang nhau: tự nhiên trong tiếng Việt, hình ảnh cụ thể, phát hiện mới, logic và dư âm. Không cố tạo cú lật khi làm câu gượng ép. Một chi tiết quan sát thật có giá trị hơn một lời khuyên chung chung. Tránh mô-típ "không phải X mà là Y" lặp lại, ẩn dụ trộn lẫn, phán xét người nghèo hay người đang đau khổ, lời hứa rằng cứ cố gắng là chắc chắn được đền đáp. Đọc thành tiếng, loại câu nghe như khẩu hiệu, kiểm tra nghĩa đen của hình ảnh. Chỉ trả các câu mạnh nhất; không tự chấm 9–10 nếu còn lỗi. Không ép đủ số lượng bằng câu nhạt.
 MỖI CÂU TRẢ VỀ KÈM:
 - "diem": điểm 1–10 bạn chấm.
 - "vi_sao": 1 câu ngắn (dưới 15 chữ) nói vì sao câu này hay.
@@ -1026,12 +1026,15 @@ MỖI CÂU TRẢ VỀ KÈM:
 - "tam_trang": chọn ĐÚNG MỘT trong: Trầm lắng, Tích cực, Buồn, Bình yên, Sâu sắc, Động lực, Ngẫm sự đời.
 TRẢ VỀ DUY NHẤT JSON: {"items": [{"cau": "...", "diem": 9, "vi_sao": "...", "chu_de": "...", "tam_trang": "..."}]}`;
 const NG_SAO = /(hãy luôn|đừng bao giờ|thành công|hạnh phúc là|cuộc sống mà|hãy sống|giá trị bản thân|phiên bản tốt nhất|vũ trụ|năng lượng)/i;
-const NG_SYS = `Bạn là biên kịch video ngắn thể loại "ngẫm" (triết lý sống) trên TikTok/Facebook Reels tiếng Việt cho kênh NGAM.VN.
+const NG_SYS = `Bạn là biên kịch video ngắn thể loại "ngẫm" (triết lý sống) trên TikTok/Facebook Reels tiếng Việt cho thương hiệu NGẪM (ngam.blog).
 Hai nhân vật hoạt hình: ÔNG (ông Tư, ông nội 72 tuổi, hiền hậu, từng trải, nói chậm rãi, ví von mộc mạc) và BIN (cháu trai 9 tuổi, lanh lợi, hồn nhiên, hay hỏi "vì sao", đôi khi nói ngây ngô buồn cười).
 Từ MỘT câu triết lý, viết đoạn hội thoại ông – cháu dẫn tới câu đó.
 YÊU CẦU:
 - Câu đầu tiên phải "móc" người xem: Bin hỏi một câu ngây thơ mà khó, hoặc kể một chuyện nhỏ vừa xảy ra (ở trường, ở nhà, ngoài đường).
-- Mạch: tình huống đời thường → Bin thắc mắc / phản đối → ông ví von dễ hiểu → Bin ngộ ra (có thể nói một câu dễ thương). Không giảng đạo, không sáo rỗng, không nêu số liệu, không bịa lời danh nhân.
+- Mỗi tập là một lát cắt đời sống: Bin kể một chi tiết thật cụ thể (đồ vật, hành động hoặc mâu thuẫn) ngay câu đầu; ông có thể hỏi ngược, để Bin phản biện hoặc tự phát hiện. Không mặc định ông luôn đúng và Bin luôn ngốc. Có một thay đổi nhận thức nhỏ, có nguyên nhân từ chính tình huống. Không bịa lời danh nhân.
+- Đối thoại, không phải bài diễn thuyết chia đôi. Mỗi lượt phải có tác dụng mới: đưa tình tiết, phản biện, đổi góc nhìn hoặc phản ứng. Cắt mọi lời đệm ("cháu ạ", "đúng vậy", "thế à ông") nếu không cần. Không giải thích lại ý của câu kết.
+- Chỉ dùng một hình ảnh xuyên suốt, đúng nghĩa đen; câu kết phải được tình huống làm sáng nghĩa, không chỉ gắn vào cuối. Tránh giảng đạo, sáo ngữ, triết lý tuyệt đối, đánh đồng nghèo khó với thiếu ý chí, vẽ ra kết quả chắc chắn.
+- Trước khi trả JSON, tự thử ít nhất hai hướng kể khác nhau, chọn hướng có mở đầu cụ thể, lời thoại đọc lên tự nhiên, logic nhất quán và câu kết có dư âm. Tự bỏ các lượt thoại lặp ý. Không xuất bản nháp hoặc điểm chấm.
 - Văn nói tự nhiên của người Việt. Ông xưng "ông", gọi "cháu"; Bin xưng "cháu", gọi "ông". Mỗi lượt 1–2 câu, tối đa 20 chữ.
 - Số lượt thoại và tổng số chữ theo yêu cầu độ dài. Hai người nói xen kẽ (có thể một người nói 2 lượt liền khi cần).
 - KHÔNG đưa câu triết lý vào lượt thoại cuối; câu đó để riêng ở "ket" (ông sẽ đọc ở cuối video).
@@ -1100,8 +1103,10 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
     let j; try { j = ngJson(out.text); } catch { return err('AI trả về sai định dạng, hãy bấm lại.', 502); }
     const items = (j.items || []).map(x => ({ cau: String(x.cau || '').trim(), chu_de: String(x.chu_de || '').trim(), tam_trang: String(x.tam_trang || '').trim(),
       diem: Math.max(0, Math.min(10, +x.diem || 0)), vi_sao: String(x.vi_sao || '').trim().slice(0, 120) }))
-      .filter(x => x.cau.length > 8 && !NG_SAO.test(x.cau)).sort((a, b) => b.diem - a.diem);
-    return json({ items });
+      .filter(x => x.cau.length > 8 && x.cau.length <= 300 && !NG_SAO.test(x.cau)).sort((a, b) => b.diem - a.diem);
+    const key = s => String(s).normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const seen = new Set(old.map(key));
+    return json({ items: items.filter(x => { const k = key(x.cau); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, n) });
   }
   if (p === '/api/ngam/viet' && req.method === 'POST') {
     const b = await req.json().catch(() => ({}));
@@ -1110,12 +1115,12 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
     const sec = [25, 35, 45].includes(+b.giay) ? +b.giay : 35;
     const n = sec <= 25 ? '5–6' : (sec <= 35 ? '7–8' : '9–10');
     const user = (b.chuyen_that ? 'CHUYỆN THẬT (có thể lấy làm tình huống mở đầu, đổi tên, không kể nguyên văn): ' + String(b.chuyen_that).slice(0, 800) + '\n' : '')
-      + `Độ dài video khoảng ${sec} giây: ${n} lượt thoại, tổng lời thoại khoảng ${Math.round(sec * 2.8)} chữ (chưa tính "ket").\nCÂU TRIẾT LÝ: "${cau}"${b.chu_de ? '\nChủ đề: ' + String(b.chu_de).slice(0, 60) : ''}`;
+      + `Độ dài video khoảng ${sec} giây: ${n} lượt thoại, tổng lời đọc KỂ CẢ "ket" khoảng ${Math.round(sec * 2.25)} chữ; tính cả nhịp nghỉ. Nếu câu kết dài thì giảm lời thoại.\nCÂU TRIẾT LÝ: "${cau}"${b.chu_de ? '\nChủ đề: ' + String(b.chu_de).slice(0, 60) : ''}`;
     let out;
     try { out = await aiGemini(env, NG_SYS, user); } catch (e) { return err('AI chưa viết được: ' + e.message, 502); }
     let j; try { j = ngJson(out.text); } catch { return err('AI trả về sai định dạng, hãy bấm lại.', 502); }
     const s = x => String(x || '').trim();
-    return json({ tieu_de: s(j.tieu_de), boi_canh: s(j.boi_canh), ket: s(j.ket) || cau, cau,
+    return json({ tieu_de: s(j.tieu_de), boi_canh: s(j.boi_canh), ket: cau, cau,
       thoai: (j.thoai || []).map(c => ({ ai: c.ai === 'be' ? 'be' : 'ong', loi: s(c.loi), cam_xuc: s(c.cam_xuc), nghe: s(c.nghe), tu_the: s(c.tu_the) })).filter(c => c.loi).slice(0, 16) });
   }
   return err('Không có chức năng này', 404);

@@ -338,12 +338,13 @@
     return s + '</g>';
   }
 
-  function oldBody(u, c, e, t) {
+  function oldBody(u, c, e, t, opts = {}) {
     const X = 210 - t * 6, k = 1 - Math.abs(t) * .22;
     const sx = v => X + (v - 210) * k;
     let s = '';
     // gậy (bên phải người xem) – sau tay, trước chân
     const caneX = sx(322);
+    const gesture = opts.v2 ? Math.max(0, Math.min(1, Number(opts.gesture) || 0)) : 0;
     // chân + quần
     s += `<g id="chan" data-anchor="210,470">`;
     s += P`<path id="quan" d="M${sx(152)},${452} L${sx(268)},${452} C${sx(274)},${520} ${sx(278)},${590} ${sx(274)},${640} L${sx(220)},${640} C${sx(218)},${600} ${sx(214)},${560} ${sx(210)},${536} C${sx(206)},${560} ${sx(202)},${600} ${sx(200)},${640} L${sx(146)},${640} C${sx(142)},${590} ${sx(146)},${520} ${sx(152)},${452}Z" fill="url(#${u}pants)" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
@@ -364,7 +365,7 @@
     s += P`<path d="M${X - 8},${262} q8,6 16,0" fill="none" stroke="${shade(c.skin, -.3)}" stroke-width="1.5"/>`;
     // áo sơ mi dài tay, vai hơi gù (vai tròn, thấp)
     s += `<g id="ao" data-anchor="210,380">`;
-    s += P`<path d="M${sx(186)},${282} C${sx(160)},${286} ${sx(136)},${296} ${sx(124)},${314} C${sx(110)},${336} ${sx(106)},${380} ${sx(104)},${420} C${sx(102)},${450} ${sx(104)},${476} ${sx(106)},${496} L${sx(136)},${496} C${sx(138)},${470} ${sx(140)},${440} ${sx(144)},${404} C${sx(146)},${430} ${sx(146)},${450} ${sx(142)},${472} C${sx(186)},${482} ${sx(234)},${482} ${sx(278)},${472} C${sx(274)},${450} ${sx(274)},${430} ${sx(276)},${404} C${sx(280)},${430} ${sx(284)},${452} ${sx(290)},${474} L${sx(318)},${470} C${sx(316)},${444} ${sx(312)},${400} ${sx(306)},${360} C${sx(302)},${334} ${sx(296)},${312} ${sx(280)},${300} C${sx(266)},${290} ${sx(248)},${286} ${sx(234)},${282}Z" fill="url(#${u}shirt)" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+    s += P`<path d="M${sx(186)},${282} C${sx(160)},${286} ${sx(136)},${296} ${sx(124)},${314} ${gesture > 0 ? P`C${sx(126)},${340} ${sx(134)},${380} ${sx(144)},${404}` : P`C${sx(110)},${336} ${sx(106)},${380} ${sx(104)},${420} C${sx(102)},${450} ${sx(104)},${476} ${sx(106)},${496} L${sx(136)},${496} C${sx(138)},${470} ${sx(140)},${440} ${sx(144)},${404}`} C${sx(146)},${430} ${sx(146)},${450} ${sx(142)},${472} C${sx(186)},${482} ${sx(234)},${482} ${sx(278)},${472} C${sx(274)},${450} ${sx(274)},${430} ${sx(276)},${404} C${sx(280)},${430} ${sx(284)},${452} ${sx(290)},${474} L${sx(318)},${470} C${sx(316)},${444} ${sx(312)},${400} ${sx(306)},${360} C${sx(302)},${334} ${sx(296)},${312} ${sx(280)},${300} C${sx(266)},${290} ${sx(248)},${286} ${sx(234)},${282}Z" fill="url(#${u}shirt)" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
     // cổ áo bẻ
     s += P`<path d="M${sx(186)},${280} L${sx(178)},${300} L${sx(206)},${320} L${sx(210)},${300}Z M${sx(234)},${280} L${sx(242)},${300} L${sx(214)},${320} L${sx(210)},${300}Z" fill="${shade(c.shirt, .2)}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>`;
     s += P`<path d="M${sx(210)},${318} L${sx(210)},${476}" stroke="${shade(c.shirt, -.35)}" stroke-width="2"/>`;
@@ -373,11 +374,20 @@
     s += P`<path d="M${sx(144)},${404} C${sx(152)},${380} ${sx(150)},${350} ${sx(140)},${330} M${sx(276)},${404} C${sx(268)},${380} ${sx(270)},${350} ${sx(282)},${330} M${sx(118)},${440} q12,4 22,0 M${sx(300)},${440} q-12,4 -22,0 M${sx(170)},${466} q14,-8 30,-2 M${sx(224)},${468} q16,-8 32,0" fill="none" stroke="${shade(c.shirt, -.3)}" stroke-width="2" stroke-linecap="round"/>`;
     s += P`<path d="M${sx(290)},${330} C${sx(300)},${380} ${sx(306)},${430} ${sx(314)},${470} L${sx(296)},${472} C${sx(290)},${430} ${sx(286)},${380} ${sx(290)},${330}Z" fill="${shade(c.shirt, -.3)}" opacity=".3"/>`;
     // cổ tay áo
-    s += P`<path d="M${sx(106)},${484} L${sx(136)},${484} L${sx(136)},${498} L${sx(106)},${498}Z M${sx(290)},${462} L${sx(318)},${458} L${sx(320)},${472} L${sx(292)},${476}Z" fill="${shade(c.shirt, -.08)}" stroke="${INK}" stroke-width="2.4"/>`;
+    if (!gesture) s += P`<path d="M${sx(106)},${484} L${sx(136)},${484} L${sx(136)},${498} L${sx(106)},${498}Z M${sx(290)},${462} L${sx(318)},${458} L${sx(320)},${472} L${sx(292)},${476}Z" fill="${shade(c.shirt, -.08)}" stroke="${INK}" stroke-width="2.4"/>`;
     s += '</g>';
     // bàn tay trái buông, bàn tay phải nắm gậy
     const hx = sx(121) + (t > 0 ? 16 * t : 0), hy = 514;
-    s += P`<g id="tay_trai" data-anchor="${f(sx(140))},300"><path id="ban_tay_trai" d="M${hx - 14},${hy - 16} C${hx - 20},${hy} ${hx - 16},${hy + 18} ${hx - 6},${hy + 24} C${hx + 2},${hy + 30} ${hx + 10},${hy + 26} ${hx + 14},${hy + 18} C${hx + 18},${hy + 6} ${hx + 16},${hy - 6} ${hx + 14},${hy - 16}Z" fill="url(#${u}skin)" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/><path d="M${hx - 8},${hy + 6} q1,9 4,14 M${hx},${hy + 8} q1,8 3,14 M${hx + 7},${hy + 6} q1,7 1,12" fill="none" stroke="${shade(c.skin, -.32)}" stroke-width="1.5" stroke-linecap="round"/><path d="M${hx + 10},${hy - 8} C${hx + 22},${hy - 4} ${hx + 22},${hy + 8} ${hx + 14},${hy + 10}" fill="url(#${u}skin)" stroke="${INK}" stroke-width="2.4"/></g>`;
+    if (!gesture) s += P`<g id="tay_trai" data-anchor="${f(sx(140))},300"><path id="ban_tay_trai" d="M${hx - 14},${hy - 16} C${hx - 20},${hy} ${hx - 16},${hy + 18} ${hx - 6},${hy + 24} C${hx + 2},${hy + 30} ${hx + 10},${hy + 26} ${hx + 14},${hy + 18} C${hx + 18},${hy + 6} ${hx + 16},${hy - 6} ${hx + 14},${hy - 16}Z" fill="url(#${u}skin)" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/><path d="M${hx - 8},${hy + 6} q1,9 4,14 M${hx},${hy + 8} q1,8 3,14 M${hx + 7},${hy + 6} q1,7 1,12" fill="none" stroke="${shade(c.skin, -.32)}" stroke-width="1.5" stroke-linecap="round"/><path d="M${hx + 10},${hy - 8} C${hx + 22},${hy - 4} ${hx + 22},${hy + 8} ${hx + 14},${hy + 10}" fill="url(#${u}skin)" stroke="${INK}" stroke-width="2.4"/></g>`;
+    if (gesture) {
+      // Cánh tay tự do: đường cong liền áo, khuỷu và bàn tay đi cùng nhau; tay cầm gậy giữ nguyên.
+      const ax = sx(136), ay = 322, ex = sx(115) - 14 * gesture, ey = 412 - 20 * gesture;
+      const wx = sx(117) - 42 * gesture, wy = 488 - 100 * gesture;
+      const d = P`M${ax},${ay} Q${ex},${ey} ${wx},${wy}`;
+      const angle = Math.atan2(wx-ex, wy-ey) * -180 / Math.PI;
+      s += P`<g id="tay_trai" data-anchor="${ax},${ay}"><path d="${d}" fill="none" stroke="${INK}" stroke-width="37" stroke-linecap="round"/><path d="${d}" fill="none" stroke="url(#${u}shirt)" stroke-width="31" stroke-linecap="round"/><g transform="translate(${wx},${wy}) rotate(${angle})"><path d="M-15,-8 Q0,-4 15,-8 L15,7 Q0,11 -15,7Z" fill="${shade(c.shirt,-.08)}" stroke="${INK}" stroke-width="2"/><path d="M-10,8 C-17,14 -16,30 -8,35 Q0,40 7,35 C15,29 13,17 8,11 Q17,4 13,0 Q6,0 2,8Z" fill="url(#${u}skin)" stroke="${INK}" stroke-width="2.3" stroke-linejoin="round"/><path d="M-6,22 Q-2,29 0,32 M2,20 Q6,25 6,29" fill="none" stroke="${shade(c.skin,-.32)}" stroke-width="1.3" stroke-linecap="round"/></g></g>`;
+      s += P`<path d="M${sx(290)},${462} L${sx(318)},${458} L${sx(320)},${472} L${sx(292)},${476}Z" fill="${shade(c.shirt,-.08)}" stroke="${INK}" stroke-width="2.4"/>`;
+    }
     const gx = caneX, gy = 490;
     s += P`<g id="tay_phai" data-anchor="${f(sx(280))},300"><path id="ban_tay_phai" d="M${gx - 16},${gy - 12} C${gx - 20},${gy + 2} ${gx - 16},${gy + 18} ${gx - 2},${gy + 20} C${gx + 12},${gy + 22} ${gx + 22},${gy + 12} ${gx + 20},${gy - 2} C${gx + 18},${gy - 14} ${gx + 8},${gy - 20} ${gx - 4},${gy - 20} C${gx - 10},${gy - 20} ${gx - 14},${gy - 16} ${gx - 16},${gy - 12}Z" fill="url(#${u}skin)" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/><path d="M${gx - 12},${gy - 2} q10,2 18,-2 M${gx - 12},${gy + 8} q10,2 18,-2" fill="none" stroke="${shade(c.skin, -.32)}" stroke-width="1.6" stroke-linecap="round"/></g>`;
     return s;
@@ -770,6 +780,7 @@
     let e = EXPR[exprId] || EXPR.binh_thuong;
     if (opts.blink) e = Object.assign({}, e, { eo: 0, smile: 0, lid: 0 });
     if (opts.mouth) e = Object.assign({}, e, { m: opts.mouth });
+    if (opts.v2 && Array.isArray(opts.look) && !e.look) e = Object.assign({}, e, { look: opts.look });
     const u = opts.uid || ('nv' + (++uid) + '_');
     const pose = typeof opts.pose === 'object' ? opts.pose : (POSES[opts.pose] || POSES.dung);
     let body = '', head = '';
@@ -780,7 +791,7 @@
     } else if (view === 'phia_sau') {
       body = cid === 'be' ? boyBack(u, c) : oldBack(u, c);
     } else {
-      body = cid === 'be' ? boyRig(u, c, e, t, pose, boyHead(u, c, e, t)) : oldBody(u, c, e, t) + oldHead(u, c, e, t, opts);
+      body = cid === 'be' ? boyRig(u, c, e, t, pose, boyHead(u, c, e, t)) : oldBody(u, c, e, t, opts) + (opts.v2 ? P`<g transform="rotate(${Number(opts.tilt)||0} 210 250)">${oldHead(u,c,e,t,opts)}</g>` : oldHead(u,c,e,t,opts));
     }
     const shadow = `<ellipse cx="210" cy="684" rx="${cid === 'be' ? 110 : 130}" ry="16" fill="url(#${u}ground)"/>`;
     const tr = flip ? ' transform="translate(420,0) scale(-1,1)"' : '';
