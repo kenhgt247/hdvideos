@@ -11,7 +11,7 @@ job = {
 """
 import json, math, os, re, subprocess, sys, tempfile, time, traceback, wave
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -167,12 +167,38 @@ class Puppet:
         self.raw, self.cache = {}, {}
 
     @classmethod
+    def can_walk(cls):
+        try:
+            return len(json.load(open(os.path.join(cls.DIR, 'manifest.json'), encoding='utf-8')).get('di', {})) == 2
+        except Exception:
+            return False
+
+    @classmethod
     def ok(cls):
         return os.path.exists(os.path.join(cls.DIR, 'manifest.json'))
 
     def has(self, cid, pose, v='goc'):
         p = self.man['poses'].get(cid + '_' + pose)
         return bool(p) and v in p['files']
+
+    def walks(self, cid):
+        return cid in self.man.get('di', {})
+
+    def walk(self, cid, idx, k, flip=False):
+        """Khung đi bộ thứ idx (ảnh quay sang phải; flip = quay sang trái) và điểm neo x."""
+        q = self.man['di'][cid]
+        fn = q['files'][idx % len(q['files'])]
+        w, h = max(1, round(q['w'] * k)), max(1, round(q['h'] * k))
+        key = (fn, w, flip)
+        if key not in self.cache:
+            if fn not in self.raw:
+                self.raw[fn] = Image.open(os.path.join(self.DIR, fn)).convert('RGBA')
+            if len(self.cache) > 160:
+                self.cache.pop(next(iter(self.cache)))
+            im = self.raw[fn].resize((w, h), Image.LANCZOS)
+            self.cache[key] = ImageOps.mirror(im) if flip else im
+        ax = q['ax'] * k
+        return self.cache[key], (w - ax if flip else ax)
 
     def talks(self, cid, pose):
         return all(self.has(cid, pose, v) for v in self.MOUTH)
@@ -475,6 +501,16 @@ def build(job, out_dir, log=print):
                       'dang': ng.get('ket_dang_ong') if ng.get('ket_dang_ong') in DANG['ong'] else ('xoa' if im_lang else 'noi'),
                       'dang_nghe': ng.get('ket_dang_be') if ng.get('ket_dang_be') in DANG['be'] else ('vui' if im_lang else 'nghe'),
                       'goc_may': 'toan'})
+    # Đi bộ (chu kỳ bước dựng từ video Veo): hai ông cháu đi vào lúc mở đầu / cùng đi xa lúc kết
+    can_walk = Puppet.ok() and not job.get('nv_cu') and Puppet.can_walk()
+    if can_walk and ket and ng.get('ket_di'):
+        items[-1]['di'] = True
+        items[-1]['dang'], items[-1]['dang_nghe'] = ('dung' if items[-1]['im'] else items[-1]['dang']), 'vui'
+        if items[-1]['im']:
+            items[-1]['dur_im'] = 5.4
+    if can_walk and ng.get('mo_dau') == 'di_vao':
+        items.insert(0, {'ai': 'ong', 'loi': '', 'cam_xuc': 'binh_thuong', 'tu_the': '', 'nghe': '', 'im': True, 'intro': True,
+                         'dur_im': 2.8, 'goc_may': 'toan'})
     scene = ng.get('boi_canh') if ng.get('boi_canh') in SCENES else 'san_vuon'
     tmp = tempfile.mkdtemp(prefix='ngam_')
     log('Đang tạo giọng đọc %d câu...' % len(items))
@@ -486,7 +522,7 @@ def build(job, out_dir, log=print):
     tracks, starts, acc = [], [], 0.0
     for it, wv in zip(items, wavs):
         if it.get('im'):                                       # khoảng lặng cuối: chỉ có hình và khung chữ
-            dur = 4.2
+            dur = it.get('dur_im', 4.2)
             it.update(dur=dur, vd=0.0, lead=0.0)
             tracks.append(np.zeros(int(round(dur * SR)), np.float32)); starts.append(acc); acc += dur
             continue
@@ -495,7 +531,7 @@ def build(job, out_dir, log=print):
         if len(nz):
             a = a[max(0, nz[0] - int(.03 * SR)):nz[-1] + int(.08 * SR)]
         lead = 0.2
-        dur = lead + len(a) / SR + (2.2 if it.get('ket') else 0.45) + it.get('lang', 0.0)
+        dur = lead + len(a) / SR + ((3.4 if it.get('di') else 2.2) if it.get('ket') else 0.45) + it.get('lang', 0.0)
         seg = np.zeros(int(round(dur * SR)), np.float32)
         seg[int(lead * SR):int(lead * SR) + len(a)] = a
         it.update(dur=dur, vd=len(a) / SR, lead=lead)
@@ -535,6 +571,12 @@ def build(job, out_dir, log=print):
             for ai in ('ong', 'be'):
                 sp = it['ai'] == ai
                 it['p3_' + ai] = pup_pose(ai, sp and not it.get('im'), it, pup)
+        if items[0].get('intro') and len(items) > 1:                 # đi vào rồi đứng đúng dáng của câu đầu
+            for ai in ('ong', 'be'):
+                items[0]['p3_' + ai] = items[1]['p3_' + ai]
+        wv = pup.man.get('di', {})
+        walk_v = wv['ong']['v'] * wv['ong']['fps'] if wv else 0        # tốc độ đi (px/giây ở tỉ lệ chuẩn), Bin đi theo nhịp ông
+        walk_rate = {a_: (wv['ong']['v'] / wv[a_]['v'] if wv else 1) for a_ in wv}
         # góc máy: câu nào không ghi thì giữ góc câu trước; câu đầu và câu kết luôn toàn cảnh
         cur_cam = 'toan'
         for k_, it in enumerate(items):
@@ -651,6 +693,37 @@ def build(job, out_dir, log=print):
             bob = 2.5 * z * math.sin(t * 2 * math.pi * 1.6) if speaking and talk else 0
             wx = PW * ((0.27 if not it.get('ket') else 0.24) if ai == 'ong' else (0.72 if not it.get('ket') else 0.76))
             sx, sy = (wx - x0) * z, (PH - 36 - y0) * z                 # chân nhân vật trên màn hình
+            # --- đi bộ: (hệ số hiện dáng đứng, khung đi, vị trí x thế giới, quay trái?)
+            wk = None
+            if it.get('intro') or it.get('di'):
+                q = pup.man['di'][ai]
+                dirn = 1 if ai == 'ong' else -1                         # ông vào từ trái, Bin vào từ phải
+                if it.get('intro'):
+                    tw = it['dur'] - 0.2
+                    kk = min(st, tw)
+                    idx = int(kk * q['fps'] * walk_rate[ai])
+                    wk = (max(0.0, (st - tw) / 0.2), idx, wx - dirn * walk_v * sc * (tw - kk), dirn < 0)
+                else:
+                    ts = 0.6 if it.get('im') else it['lead'] + it['vd'] + 0.35   # nói xong mới quay đi
+                    if st > ts:
+                        kk = st - ts
+                        wk = (max(0.0, 1 - kk / 0.2), int(kk * q['fps'] * walk_rate[ai]), wx + walk_v * sc * kk, False)
+            if wk:
+                a_st, idx, wxx, flip = wk
+                wsx = (wxx - x0) * z
+                imw, axw = pup.walk(ai, idx, sc * z, flip)
+                sw = int(imw.width * 0.5)
+                if sw > 10:
+                    put(panel, shadow.resize((sw, max(8, int(46 * z)))), int(wsx - sw / 2), int(sy - 26 * z))
+                if a_st < 1:
+                    imw = imw.copy(); imw.putalpha(imw.getchannel('A').point(lambda a_: int(a_ * (1 - a_st))))
+                    put(panel, imw, int(wsx - axw), int(sy - imw.height))
+                if a_st <= 0:
+                    continue
+                im, ax = pup.img(ai, pose, 'goc', k)
+                im = im.copy(); im.putalpha(im.getchannel('A').point(lambda a_: int(a_ * a_st)))
+                put(panel, im, int(sx - ax), int(sy - im.height))
+                continue
             prev = items[i - 1]['p3_' + ai] if i > 0 else pose
             fade = min(1.0, st / 0.2) if i > 0 and prev != pose and items[i - 1]['cam'] == it['cam'] else 1.0
             sw = int(pup.size(ai, pose)[0] * sc * z * 0.62)
@@ -716,6 +789,8 @@ def build(job, out_dir, log=print):
         base.alpha_composite(floor, (0, PY0 + PH))
         if it.get('ket'):
             base.alpha_composite(cta, (0, brand_y))
+        elif it.get('intro'):
+            base.alpha_composite(brand, (0, brand_y))
         else:
             base.alpha_composite(brand, (0, brand_y))
             cks = it['chunks']

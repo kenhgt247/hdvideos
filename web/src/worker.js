@@ -1083,6 +1083,8 @@ KHÔNG kêu gọi theo dõi/like/share trong lời thoại. Văn nói tự nhiê
 "cau_ngam": câu ngẫm của video (sẽ đăng lên ngam.blog và hiện thành khung chữ ở cuối video). Nếu người dùng đưa sẵn câu thì giữ NGUYÊN VĂN câu đó.
 "ket_kieu": "ong_doc" (ông nói to câu ngẫm ở cuối) HOẶC "khung_lang" (không ai nói; khoảng lặng vài giây, câu ngẫm chỉ hiện chữ). Chọn "khung_lang" khi lượt thoại cuối đã đủ thấm hoặc khi im lặng đẹp hơn. Khi đã chọn "ong_doc" thì KHÔNG đưa câu ngẫm vào lượt thoại cuối.
 "ket_dang_ong", "ket_dang_be": dáng hai người ở cảnh kết (ví dụ ông "xoa" đầu cháu, Bin "vui").
+"mo_dau": "di_vao" (hai ông cháu đi bộ vào khung hình rồi mới nói, hợp khi câu chuyện bắt đầu trên đường đi, ngoài sân, ngoài đường) hoặc "" (đứng sẵn, vào chuyện ngay). Đừng lạm dụng.
+"ket_di": true (sau câu cuối, hai ông cháu quay sang cùng đi bộ về phía xa trong khi câu ngẫm hiện lên; đẹp với kết lặng, chia tay, bước tiếp) hoặc false.
 ĐẠO DIỄN – chỉ được dùng đúng các mã có trong bộ dựng, không tự bịa mã:
 - "dang" (dáng người ĐANG NÓI) và "dang_nghe" (dáng người ĐANG NGHE), chọn trong:
 ${NG_DANG_TXT}
@@ -1093,14 +1095,14 @@ ${NG_DANG_TXT}
 - "boi_canh" cả video: san_vuon (sân vườn quê) | hien_nha (hiên nhà, bàn trà) | thien_nhien (đồi hoàng hôn) | phong (trong nhà) | duong (đường làng) | pho (phố đêm) | cafe (quán nước ven đường) | san_khau (sân khấu tối, đèn chiếu).
 "tieu_de": 2 dòng ngắn (2–4 chữ mỗi dòng), cách nhau bằng "|", gợi tò mò, không sáo.
 "y_tuong": ý tưởng trung tâm của video, dưới 15 chữ.
-TRẢ VỀ DUY NHẤT JSON: {"tieu_de": "...|...", "boi_canh": "...", "y_tuong": "...", "thoai": [{"ai": "be", "loi": "...", "cam_xuc": "...", "dang": "...", "nghe": "...", "dang_nghe": "...", "goc_may": "toan", "lang": 0}], "cau_ngam": "...", "ket_kieu": "ong_doc", "ket_dang_ong": "...", "ket_dang_be": "..."}`;
+TRẢ VỀ DUY NHẤT JSON: {"tieu_de": "...|...", "boi_canh": "...", "y_tuong": "...", "thoai": [{"ai": "be", "loi": "...", "cam_xuc": "...", "dang": "...", "nghe": "...", "dang_nghe": "...", "goc_may": "toan", "lang": 0}], "cau_ngam": "...", "ket_kieu": "ong_doc", "ket_dang_ong": "...", "ket_dang_be": "...", "mo_dau": "", "ket_di": false}`;
 // Số lượt thoại và số chữ theo thời lượng (tối đa 90 giây)
 // Ngân sách lời thoại theo thời lượng: trừ khoảng nghỉ giữa câu (0,65s/câu), phần kết (câu ngẫm + 2,2s, hoặc 4,2s khoảng lặng)
 // và khoảng 1s cho các chỗ ngừng Gemini tự thêm.
 function ngNhip(sec, cau = '', lang = false) {
   const n = sec <= 15 ? 3 : sec <= 30 ? 5 : sec <= 45 ? 7 : sec <= 60 ? 9 : sec <= 75 ? 11 : 13;
   const ket = lang ? 4.2 : 0.65 + 2.2 + String(cau).split(/\s+/).filter(Boolean).length / NG_TOC;
-  return { n, chu: Math.max(12, Math.round((sec - 0.65 * n - ket - (sec > 20 ? 1 : 0)) * NG_TOC)) };
+  return { n, chu: Math.max(12, Math.round((sec - 0.65 * n - ket - (sec > 20 ? 2.5 : 0)) * NG_TOC)) };   // chừa ~2,5s cho khoảng lặng, đi bộ
 }
 
 // ===== Chống trùng theo ý nghĩa: mỗi câu lưu một "dấu vân tay ý nghĩa" (embedding 256 chiều, nén int8) trong ngam/vec.json
@@ -1267,7 +1269,8 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
           dang: okD(ai, c.dang), dang_nghe: okD(khac, c.dang_nghe), goc_may: ['toan', 'trung', 'can'].includes(c.goc_may) ? c.goc_may : '', lang };
       }).filter(c => c.loi).slice(0, 24);
       res = { tieu_de: s(j.tieu_de), boi_canh: s(j.boi_canh), y_tuong: s(j.y_tuong).slice(0, 100), ket: cau, cau, thoai,
-        ket_kieu: j.ket_kieu === 'khung_lang' ? 'khung_lang' : 'ong_doc', ket_dang_ong: okD('ong', j.ket_dang_ong), ket_dang_be: okD('be', j.ket_dang_be) };
+        ket_kieu: j.ket_kieu === 'khung_lang' ? 'khung_lang' : 'ong_doc', ket_dang_ong: okD('ong', j.ket_dang_ong), ket_dang_be: okD('be', j.ket_dang_be),
+        mo_dau: j.mo_dau === 'di_vao' ? 'di_vao' : '', ket_di: j.ket_di === true };
       // tự kiểm: sáo rỗng, lạm dụng cấu trúc, quá dài -> bắt viết lại 1 lần
       const all = thoai.map(c => c.loi).join('\n');
       const loi = [];
@@ -1689,7 +1692,8 @@ export default {
           if (!thoai.length) return err('Chưa có lời thoại.');
           const ngam = { tieu_de: s(n.tieu_de, 80), ket: s(n.ket, 600), cau: s(n.cau, 600), boi_canh: s(n.boi_canh, 20), link: s(n.link, 300) || 'https://www.ngam.blog', thoai,
             chu_de: s(n.chu_de, 40), tam_trang: s(n.tam_trang, 20), dang_ngam: n.dang_ngam !== false,
-            ket_kieu: n.ket_kieu === 'khung_lang' ? 'khung_lang' : 'ong_doc', ket_dang_ong: s(n.ket_dang_ong, 12), ket_dang_be: s(n.ket_dang_be, 12) };
+            ket_kieu: n.ket_kieu === 'khung_lang' ? 'khung_lang' : 'ong_doc', ket_dang_ong: s(n.ket_dang_ong, 12), ket_dang_be: s(n.ket_dang_be, 12),
+            mo_dau: n.mo_dau === 'di_vao' ? 'di_vao' : '', ket_di: n.ket_di === true };
           const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
           const VV = ['vieneu_nam', 'vieneu_nu', 'vieneu', 'namminh', 'hoaimy'];
           const job = { kind: 'ngam', lv: 'tin', name: s(b.name, 80), by: s(b.by, 40), ngam,
