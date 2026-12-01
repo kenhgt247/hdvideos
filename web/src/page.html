@@ -519,6 +519,7 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
     <label class="f" for="ngCau">Câu triết lý (sẽ đăng lên ngam)</label>
     <textarea id="ngCau" rows="3" style="min-height:0" placeholder="Chọn một câu AI nghĩ ở trên, hoặc tự gõ câu của bạn"></textarea>
     <div class="row" style="margin-top:6px"><button class="btn sm" id="ngCopyCau" style="flex:1">📋 Copy câu</button><select id="ngGiay" style="flex:1"><option value="25">~25 giây</option><option value="35" selected>~35 giây</option><option value="45">~45 giây</option></select></div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:8px 0"><input type="checkbox" id="ngBienTap" checked> Biên tập lần 2 (thêm một lượt Gemini, ưu tiên chất lượng)</label>
     <button class="btn main" id="ngViet">✍️ VIẾT HỘI THOẠI</button>
   </div>
   <div class="card hide" id="ngEdit">
@@ -2384,13 +2385,17 @@ $('ngSangTac').onclick = async () => {
   } catch (e) { toast(e.message, 6000); }
   b.disabled = false; b.textContent = '✨ AI NGHĨ CÂU HAY';
 };
+$('ngBienTap').checked = store.get('ngBienTap', true) !== false;
+$('ngBienTap').addEventListener('change', () => store.set('ngBienTap', $('ngBienTap').checked));
 $('ngViet').onclick = async () => {
   const cau = $('ngCau').value.trim();
   if (!cau) { toast('Hãy chọn hoặc gõ một câu'); return; }
-  const b = $('ngViet'); b.disabled = true; b.textContent = 'AI đang viết hội thoại...';
+  const b = $('ngViet'); b.disabled = true; b.textContent = $('ngBienTap').checked ? 'AI đang viết và biên tập...' : 'AI đang viết hội thoại...';
   try {
-    const d = await api('/api/ngam/viet', { cau, chu_de: NG.chu_de_cau || $('ngChuDe').value.trim(), chuyen_that: $('ngChuyen').value.trim(), giay: $('ngGiay').value });
+    const d = await api('/api/ngam/viet', { cau, chu_de: NG.chu_de_cau || $('ngChuDe').value.trim(), chuyen_that: $('ngChuyen').value.trim(), giay: $('ngGiay').value, bien_tap: $('ngBienTap').checked });
     const [t1, t2] = (d.tieu_de || '').split('|');
+    if (d.bien_tap === 'giu_ban_nhap') toast('Biên tập chưa đạt, giữ bản nháp để bạn duyệt.');
+    else if (d.luu_y?.length) toast('Cần xem lại: ' + d.luu_y.join('; '), 5000);
     NG.thoai = d.thoai; NG.t1 = (t1 || '').trim(); NG.t2 = (t2 || '').trim(); NG.ket = d.ket; NG.cau = cau;
     if (NG_BC.some(x => x[0] === d.boi_canh)) NG.boi_canh = d.boi_canh;
     $('ngT1').value = NG.t1; $('ngT2').value = NG.t2; $('ngKet').value = NG.ket; $('ngBC').value = NG.boi_canh || 'san_vuon';

@@ -7,6 +7,7 @@ on:
       - 'engine/ngam.py'
       - 'engine/ngam_interaction.py'
       - 'web/src/page.html'
+      - 'web/src/ngam-editor.mjs'
       - 'engine/nhanvat/**'
       - 'web/src/worker.js'
       - '.github/workflows/ngam-v2-preview.yml'
@@ -29,6 +30,7 @@ jobs:
       - name: Syntax checks
         run: |
           node --check engine/nhanvat/nv.js
+          node tools/ngam_editor_test.mjs
           node --input-type=module --check < web/src/worker.js
           python -m py_compile engine/ngam.py tools/ngam_v2_demo.py
       - name: Install offline renderer dependencies

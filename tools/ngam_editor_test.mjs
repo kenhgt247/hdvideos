@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {normalizeDraft,draftIssues,chooseEdited} from '../web/src/ngam-editor.mjs';
+const cau='Vết mẻ không kể hết chuyện chiếc bát.';
+const base={tieu_de:'Bát mẻ|Vẫn đựng cơm',boi_canh:'hien_nha',thoai:[{ai:'be',loi:'Bát mẻ rồi ông ơi, mình bỏ đi nhé?'},{ai:'ong',loi:'Cháu cầm thử, bát vẫn đựng được cơm mà.',hanh_dong:'trao_bat'},{ai:'ong',loi:'Ông vẫn dùng nó mỗi ngày.',hanh_dong:'trao_bat'}]};
+const d=normalizeDraft(base,cau);
+assert.equal(d.ket,cau);assert.equal(d.thoai.filter(c=>c.hanh_dong).length,1);
+assert.equal(normalizeDraft({thoai:'bad'},cau).thoai.length,0);
+assert.equal(draftIssues(d,25).length,0);
+assert.equal(chooseEdited(d,normalizeDraft({thoai:[]},cau),25).accepted,false);
+assert(draftIssues(normalizeDraft({...base,thoai:[...base.thoai,{ai:'be',loi:cau}]},cau),25).some(x=>x.includes('lặp')));
+assert.equal(chooseEdited(d,d,25).accepted,true);
+console.log('Ngam editorial guard: passed');
