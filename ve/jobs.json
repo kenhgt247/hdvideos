@@ -27,7 +27,7 @@
   "ten": "nen_duong",
   "ref": [],
   "khung": "1:1",
-  "prompt": "Background plate for a Pixar-style 3D animated film, Vietnamese countryside, warm soft natural light, rich but calm detail, camera at child eye level. NO people, NO animals in the center. The lower-middle area is open flat ground where two characters will stand, the ground clearly visible across the bottom 25% of the image. Upper part calmer (sky, foliage or wall) so white subtitles stay readable. ONE single continuous full-frame picture: no collage, no panels, no borders, no split screen. No text, no watermark. Scene: a peaceful village dirt road by daylight, bamboo rows and green rice fields on both sides, blue sky with soft clouds."
+  "prompt": "Background plate for a Pixar-style 3D animated film, Vietnamese countryside, warm soft afternoon light, camera at child eye level looking straight at the scene from the side. A wide, flat, STRAIGHT packed-dirt village road runs perfectly HORIZONTALLY from the left edge to the right edge of the image, its near and far edges parallel to the bottom of the image. The road fills the band between 72% and 95% of the image height; below it only a thin strip of short grass at the very bottom edge. Behind the far edge of the road: a low grassy verge, green rice fields, bamboo rows, a few thatched houses far away, blue sky with soft clouds. No curves, no slopes, no banks, no ditches, no water, no puddles, no rocks on the road, no people, no animals, nothing in the foreground. ONE single continuous full-frame picture: no collage, no panels, no borders. No text, no watermark."
  },
  {
   "ten": "nen_pho",
