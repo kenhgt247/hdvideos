@@ -23,6 +23,7 @@ jobs:
         run: |
           pip install -q "rembg[cpu]" 2>&1 | tail -2
           python3 ve/tach.py birefnet-general 2>&1 | tail -40
+          python3 ve/tach_di.py 2>&1 | tail -10
       - name: Luu
         run: |
           git config user.name bot; git config user.email bot@x
