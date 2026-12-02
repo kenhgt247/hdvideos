@@ -525,7 +525,7 @@
    "ve/ref_nen/phong.jpg"
   ],
   "khung": "9:16",
-  "prompt": "Image 1 is a background plate from a Pixar-style 3D animated film. Extend it into a TALL VERTICAL 9:16 picture (outpainting): keep the existing scene EXACTLY as it is (same place, objects, colors, light, style) in the middle-lower part of the new picture, and continue it naturally upward (more sky, trees, ceiling or wall) and slightly downward (more of the same flat ground/floor). The flat ground/floor must stay clearly visible across the whole width in the bottom 20% of the picture. No people, no animals, no text, no borders, ONE continuous picture."
+  "prompt": "Image 1 is a background plate from a Pixar-style 3D animated film. Extend it into a TALL VERTICAL 9:16 picture (outpainting): keep the existing scene EXACTLY as it is (same place, objects, colors, light, style) in the middle-lower part of the new picture, and continue it naturally upward (more sky, trees, ceiling or wall) and slightly downward (more of the same flat ground/floor). The flat ground/floor must stay clearly visible across the whole width in the bottom 20% of the picture. No people, no animals, no text, no borders, ONE continuous picture with a single consistent perspective: NO seams, NO repeated strips, NO visible joins, NO duplicated objects; the extension must blend invisibly."
  },
  {
   "ten": "doc_duong",
@@ -549,7 +549,7 @@
    "ve/ref_nen/cafe.jpg"
   ],
   "khung": "9:16",
-  "prompt": "Image 1 is a background plate from a Pixar-style 3D animated film. Extend it into a TALL VERTICAL 9:16 picture (outpainting): keep the existing scene EXACTLY as it is (same place, objects, colors, light, style) in the middle-lower part of the new picture, and continue it naturally upward (more sky, trees, ceiling or wall) and slightly downward (more of the same flat ground/floor). The flat ground/floor must stay clearly visible across the whole width in the bottom 20% of the picture. No people, no animals, no text, no borders, ONE continuous picture."
+  "prompt": "Image 1 is a background plate from a Pixar-style 3D animated film. Extend it into a TALL VERTICAL 9:16 picture (outpainting): keep the existing scene EXACTLY as it is (same place, objects, colors, light, style) in the middle-lower part of the new picture, and continue it naturally upward (more sky, trees, ceiling or wall) and slightly downward (more of the same flat ground/floor). The flat ground/floor must stay clearly visible across the whole width in the bottom 20% of the picture. No people, no animals, no text, no borders, ONE continuous picture with a single consistent perspective: NO seams, NO repeated strips, NO visible joins, NO duplicated objects; the extension must blend invisibly."
  },
  {
   "ten": "doc_san_khau",
