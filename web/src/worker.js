@@ -1118,6 +1118,7 @@ CẤU TRÚC BẮT BUỘC:
 KHÔNG kêu gọi theo dõi/like/share trong lời thoại. Văn nói tự nhiên của người Việt, mỗi lượt 1–2 câu, tối đa 22 chữ.
 "cau_ngam": câu ngẫm của video (sẽ đăng lên ngam.blog và hiện thành khung chữ ở cuối video). Nếu người dùng đưa sẵn câu thì giữ NGUYÊN VĂN câu đó.
 "ket_kieu": LUÔN là "ong_doc": cuối video ông đọc trọn câu ngẫm (bộ dựng tự thêm, KHÔNG đưa câu ngẫm vào lượt thoại cuối). Lượt thoại cuối phải dẫn tự nhiên tới lúc ông nói câu ngẫm.
+"tu_vang": MỘT từ hoặc cụm 1–3 chữ đắt nhất, chép đúng y như trong "cau_ngam" (thường là chữ chốt ý ở cuối câu); khi ông đọc xong, cụm này sáng màu vàng.
 "ket_dang_ong", "ket_dang_be": dáng hai người ở cảnh kết (ví dụ ông "xoa" đầu cháu, Bin "vui").
 "mo_dau": "di_vao" (hai ông cháu đi bộ vào khung hình rồi mới nói, hợp khi câu chuyện bắt đầu trên đường đi, ngoài sân, ngoài đường) hoặc "" (đứng sẵn, vào chuyện ngay). Đừng lạm dụng.
 "ket_di": true (sau câu cuối, hai ông cháu quay sang cùng đi bộ về phía xa trong khi câu ngẫm hiện lên; đẹp với kết lặng, chia tay, bước tiếp) hoặc false.
@@ -1126,12 +1127,12 @@ KHÔNG kêu gọi theo dõi/like/share trong lời thoại. Văn nói tự nhiê
 ${NG_DANG_TXT}
 - "cam_xuc" (nét mặt người nói) và "nghe" (nét mặt người nghe): binh_thuong | vui_ve | cuoi_lon | buon_ba | khoc | ngac_nhien | suy_nghi | dang_noi
 - Khi một người nói, người kia phải có phản ứng nghe hợp lý (lắng nghe, suy nghĩ, buồn, vui). Đừng đổi dáng mỗi câu; chỉ đổi khi cảm xúc đổi.
-- "goc_may": toan (toàn cảnh, thấy cả hai) | trung (trung cảnh, gần hơn) | can (cận mặt người đang nói). Mở đầu bằng toan; dùng trung cho đoạn đối đáp; chỉ dùng can cho 1–2 câu quan trọng nhất (điểm chuyển, câu đắt giá). Không đổi góc máy liên tục từng câu.
+- "goc_may": toan (toàn cảnh, thấy cả hai) | trung (trung cảnh, gần hơn) | can (cận mặt người đang nói). Câu ĐẦU TIÊN nên là can (cận mặt người nói, giữ người xem ngay giây đầu), câu thứ hai về toan cho thấy khung cảnh; dùng trung cho đoạn đối đáp; chỉ dùng can cho 1–2 câu quan trọng nhất (điểm chuyển, câu đắt giá). Không đổi góc máy liên tục từng câu.
 - "lang": số giây im lặng SAU lượt thoại (0, 0.5, 1, 1.5 hoặc 2), dùng cho khoảnh khắc thấm; phần lớn để 0.
 - "boi_canh" cả video: san_vuon (sân vườn quê) | hien_nha (hiên nhà, bàn trà) | thien_nhien (đồi hoàng hôn) | phong (trong nhà) | duong (đường làng) | pho (phố đêm) | cafe (quán nước ven đường) | san_khau (sân khấu tối, đèn chiếu).
 "tieu_de": 2 dòng ngắn (2–4 chữ mỗi dòng), cách nhau bằng "|", gợi tò mò, không sáo.
 "y_tuong": ý tưởng trung tâm của video, dưới 15 chữ.
-TRẢ VỀ DUY NHẤT JSON: {"tieu_de": "...|...", "boi_canh": "...", "y_tuong": "...", "thoai": [{"ai": "be", "loi": "...", "cam_xuc": "...", "dang": "...", "nghe": "...", "dang_nghe": "...", "goc_may": "toan", "lang": 0}], "cau_ngam": "...", "ket_kieu": "ong_doc", "ket_dang_ong": "...", "ket_dang_be": "...", "mo_dau": "", "ket_di": false}
+TRẢ VỀ DUY NHẤT JSON: {"tieu_de": "...|...", "boi_canh": "...", "y_tuong": "...", "thoai": [{"ai": "be", "loi": "...", "cam_xuc": "...", "dang": "...", "nghe": "...", "dang_nghe": "...", "goc_may": "toan", "lang": 0}], "cau_ngam": "...", "tu_vang": "...", "ket_kieu": "ong_doc", "ket_dang_ong": "...", "ket_dang_be": "...", "mo_dau": "", "ket_di": false}
 Trong mọi chuỗi (nhất là lời thoại), KHÔNG dùng dấu nháy kép thẳng; cần trích thì dùng “ ” hoặc ' '.`;
 // Số lượt thoại và số chữ theo thời lượng (tối đa 90 giây)
 // Ngân sách lời thoại theo thời lượng: trừ khoảng nghỉ giữa câu (0,65s/câu), phần kết (câu ngẫm + 2,2s, hoặc 4,2s khoảng lặng)
@@ -1207,7 +1208,8 @@ function ngChuanHoa(j, cau, nh) {
   }).filter(c => c.loi).slice(0, 24);
   const res = { tieu_de: s(j.tieu_de), boi_canh: s(j.boi_canh), y_tuong: s(j.y_tuong).slice(0, 100), ket: cau, cau, thoai,
     ket_kieu: 'ong_doc', ket_dang_ong: okD('ong', j.ket_dang_ong), ket_dang_be: okD('be', j.ket_dang_be),   // ông luôn đọc trọn câu ngẫm
-    mo_dau: j.mo_dau === 'di_vao' ? 'di_vao' : '', ket_di: j.ket_di === true };
+    mo_dau: j.mo_dau === 'di_vao' ? 'di_vao' : '', ket_di: j.ket_di === true,
+    tu_vang: (v => v && cau.toLowerCase().includes(v.toLowerCase()) ? v : '')(s(j.tu_vang || j['từ_vàng']).replace(/["“”]/g, '').slice(0, 40)) };
   // tự kiểm: sáo rỗng, lạm dụng cấu trúc, độ dài, lời kêu gọi
   const all = thoai.map(c => c.loi).join('\n');
   const loi = [];
@@ -1817,7 +1819,7 @@ export default {
           const ngam = { tieu_de: s(n.tieu_de, 80), ket: s(n.ket, 600), cau: s(n.cau, 600), boi_canh: s(n.boi_canh, 20), link: s(n.link, 300) || 'https://www.ngam.blog', thoai,
             chu_de: s(n.chu_de, 40), tam_trang: s(n.tam_trang, 20), dang_ngam: n.dang_ngam !== false,
             ket_kieu: n.ket_kieu === 'khung_lang' ? 'khung_lang' : 'ong_doc', ket_dang_ong: s(n.ket_dang_ong, 12), ket_dang_be: s(n.ket_dang_be, 12),
-            mo_dau: n.mo_dau === 'di_vao' ? 'di_vao' : '', ket_di: n.ket_di === true };
+            mo_dau: n.mo_dau === 'di_vao' ? 'di_vao' : '', ket_di: n.ket_di === true, tu_vang: s(n.tu_vang, 40) };
           const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
           const VV = ['vieneu_nam', 'vieneu_nu', 'vieneu', 'namminh', 'hoaimy'];
           const job = { kind: 'ngam', lv: 'tin', name: s(b.name, 80), by: s(b.by, 40), ngam,
