@@ -1068,7 +1068,7 @@ CÂU ĐẠT (cảm độ gọn và cú lật, KHÔNG chép, KHÔNG biến tấu)
 const NG_SANG_TAC = NG_BRAND + NG_TAY_NGHE + `
 
 NHIỆM VỤ: viết NHÁP thật nhiều câu ngẫm (độc lập, không phải kịch bản), mỗi câu một ý khác hẳn nhau (khác ý, không chỉ khác chữ).
-Không chấm điểm, không giải thích. TRẢ VỀ DUY NHẤT JSON: {"nhap": ["câu 1", "câu 2", ...]}`;
+Không chấm điểm, không giải thích, không mở đầu, không kết luận. Mỗi câu nằm trên MỘT dòng riêng, bắt đầu bằng "- ".`;
 const NG_BIEN_TAP = NG_BRAND + NG_TAY_NGHE + `
 
 NHIỆM VỤ: bạn là BIÊN TẬP VIÊN KHÓ TÍNH. Nhận một loạt câu nháp, hãy:
@@ -1081,11 +1081,12 @@ MỖI CÂU TRẢ VỀ KÈM:
 - "vi_sao": dưới 15 chữ, vì sao câu này đáng đọc.
 - "chu_de": ĐÚNG MỘT trong: Châm ngôn cuộc sống, Bài học cuộc sống, Ngẫm sự đời, Trưởng thành, Cô đơn, Buông bỏ, Cố gắng, Động lực, Thức tỉnh, Chữa lành, Tình người, Tiền bạc và giá trị, Im lặng, Nhân quả, Bình yên.
 - "tam_trang": ĐÚNG MỘT trong: Trầm lắng, Tích cực, Buồn, Bình yên, Sâu sắc, Động lực, Ngẫm sự đời.
-TRẢ VỀ DUY NHẤT JSON: {"items": [{"cau": "...", "y_tuong": "...", "diem": 8, "vi_sao": "...", "chu_de": "...", "tam_trang": "..."}]}`;
+TRẢ VỀ DUY NHẤT JSON: {"items": [{"cau": "...", "y_tuong": "...", "diem": 8, "vi_sao": "...", "chu_de": "...", "tam_trang": "..."}]}
+Trong mọi chuỗi, KHÔNG dùng dấu nháy kép thẳng; cần trích thì dùng “ ” hoặc ' '.`;
 // NGẪM viết bằng Claude (giỏi tiếng Việt văn chương); thiếu khóa hoặc lỗi thì quay về Gemini
 async function aiNgam(env, sys, user) {
   if (env.CLAUDE_KEY) {
-    try { return await aiClaude(env, sys, user, false, null, { maxTokens: 8000 }); }
+    try { return await aiClaude(env, sys, user, false, null, { maxTokens: 6000 }); }
     catch (e) { console.log('Claude lỗi, chuyển Gemini:', e.message); }
   }
   return aiGemini(env, sys, user);
@@ -1123,7 +1124,8 @@ ${NG_DANG_TXT}
 - "boi_canh" cả video: san_vuon (sân vườn quê) | hien_nha (hiên nhà, bàn trà) | thien_nhien (đồi hoàng hôn) | phong (trong nhà) | duong (đường làng) | pho (phố đêm) | cafe (quán nước ven đường) | san_khau (sân khấu tối, đèn chiếu).
 "tieu_de": 2 dòng ngắn (2–4 chữ mỗi dòng), cách nhau bằng "|", gợi tò mò, không sáo.
 "y_tuong": ý tưởng trung tâm của video, dưới 15 chữ.
-TRẢ VỀ DUY NHẤT JSON: {"tieu_de": "...|...", "boi_canh": "...", "y_tuong": "...", "thoai": [{"ai": "be", "loi": "...", "cam_xuc": "...", "dang": "...", "nghe": "...", "dang_nghe": "...", "goc_may": "toan", "lang": 0}], "cau_ngam": "...", "ket_kieu": "ong_doc", "ket_dang_ong": "...", "ket_dang_be": "...", "mo_dau": "", "ket_di": false}`;
+TRẢ VỀ DUY NHẤT JSON: {"tieu_de": "...|...", "boi_canh": "...", "y_tuong": "...", "thoai": [{"ai": "be", "loi": "...", "cam_xuc": "...", "dang": "...", "nghe": "...", "dang_nghe": "...", "goc_may": "toan", "lang": 0}], "cau_ngam": "...", "ket_kieu": "ong_doc", "ket_dang_ong": "...", "ket_dang_be": "...", "mo_dau": "", "ket_di": false}
+Trong mọi chuỗi (nhất là lời thoại), KHÔNG dùng dấu nháy kép thẳng; cần trích thì dùng “ ” hoặc ' '.`;
 // Số lượt thoại và số chữ theo thời lượng (tối đa 90 giây)
 // Ngân sách lời thoại theo thời lượng: trừ khoảng nghỉ giữa câu (0,65s/câu), phần kết (câu ngẫm + 2,2s, hoặc 4,2s khoảng lặng)
 // và khoảng 1s cho các chỗ ngừng Gemini tự thêm.
@@ -1185,7 +1187,26 @@ function ngXoayVong(kho) {
   const it = L.filter(k => (dem[k] || 0) === min);
   return it[Math.floor(Math.random() * it.length)];
 }
-function ngJson(text) { const raw = text.replace(/```json|```/g, ''); return JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); }
+// Đọc JSON AI trả về; nếu hỏng vì dấu " trong câu chữ, xuống dòng, dấu phẩy thừa thì tự vá rồi đọc lại
+function ngJson(text) {
+  const raw = text.replace(/```json|```/g, '');
+  const t = raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1);
+  try { return JSON.parse(t); } catch {}
+  let o = '', inS = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (!inS) { o += c; if (c === '"') inS = true; continue; }
+    if (c === '\\') { o += c + (t[i + 1] || ''); i++; continue; }
+    if (c === '\n' || c === '\r') { o += c === '\n' ? '\\n' : ''; continue; }
+    if (c === '"') {
+      const rest = t.slice(i + 1).match(/^\s*(.)/);
+      if (!rest || ',:}]'.includes(rest[1])) { o += c; inS = false; } else o += '\\"';
+      continue;
+    }
+    o += c;
+  }
+  return JSON.parse(o.replace(/,\s*([}\]])/g, '$1'));
+}
 
 
 // Phát video Ngẫm cho trang ngam.blog: lấy từ GitHub Release nhưng trả đúng loại "video/mp4" và hỗ trợ tua (Range),
@@ -1240,7 +1261,7 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
       const [q] = await ngEmbed(env, [[cd ? cd[0] + ': ' + cd[1] : 'chủ đề mới', pc, b.chu_de || '', String(b.chuyen_that || '').slice(0, 200)].filter(Boolean).join('. ')]);
       ne = ngGan(kho, q, 12).map(x => x.t);
     } catch {}
-    const user = `Hãy viết nháp ${Math.max(14, n * 3)} câu.\nĐỘ DÀI: ${dd[2]}, mỗi câu ${dd[0]}–${dd[1]} chữ.`
+    const user = `Hãy viết nháp ${Math.max(12, n * 2 + 2)} câu.\nĐỘ DÀI: ${dd[2]}, mỗi câu ${dd[0]}–${dd[1]} chữ.`
       + (pc ? `\nPHONG CÁCH: ${pc}.` : '\nPHONG CÁCH: tự chọn, đa dạng.')
       + (cdKey === 'moi' ? '\nCHỦ ĐỀ: tự đề xuất một chủ đề/góc đời CHƯA được khai thác (không trùng các chủ đề quen như gia đình, tiền bạc, thời gian...), nêu tên chủ đề trong "y_tuong".'
         : `\nCHỦ ĐỀ: ${cd[0]}. Gợi ý góc tiếp cận (có thể chọn góc khác lạ hơn): ${cd[1]}.`)
@@ -1251,8 +1272,9 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
     let out, j;
     try { out = await aiNgam(env, NG_SANG_TAC, user); } catch (e) { return err('AI chưa nghĩ được: ' + e.message, 502); }
     let nhap = [];
-    try { nhap = (ngJson(out.text).nhap || []).map(x => String(x || '').trim()).filter(x => x.length > 8 && !NG_SAO.test(x)); }
-    catch { return err('AI trả về sai định dạng, hãy bấm lại.', 502); }
+    nhap = out.text.split('\n').map(x => x.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim().replace(/^["“]|["”]$/g, ''))
+      .filter(x => x.length > 8 && x.split(/\s+/).length >= 5 && !NG_SAO.test(x)).slice(0, 18);
+    if (nhap.length < 3) return err('AI chưa nghĩ ra câu nào, hãy bấm lại.', 502);
     // vòng 2: biên tập viên khó tính chọn, gọt, chấm lại
     const ub = `ĐỘ DÀI sau khi gọt: ${dd[0]}–${dd[1]} chữ mỗi câu. Chọn tối đa ${n + 2} câu.`
       + (ne.length ? '\nKHO ĐÃ CÓ (loại câu trùng ý với các câu này):\n- ' + ne.join('\n- ') : '')
