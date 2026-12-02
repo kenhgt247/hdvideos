@@ -2455,7 +2455,7 @@ function ngFill(d, cau) {
     const [t1, t2] = (d.tieu_de || '').split('|');
     NG.thoai = d.thoai; NG.t1 = (t1 || '').trim(); NG.t2 = (t2 || '').trim(); NG.ket = d.ket; NG.cau = cau;
     NG.ket_kieu = d.ket_kieu || 'ong_doc'; NG.ket_dang_ong = d.ket_dang_ong || ''; NG.ket_dang_be = d.ket_dang_be || ''; $('ngKK').value = NG.ket_kieu;
-    NG.mo_dau = d.mo_dau || ''; NG.ket_di = !!d.ket_di; $('ngMoDi').checked = NG.mo_dau === 'di_vao'; $('ngKetDi').checked = NG.ket_di;
+    NG.mo_dau = d.mo_dau || ''; NG.ket_di = !!d.ket_di; NG.tu_vang = d.tu_vang || ''; $('ngMoDi').checked = NG.mo_dau === 'di_vao'; $('ngKetDi').checked = NG.ket_di;
     $('ngCanhBao').textContent = d.canh_bao && d.canh_bao.length ? '⚠️ AI chưa sửa hết: ' + d.canh_bao.join('; ') + '. Bạn có thể sửa tay hoặc bấm viết lại.' : '';
     if (NG_BC.some(x => x[0] === d.boi_canh)) NG.boi_canh = d.boi_canh;
     $('ngT1').value = NG.t1; $('ngT2').value = NG.t2; $('ngKet').value = NG.ket; $('ngBC').value = NG.boi_canh || 'san_vuon';
@@ -2483,7 +2483,7 @@ $('ngNhap').onclick = async () => {
   try {
     const d = await api('/api/ngam/nhap', { text, cau: $('ngCau').value.trim(), giay: $('ngGiay').value });
     // xoá sạch kịch bản cũ rồi thay toàn bộ bằng bản ChatGPT vừa viết
-    NG.thoai = []; NG.t1 = NG.t2 = NG.ket = NG.cau = ''; NG.ket_kieu = 'ong_doc'; NG.ket_dang_ong = NG.ket_dang_be = ''; NG.mo_dau = ''; NG.ket_di = false;
+    NG.thoai = []; NG.t1 = NG.t2 = NG.ket = NG.cau = ''; NG.ket_kieu = 'ong_doc'; NG.ket_dang_ong = NG.ket_dang_be = ''; NG.mo_dau = ''; NG.ket_di = false; NG.tu_vang = '';
     $('ngCanhBao').textContent = ''; $('ngList').innerHTML = '';
     $('ngCau').value = d.cau; ngFill(d, d.cau); $('ngDan').value = '';
     toast('Đã nhập kịch bản mới. Câu ngẫm: “' + d.cau.slice(0, 60) + (d.cau.length > 60 ? '…' : '') + '”', 5000);
@@ -2502,7 +2502,7 @@ $('ngGo').onclick = async () => {
     const d = await api('/api/jobs', { kind: 'ngam', name, voice, vieneu_voice, voice_be, vieneu_voice_be, nen_am: $('ngBed').checked, by: store.get('by', ''),
       ngam: { tieu_de, thoai, ket: $('ngKet').value.trim(), cau: $('ngCau').value.trim(), boi_canh: $('ngBC').value,
         chu_de: NG.chu_de_cau || '', tam_trang: NG.tam_trang || '', dang_ngam: $('ngDang').checked, cm: NG.cm_dung || NG.cm || '',
-        ket_kieu: $('ngKK').value, ket_dang_ong: NG.ket_dang_ong || '', ket_dang_be: NG.ket_dang_be || '', mo_dau: NG.mo_dau || '', ket_di: !!NG.ket_di } });
+        ket_kieu: $('ngKK').value, ket_dang_ong: NG.ket_dang_ong || '', ket_dang_be: NG.ket_dang_be || '', mo_dau: NG.mo_dau || '', ket_di: !!NG.ket_di, tu_vang: NG.tu_vang || '' } });
     const jobs = store.get('tin_jobs', []); jobs.unshift({ id: d.id, name, t: Date.now() }); store.set('tin_jobs', jobs.slice(0, 20));
     toast('Đã gửi! Video Ngẫm đang được dựng.'); tinRenderJobs(); tinPoll(); window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (e) { toast(e.message, 6000); }

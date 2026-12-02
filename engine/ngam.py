@@ -17,7 +17,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import engine as E  # noqa: E402
 import tintuc as T
-import amthanh as A  # noqa: E402
+import amthanh as A
+import khongkhi as KK  # noqa: E402
 import bantin as B  # noqa: E402
 from tintuc import F, plain, SR  # noqa: E402
 
@@ -708,9 +709,16 @@ def build(job, out_dir, log=print):
         walk_v = wv['ong']['v'] * wv['ong']['fps'] if wv else 0        # tốc độ đi (px/giây ở tỉ lệ chuẩn), Bin đi theo nhịp ông
         walk_rate = {a_: (wv['ong']['v'] / wv[a_]['v'] if wv else 1) for a_ in wv}
         # góc máy: câu nào không ghi thì giữ góc câu trước; câu đầu và câu kết luôn toàn cảnh
+        # Học LumReels: 0–1 giây đầu phải giữ người xem -> câu đầu (không có cảnh đi vào) mặc định cận mặt người nói,
+        # câu sau mặc định về toàn cảnh cho thấy khung cảnh.
         cur_cam = 'toan'
         for k_, it in enumerate(items):
-            cur_cam = it.get('goc_may') or (cur_cam if k_ else 'toan')
+            if k_ == 0 and not it.get('intro') and not it.get('ket'):
+                cur_cam = it.get('goc_may') or 'can'
+            elif k_ == 1 and not items[0].get('intro') and not items[0].get('goc_may'):
+                cur_cam = it.get('goc_may') or 'toan'
+            else:
+                cur_cam = it.get('goc_may') or cur_cam
             it['cam'] = 'toan' if it.get('ket') else cur_cam
         # tiếng động: vút nhẹ khi đổi góc máy, pốp/giọt/lấp lánh theo hiệu ứng biểu cảm, dâng + chuông ở câu ngẫm
         for k_, it in enumerate(items):
@@ -800,6 +808,38 @@ def build(job, out_dir, log=print):
                 q_words.append((im, int(x) - 10, y0q + li * lh))
                 x += QF.getlength(w_ + ' ')
         q_box = (len(lines) * lh, lines)
+        # từ vàng: cụm AI chọn ("tu_vang"); không có thì lấy chữ cuối câu
+        allw = [w_ for ln in lines for w_ in ln.split()]
+        def _n(x):
+            return re.sub(r'[^\w]', '', x.lower())
+        tv = [_n(x) for x in (ng.get('tu_vang') or '').split() if _n(x)]
+        q_gold = set()
+        if tv:
+            for a0 in range(len(allw) - len(tv), -1, -1):
+                if [_n(x) for x in allw[a0:a0 + len(tv)]] == tv:
+                    q_gold = set(range(a0, a0 + len(tv))); break
+        if not q_gold and allw:
+            q_gold = {len(allw) - 1}
+        q_gim = {}
+        for j_ in q_gold:
+            im_, x_, y_ = q_words[j_]
+            w_ = allw[j_]
+            g = Image.new('RGBA', im_.size, (0, 0, 0, 0))
+            ImageDraw.Draw(g).text((10, 8), w_, font=QF, fill=(240, 196, 76), stroke_width=2, stroke_fill=(40, 28, 8))
+            q_gim[j_] = g
+        q_vcache = {}
+
+        def q_ver(j_, im_, blur, g_):
+            g_ = round(g_ * 6) / 6
+            key = (j_, blur, g_)
+            if key not in q_vcache:
+                v_ = im_
+                if g_ > 0:
+                    v_ = Image.blend(im_, q_gim[j_], g_)
+                if blur:
+                    v_ = v_.filter(ImageFilter.GaussianBlur(blur * 2.2))
+                q_vcache[key] = v_
+            return q_vcache[key]
         QM = ImageFont.truetype(os.path.join(HERE, 'assets', 'fonts', 'Lora-Italic-Variable.ttf'), 170)
         q_marks = []
         for ch_ in ('“', '”'):
@@ -847,6 +887,7 @@ def build(job, out_dir, log=print):
         lo = np.asarray(wimg.crop((0, int(wimg.height * 0.55), wimg.width, wimg.height)).resize((32, 32)), np.float32).reshape(-1, 3).mean(0)
         pup.set_tint(tuple(lo))
         pup.cache.clear(); pup.raw.clear()
+        khk = KK.KhongKhi(scene, W, H)
 
     def wpt(x, y):
         return WXO + WS * x, WYO + WS * y
@@ -987,9 +1028,15 @@ def build(job, out_dir, log=print):
             zz = z * (1.0 + (0.10 * min(1.0, st / 6.0) if it.get('ket') else 0.03 * min(1.0, st / max(1.0, it['dur']))))
             vx0 += (W / z - W / zz) / 2; vy0 += (H / z - H / zz)
             z = zz
+        else:                                                         # trung, cận: máy vẫn trôi vào chậm (không bao giờ đứng im)
+            zz = z * (1.0 + 0.035 * min(1.0, st / max(2.0, it['dur'])))
+            vx0 += (W / z - W / zz) / 2; vy0 += (H / z - H / zz) * 0.45
+            z = zz
+        cam_now = (z, vx0, vy0)
         src = wsoft if z > 1.3 else wimg
         panel = src.crop((round(vx0 * WK), round(vy0 * WK), round((vx0 + W / z) * WK), round((vy0 + H / z) * WK))).resize((W, H), Image.BILINEAR).convert('RGBA')
         x0, y0 = (vx0 - WXO) / WS, (vy0 - WYO) / WS                   # góc khung nhìn quy về toạ độ sân khấu
+        khk.hat(panel, t, cam_now, chi_tien_canh=False)                # bụi nắng, đom đóm, lá xa: sau lưng nhân vật
         z = z * WS                                                    # 1 đơn vị sân khấu = z điểm ảnh trên màn hình
         heads = {}
         for ai in ('ong', 'be'):
@@ -1060,6 +1107,7 @@ def build(job, out_dir, log=print):
                 im = im.copy(); im.putalpha(im.getchannel('A').point(lambda a_: int(a_ * fade)))
             put(panel, im, int(sx - ax), int(sy - im.height + bob))
         draw_fx(panel, it, st, heads, z)
+        khk.hat(panel, t, cam_now, chi_tien_canh=True)                 # lá to, mờ bay ngang trước mặt (tiền cảnh)
         return panel
 
     topshade = Image.new('RGBA', (W, 520), (0, 0, 0, 0))
@@ -1069,8 +1117,9 @@ def build(job, out_dir, log=print):
 
     def full_frame(fi, t, i, it, st, talk):
         base = pup_frame(fi, t, i, it, st, talk)
-        if i == 0 and st < 0.3:
-            base.alpha_composite(Image.new('RGBA', base.size, (0, 0, 0, int(255 * (1 - st / 0.3)))))
+        if i == 0 and st < 0.12:                                       # vào hình gần như ngay (giây đầu là để móc người xem)
+            base.alpha_composite(Image.new('RGBA', base.size, (0, 0, 0, int(255 * (1 - st / 0.12)))))
+        tia = 1.0
         base.alpha_composite(topshade, (0, 0))
         base.alpha_composite(brand_s, ((W - brand_s.width) // 2, 250))
         if t < 3.0:                                                    # tiêu đề chỉ hiện 3 giây đầu
@@ -1082,6 +1131,7 @@ def build(job, out_dir, log=print):
         if it.get('ket') and q_words:
             q0 = 0.25 if it.get('im') else max(0.0, it['lead'] - 0.2)          # cảnh sau tối và mờ dần
             k = min(1.0, max(0.0, (st - q0) / 0.8))
+            tia = 1 - k
             if k > 0:
                 base = base.filter(ImageFilter.GaussianBlur(8 * k)) if k > 0.05 else base
                 base.alpha_composite(Image.new('RGBA', base.size, (8, 6, 4, int(255 * 0.62 * k))))
@@ -1097,9 +1147,11 @@ def build(job, out_dir, log=print):
                     a_ = min(1.0, max(0.0, (p_ * n_ - j_ + 0.6) / 1.2))
                     if a_ <= 0:
                         break
-                    wim = im_ if a_ >= 1 else im_.copy()
+                    # chữ hiện từ nhoè sang rõ (như mẫu thuỷ mặc); từ vàng sáng lên sau cùng, khi ông đọc xong
+                    g_ = min(1.0, max(0.0, (p_ - 1.0) * 2.5)) if j_ in q_gold else 0.0
+                    wim = q_ver(j_, im_, round((1 - a_) * 3), g_)
                     if a_ < 1:
-                        wim.putalpha(wim.getchannel('A').point(lambda v, a_=a_: int(v * a_)))
+                        wim = wim.copy(); wim.putalpha(wim.getchannel('A').point(lambda v, a_=a_: int(v * a_)))
                     base.alpha_composite(wim, (x_, top + y_ + int(14 * (1 - a_))))
                 mk = q_marks[0].copy(); mk.putalpha(mk.getchannel('A').point(lambda v: int(v * k)))
                 base.alpha_composite(mk, (70, top - 120))
@@ -1129,7 +1181,7 @@ def build(job, out_dir, log=print):
                 acc_ += len(c)
             sb = sub_box(curc)
             base.alpha_composite(sb, ((W - sb.width) // 2 - 20, 1330 - sb.height // 2))
-        return base.convert('RGB')
+        return khk.phim(base, t, tia)                                   # tia nắng, chập chờn, góc tối, hạt phim
 
     def frame(fi):
         t = fi / FPS
