@@ -1197,6 +1197,32 @@ function ngXoayVong(kho) {
   const it = L.filter(k => (dem[k] || 0) === min);
   return it[Math.floor(Math.random() * it.length)];
 }
+// Chuẩn hoá kịch bản AI trả về (Gemini/Claude/ChatGPT): chỉ giữ giá trị bộ dựng hỗ trợ, kèm danh sách lỗi để sửa
+function ngChuanHoa(j, cau, nh) {
+  const s = x => String(x || '').trim();
+  const okD = (ai, v) => (NG_DANG[ai] && NG_DANG[ai][v]) ? v : '';
+  const CX = ['binh_thuong', 'vui_ve', 'cuoi_lon', 'buon_ba', 'khoc', 'tuc_gian', 'ngac_nhien', 'so_hai', 'suy_nghi', 'dang_noi'];
+  const thoai = (j.thoai || []).map(c => {
+    const ai = c.ai === 'be' ? 'be' : 'ong', khac = ai === 'be' ? 'ong' : 'be';
+    const lang = [0, 0.5, 1, 1.5, 2].includes(+c.lang) ? +c.lang : 0;
+    return { ai, loi: s(c.loi), cam_xuc: CX.includes(c.cam_xuc) ? c.cam_xuc : 'dang_noi', nghe: CX.includes(c.nghe) ? c.nghe : '',
+      dang: okD(ai, c.dang), dang_nghe: okD(khac, c.dang_nghe), goc_may: ['toan', 'trung', 'can'].includes(c.goc_may) ? c.goc_may : '', lang };
+  }).filter(c => c.loi).slice(0, 24);
+  const res = { tieu_de: s(j.tieu_de), boi_canh: s(j.boi_canh), y_tuong: s(j.y_tuong).slice(0, 100), ket: cau, cau, thoai,
+    ket_kieu: j.ket_kieu === 'khung_lang' ? 'khung_lang' : 'ong_doc', ket_dang_ong: okD('ong', j.ket_dang_ong), ket_dang_be: okD('be', j.ket_dang_be),
+    mo_dau: j.mo_dau === 'di_vao' ? 'di_vao' : '', ket_di: j.ket_di === true };
+  // tự kiểm: sáo rỗng, lạm dụng cấu trúc, độ dài, lời kêu gọi
+  const all = thoai.map(c => c.loi).join('\n');
+  const loi = [];
+  const sao = all.match(NG_SAO); if (sao) loi.push(`dùng cụm sáo rỗng "${sao[0]}"`);
+  const ct = thoai.filter(c => NG_CAUTRUC.test(c.loi)).length; if (ct > 1) loi.push(`lạm dụng cấu trúc "Không phải... mà là / Có những người / Đôi khi" (${ct} lần)`);
+  const chu = all.split(/\s+/).filter(Boolean).length; if (chu > nh.chu * 1.2) loi.push(`quá dài (${chu} chữ, cần khoảng ${nh.chu})`);
+  if (chu < nh.chu * 0.6) loi.push(`quá ngắn (${chu} chữ, cần khoảng ${nh.chu})`);
+  if (thoai[0] && thoai[0].loi.split(/\s+/).length > 12) loi.push('câu mở đầu quá dài, phải dưới 3 giây');
+  if (/theo dõi|đăng ký kênh|like|chia sẻ video|bấm follow/i.test(all)) loi.push('có lời kêu gọi theo dõi/chia sẻ');
+  return { res, loi };
+}
+
 // Đọc JSON AI trả về; nếu hỏng vì dấu " trong câu chữ, xuống dòng, dấu phẩy thừa thì tự vá rồi đọc lại
 function ngJson(text) {
   const raw = text.replace(/```json|```/g, '');
@@ -1313,6 +1339,37 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
     items.sort((a, b) => b.diem - a.diem);
     return json({ items: items.slice(0, n), chuyen_muc: cdKey, ten_chu_de: cd ? cd[0] : 'Chủ đề mới' });
   }
+  // ---- Làm miễn phí bằng ChatGPT: (1) lấy câu lệnh soạn sẵn, (2) dán câu trả lời vào để nhập kịch bản (không gọi AI)
+  if (p === '/api/ngam/lenh' && req.method === 'POST') {
+    const b = await req.json().catch(() => ({}));
+    const cau = String(b.cau || '').trim().slice(0, 600);
+    const sec = Math.max(15, Math.min(90, Math.round(+b.giay || 45)));
+    const nh = ngNhip(sec, cau || Array(18).fill('x').join(' '), false);   // chưa có câu: ước câu ngẫm ~18 chữ
+    const dd = NG_DD[b.do_dai] || NG_DD.ngan;
+    const cd = NG_CD[b.chuyen_muc];
+    const pc = NG_PC[b.phong_cach] || '';
+    const buoc1 = cau ? `CÂU NGẪM ĐÃ CÓ (giữ nguyên văn, ghi vào "cau_ngam"): "${cau}"`
+      : `BƯỚC 1 – SÁNG TÁC CÂU NGẪM: tự nháp 12 câu theo TAY NGHỀ ở trên (${dd[0]}–${dd[1]} chữ), tự làm biên tập viên khó tính loại câu sáo, câu đã nổi tiếng trên mạng, rồi chọn MỘT câu đắt nhất, ghi vào "cau_ngam". Không cần cho tôi xem các câu nháp.`
+        + (cd ? `\nChủ đề: ${cd[0]} (gợi ý góc: ${cd[1]}).` : '\nChủ đề: tự chọn một góc đời ít ai nói.')
+        + (pc ? `\nPhong cách: ${pc}.` : '') + (b.chu_de ? '\nÝ thêm: ' + String(b.chu_de).slice(0, 120) : '');
+    const prompt = NG_SYS + NG_TAY_NGHE + '\n\n===== YÊU CẦU LẦN NÀY =====\n'
+      + (b.chuyen_that ? 'CHUYỆN THẬT (lấy làm chất liệu, đổi tên, không kể nguyên văn): ' + String(b.chuyen_that).slice(0, 800) + '\n' : '')
+      + buoc1
+      + `\n${cau ? '' : 'BƯỚC 2 – '}KỊCH BẢN: khoảng ${sec} giây. Giọng đọc máy nói khoảng ${NG_TOC} chữ/giây, nên khoảng ${nh.n} lượt thoại (±2), TỔNG lời thoại khoảng ${nh.chu} chữ, chưa tính câu ngẫm.`
+      + '\nCHỈ trả lời bằng MỘT khối ```json ... ``` đúng mẫu ở trên, không viết gì thêm.';
+    return json({ prompt });
+  }
+  if (p === '/api/ngam/nhap' && req.method === 'POST') {
+    const b = await req.json().catch(() => ({}));
+    let j; try { j = ngJson(String(b.text || '')); } catch { return err('Chưa đọc được. Hãy copy TOÀN BỘ câu trả lời của ChatGPT (cả phần ```json) rồi dán lại.'); }
+    const cau = String(b.cau || j.cau_ngam || '').trim().replace(/^["“]|["”]$/g, '').slice(0, 600);
+    if (cau.length < 5) return err('Trong câu trả lời chưa có câu ngẫm ("cau_ngam").');
+    const sec = Math.max(15, Math.min(90, Math.round(+b.giay || 45)));
+    const ch = ngChuanHoa(j, cau, ngNhip(sec, cau, j.ket_kieu === 'khung_lang'));
+    if (!ch.res.thoai.length) return err('Trong câu trả lời chưa có lời thoại ("thoai").');
+    if (ch.loi.length) ch.res.canh_bao = ch.loi;
+    return json(ch.res);
+  }
   if (p === '/api/ngam/viet' && req.method === 'POST') {
     const b = await req.json().catch(() => ({}));
     const cau = String(b.cau || b.noi_dung || '').trim().slice(0, 600);
@@ -1322,32 +1379,14 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
     const base = (b.chuyen_that ? 'CHUYỆN THẬT (có thể lấy làm tình huống, đổi tên, không kể nguyên văn): ' + String(b.chuyen_that).slice(0, 800) + '\n' : '')
       + `THỜI LƯỢNG: khoảng ${sec} giây. Giọng đọc máy nói khoảng ${NG_TOC} chữ/giây, nên: khoảng ${nh.n} lượt thoại (±2), TỔNG lời thoại khoảng ${nh.chu} chữ (không vượt quá ${Math.round(nh.chu * 1.1)} chữ), chưa tính câu ngẫm.`
       + `\nCÂU NGẪM (giữ nguyên văn): "${cau}"${b.chu_de ? '\nChủ đề: ' + String(b.chu_de).slice(0, 60) : ''}`;
-    const s = x => String(x || '').trim();
-    const okD = (ai, v) => (NG_DANG[ai] && NG_DANG[ai][v]) ? v : '';
-    const CX = ['binh_thuong', 'vui_ve', 'cuoi_lon', 'buon_ba', 'khoc', 'tuc_gian', 'ngac_nhien', 'so_hai', 'suy_nghi', 'dang_noi'];
     let user = base, res = null;
     for (let lan = 0; lan < 2; lan++) {
       let out;
       try { out = await aiNgam(env, NG_SYS, user); } catch (e) { if (res) break; return err('AI chưa viết được: ' + e.message, 502); }
       let j; try { j = ngJson(out.text); } catch { if (res) break; if (lan) return err('AI trả về sai định dạng, hãy bấm lại.', 502); continue; }
-      const thoai = (j.thoai || []).map(c => {
-        const ai = c.ai === 'be' ? 'be' : 'ong', khac = ai === 'be' ? 'ong' : 'be';
-        const lang = [0, 0.5, 1, 1.5, 2].includes(+c.lang) ? +c.lang : 0;
-        return { ai, loi: s(c.loi), cam_xuc: CX.includes(c.cam_xuc) ? c.cam_xuc : 'dang_noi', nghe: CX.includes(c.nghe) ? c.nghe : '',
-          dang: okD(ai, c.dang), dang_nghe: okD(khac, c.dang_nghe), goc_may: ['toan', 'trung', 'can'].includes(c.goc_may) ? c.goc_may : '', lang };
-      }).filter(c => c.loi).slice(0, 24);
-      res = { tieu_de: s(j.tieu_de), boi_canh: s(j.boi_canh), y_tuong: s(j.y_tuong).slice(0, 100), ket: cau, cau, thoai,
-        ket_kieu: j.ket_kieu === 'khung_lang' ? 'khung_lang' : 'ong_doc', ket_dang_ong: okD('ong', j.ket_dang_ong), ket_dang_be: okD('be', j.ket_dang_be),
-        mo_dau: j.mo_dau === 'di_vao' ? 'di_vao' : '', ket_di: j.ket_di === true };
-      // tự kiểm: sáo rỗng, lạm dụng cấu trúc, quá dài -> bắt viết lại 1 lần
-      const all = thoai.map(c => c.loi).join('\n');
-      const loi = [];
-      const sao = all.match(NG_SAO); if (sao) loi.push(`dùng cụm sáo rỗng "${sao[0]}"`);
-      const ct = thoai.filter(c => NG_CAUTRUC.test(c.loi)).length; if (ct > 1) loi.push(`lạm dụng cấu trúc "Không phải... mà là / Có những người / Đôi khi" (${ct} lần)`);
-      const chu = all.split(/\s+/).filter(Boolean).length; if (chu > nh.chu * 1.2) loi.push(`quá dài (${chu} chữ, cần khoảng ${nh.chu})`);
-      if (chu < nh.chu * 0.6) loi.push(`quá ngắn (${chu} chữ, cần khoảng ${nh.chu})`);
-      if (thoai[0] && thoai[0].loi.split(/\s+/).length > 12) loi.push('câu mở đầu quá dài, phải dưới 3 giây');
-      if (/theo dõi|đăng ký kênh|like|chia sẻ video|bấm follow/i.test(all)) loi.push('có lời kêu gọi theo dõi/chia sẻ');
+      const ch = ngChuanHoa(j, cau, nh);
+      res = ch.res;
+      const loi = ch.loi;
       if (!loi.length) break;
       res.canh_bao = loi;
       user = base + '\n\nBẢN TRƯỚC CHƯA ĐẠT: ' + loi.join('; ') + '. Viết lại toàn bộ cho đạt.';

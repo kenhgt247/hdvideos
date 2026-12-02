@@ -524,6 +524,14 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
     <button class="btn main" id="ngViet">🎬 VIẾT KỊCH BẢN &amp; ĐẠO DIỄN</button>
     <button class="btn" id="ngTuViet" style="margin-top:8px">✍️ Tự viết hội thoại (không cần AI)</button>
   </div>
+  <div class="card" id="ngFree">
+    <h2>🆓 Làm miễn phí bằng ChatGPT</h2>
+    <div class="hint">Chọn chủ đề, độ dài, phong cách, thời lượng ở trên. Ô "Câu triết lý" để trống thì ChatGPT tự nghĩ câu, có câu rồi thì nó viết kịch bản theo câu đó.<br>
+      <b>1.</b> Bấm Copy câu lệnh → <b>2.</b> Mở ChatGPT, dán, gửi → <b>3.</b> Copy cả câu trả lời, dán vào ô dưới → <b>4.</b> Bấm Nhập kịch bản.</div>
+    <button class="btn main" id="ngLenh">📋 COPY CÂU LỆNH CHATGPT</button>
+    <textarea id="ngDan" rows="4" style="margin-top:8px" placeholder="Dán toàn bộ câu trả lời của ChatGPT vào đây"></textarea>
+    <button class="btn" id="ngNhap" style="margin-top:6px">📥 Nhập kịch bản từ ChatGPT</button>
+  </div>
   <div class="card hide" id="ngEdit">
     <h2>Hội thoại ông – cháu</h2>
     <label class="f">Tiêu đề trên video (2 dòng)</label>
@@ -2438,6 +2446,11 @@ $('ngViet').onclick = async () => {
   const b = $('ngViet'); b.disabled = true; b.textContent = 'AI đang viết hội thoại...';
   try {
     const d = await api('/api/ngam/viet', { cau, chu_de: NG.chu_de_cau || $('ngChuDe').value.trim(), chuyen_that: $('ngChuyen').value.trim(), giay: $('ngGiay').value });
+    ngFill(d, cau);
+  } catch (e) { toast(e.message, 6000); }
+  b.disabled = false; b.textContent = '✍️ VIẾT HỘI THOẠI';
+};
+function ngFill(d, cau) {
     const [t1, t2] = (d.tieu_de || '').split('|');
     NG.thoai = d.thoai; NG.t1 = (t1 || '').trim(); NG.t2 = (t2 || '').trim(); NG.ket = d.ket; NG.cau = cau;
     NG.ket_kieu = d.ket_kieu || 'ong_doc'; NG.ket_dang_ong = d.ket_dang_ong || ''; NG.ket_dang_be = d.ket_dang_be || ''; $('ngKK').value = NG.ket_kieu;
@@ -2447,8 +2460,27 @@ $('ngViet').onclick = async () => {
     $('ngT1').value = NG.t1; $('ngT2').value = NG.t2; $('ngKet').value = NG.ket; $('ngBC').value = NG.boi_canh || 'san_vuon';
     ngDraw(); ngSave(); $('ngEdit').classList.remove('hide');
     $('ngEdit').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('ngLenh').onclick = async () => {
+  const b = $('ngLenh'); b.disabled = true;
+  try {
+    const d = await api('/api/ngam/lenh', { cau: $('ngCau').value.trim(), chu_de: $('ngChuDe').value.trim(), chuyen_that: $('ngChuyen').value.trim(),
+      giay: $('ngGiay').value, do_dai: $('ngDD').value, phong_cach: $('ngPC').value, chuyen_muc: $('ngCM') ? $('ngCM').value : '' });
+    const ok = await copyText(d.prompt);
+    toast(ok ? 'Đã copy câu lệnh. Mở ChatGPT, dán rồi gửi.' : 'Không copy được, hãy thử lại', 4500);
   } catch (e) { toast(e.message, 6000); }
-  b.disabled = false; b.textContent = '✍️ VIẾT HỘI THOẠI';
+  b.disabled = false;
+};
+$('ngNhap').onclick = async () => {
+  const text = $('ngDan').value.trim();
+  if (!text) { toast('Hãy dán câu trả lời của ChatGPT vào ô trên'); return; }
+  const b = $('ngNhap'); b.disabled = true;
+  try {
+    const d = await api('/api/ngam/nhap', { text, cau: $('ngCau').value.trim(), giay: $('ngGiay').value });
+    $('ngCau').value = d.cau; ngFill(d, d.cau); $('ngDan').value = '';
+    toast('Đã nhập kịch bản từ ChatGPT');
+  } catch (e) { toast(e.message, 6000); }
+  b.disabled = false;
 };
 function ngVoiceVal(id) { const v = $(id).value; store.set(id, v); return v.startsWith('vn:') ? ['vieneu', v.slice(3)] : [v, '']; }
 $('ngGo').onclick = async () => {
