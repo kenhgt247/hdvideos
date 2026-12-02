@@ -1049,19 +1049,47 @@ const NG_CD = {
 };
 const NG_PC = { sau_sac: 'Sâu sắc', tung_trai: 'Từng trải', nhe_nhang: 'Nhẹ nhàng', tham_thia: 'Thấm thía', nghich_ly: 'Nghịch lý cuộc sống',
   doi_nhan: 'Đối nhân xử thế', gia_dinh: 'Tình cảm gia đình', chua_lanh: 'Chữa lành', hai_huoc: 'Hài hước mà sâu cay', thuc_te: 'Thực tế, không tô hồng' };
-const NG_DD = { ngan: [8, 20, 'Câu ngắn'], chuan: [20, 45, 'Câu tiêu chuẩn'], doan: [45, 100, 'Đoạn suy ngẫm'] };
-const NG_SANG_TAC = NG_BRAND + `
+const NG_DD = { ngan: [8, 22, 'Câu ngắn'], chuan: [18, 35, 'Câu tiêu chuẩn'], doan: [35, 80, 'Đoạn suy ngẫm'] };
+// Cách viết câu hay (dạy tay nghề, không chỉ đòi "phải hay")
+const NG_TAY_NGHE = `
+TAY NGHỀ VIẾT CÂU NGẪM:
+- MỘT ý, MỘT hình ảnh. Hình ảnh lấy từ đời thường người Việt (bát cơm, mâm cỗ, mảnh đất, cuộc gọi về nhà, chiếc xe máy cũ, phong bì, sổ đỏ, tin nhắn chưa đọc...), cụ thể tới mức nhìn thấy được. Không ví von chồng ví von.
+- Câu hay thường có MỘT CÚ LẬT: hai vế soi vào nhau (ngày nghèo / ngày giàu, mình / người, lúc còn / lúc mất), vế sau đảo lại vế trước. Vế sau ngắn hơn hoặc bằng vế trước, đặt chữ đắt nhất ở CUỐI câu.
+- Nói bằng sự việc, không bằng lời giảng. Không dùng chữ trừu tượng (giá trị, ý nghĩa, hạnh phúc, thành công, bình yên) nếu có thể thay bằng một hình ảnh.
+- Đọc to lên phải trơn, có nhịp, như câu người già nói, không như văn dịch. Không "vậy mà", "thế nhưng", "chính là", "đó là khi", "hãy", "đừng" mở đầu.
+- Gọt tới khi không bỏ được chữ nào nữa. Câu ngắn hơn mà giữ được ý thì luôn tốt hơn.
+- Tự hỏi: người đọc có muốn chụp màn hình gửi cho ai đó không? Nếu không, bỏ.
+CÂU DỞ (đừng viết kiểu này):
+- "Đồng tiền vốn chỉ là khách trọ ghé qua ví vài hôm rồi sang túi người khác, vậy mà có người đem cả tình máu mủ ra thế chấp để giữ chân một vị khách qua đường." (quá dài, hai ẩn dụ chồng nhau, "vậy mà có người" lên lớp)
+- "Nhiều người dành trọn thanh xuân chắt bóp từng đồng để mong có một tương lai đủ đầy, nhưng đến lúc đủ tiền thì người mình thương đã không còn." (ý quá quen, kể lể, không có hình ảnh riêng)
+CÂU ĐẠT (cảm độ gọn và cú lật, KHÔNG chép, KHÔNG biến tấu):
+- "Ngày nghèo, anh em chia nhau bát cơm chẳng ai đong. Ngày giàu, chia nhau mảnh đất đo từng gang."
+- "Tiền vay thì có ngày trả. Lời nặng với mẹ, biết trả vào đâu."`;
+const NG_SANG_TAC = NG_BRAND + NG_TAY_NGHE + `
 
-NHIỆM VỤ: sáng tác CÂU NÓI HAY (độc lập, không phải kịch bản).
-MỖI CÂU PHẢI: (1) có MỘT ý tưởng trung tâm rõ ràng; (2) có chiều sâu hoặc góc nhìn bất ngờ; (3) khiến người đọc dừng lại nghĩ; (4) dễ nhớ, dễ chia sẻ; (5) không dài dòng, không giải thích thừa; (6) không gượng ép ẩn dụ; (7) không ký tên tác giả.
-CÁCH LÀM: tự nháp gấp 3 số câu được yêu cầu, tự chấm theo 3 tiêu chí (mới lạ, chạm thật, dễ nhớ), loại câu sáo hoặc giống câu quen thuộc, chỉ giữ câu hay nhất. Các câu phải khác nhau về ý, không chỉ khác chữ.
+NHIỆM VỤ: viết NHÁP thật nhiều câu ngẫm (độc lập, không phải kịch bản), mỗi câu một ý khác hẳn nhau (khác ý, không chỉ khác chữ).
+Không chấm điểm, không giải thích. TRẢ VỀ DUY NHẤT JSON: {"nhap": ["câu 1", "câu 2", ...]}`;
+const NG_BIEN_TAP = NG_BRAND + NG_TAY_NGHE + `
+
+NHIỆM VỤ: bạn là BIÊN TẬP VIÊN KHÓ TÍNH. Nhận một loạt câu nháp, hãy:
+1. Loại thẳng tay câu sáo, câu quen trên mạng, câu dài dòng, câu lên lớp, câu ẩn dụ gượng, câu đọc không trơn.
+2. Với câu còn lại: GỌT cho gọn và đắt hơn (được sửa chữ, đảo vế, bỏ vế thừa, giữ nguyên ý gốc), đúng độ dài yêu cầu.
+3. Chấm KHẮT KHE 1–10 sau khi gọt: 9–10 chỉ cho câu khiến người đọc khựng lại và muốn chia sẻ ngay (hiếm); câu ổn nhưng chưa đắt là 6–7. Chỉ trả về câu đạt từ 7 trở lên, câu hay nhất trước.
 MỖI CÂU TRẢ VỀ KÈM:
 - "y_tuong": ý tưởng trung tâm, dưới 12 chữ.
-- "diem": điểm 1–10 tự chấm (khắt khe).
+- "diem": điểm khắt khe.
 - "vi_sao": dưới 15 chữ, vì sao câu này đáng đọc.
 - "chu_de": ĐÚNG MỘT trong: Châm ngôn cuộc sống, Bài học cuộc sống, Ngẫm sự đời, Trưởng thành, Cô đơn, Buông bỏ, Cố gắng, Động lực, Thức tỉnh, Chữa lành, Tình người, Tiền bạc và giá trị, Im lặng, Nhân quả, Bình yên.
 - "tam_trang": ĐÚNG MỘT trong: Trầm lắng, Tích cực, Buồn, Bình yên, Sâu sắc, Động lực, Ngẫm sự đời.
-TRẢ VỀ DUY NHẤT JSON: {"items": [{"cau": "...", "y_tuong": "...", "diem": 9, "vi_sao": "...", "chu_de": "...", "tam_trang": "..."}]}`;
+TRẢ VỀ DUY NHẤT JSON: {"items": [{"cau": "...", "y_tuong": "...", "diem": 8, "vi_sao": "...", "chu_de": "...", "tam_trang": "..."}]}`;
+// NGẪM viết bằng Claude (giỏi tiếng Việt văn chương); thiếu khóa hoặc lỗi thì quay về Gemini
+async function aiNgam(env, sys, user) {
+  if (env.CLAUDE_KEY) {
+    try { return await aiClaude(env, sys, user, false, null, { maxTokens: 8000 }); }
+    catch (e) { console.log('Claude lỗi, chuyển Gemini:', e.message); }
+  }
+  return aiGemini(env, sys, user);
+}
 // Danh mục dáng 3D thật có trong bộ dựng (engine/ngam.py: DANG). Dáng có khẩu hình mới dùng khi đang nói.
 const NG_DANG = {
   ong: { dung: 'đứng chống gậy', noi: 'đang nói, một tay đưa ra', giang: 'giảng giải, xòe tay', nghe: 'đứng chống gậy lắng nghe', chi: 'chỉ tay về phía trước', xoa: 'đưa tay xoa đầu cháu' },
@@ -1212,7 +1240,7 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
       const [q] = await ngEmbed(env, [[cd ? cd[0] + ': ' + cd[1] : 'chủ đề mới', pc, b.chu_de || '', String(b.chuyen_that || '').slice(0, 200)].filter(Boolean).join('. ')]);
       ne = ngGan(kho, q, 12).map(x => x.t);
     } catch {}
-    const user = `Hãy đưa ra ${n + 3} câu (sẽ chọn lọc lại ${n} câu).\nĐỘ DÀI: ${dd[2]}, mỗi câu ${dd[0]}–${dd[1]} chữ.`
+    const user = `Hãy viết nháp ${Math.max(14, n * 3)} câu.\nĐỘ DÀI: ${dd[2]}, mỗi câu ${dd[0]}–${dd[1]} chữ.`
       + (pc ? `\nPHONG CÁCH: ${pc}.` : '\nPHONG CÁCH: tự chọn, đa dạng.')
       + (cdKey === 'moi' ? '\nCHỦ ĐỀ: tự đề xuất một chủ đề/góc đời CHƯA được khai thác (không trùng các chủ đề quen như gia đình, tiền bạc, thời gian...), nêu tên chủ đề trong "y_tuong".'
         : `\nCHỦ ĐỀ: ${cd[0]}. Gợi ý góc tiếp cận (có thể chọn góc khác lạ hơn): ${cd[1]}.`)
@@ -1220,9 +1248,17 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
       + (b.chu_de ? '\nÝ THÊM CỦA NGƯỜI DÙNG: ' + String(b.chu_de).slice(0, 120) : '')
       + (b.chuyen_that ? '\nCHUYỆN THẬT LÀM CHẤT LIỆU (lấy hình ảnh, cảm xúc, không kể nguyên văn, không nêu tên người):\n' + String(b.chuyen_that).slice(0, 1200) : '')
       + (ne.length ? '\nKHO ĐÃ CÓ những câu gần hướng này, TRÁNH trùng ý (không chỉ trùng chữ):\n- ' + ne.join('\n- ') : '');
-    let out;
-    try { out = await aiGemini(env, NG_SANG_TAC, user); } catch (e) { return err('AI chưa nghĩ được: ' + e.message, 502); }
-    let j; try { j = ngJson(out.text); } catch { return err('AI trả về sai định dạng, hãy bấm lại.', 502); }
+    let out, j;
+    try { out = await aiNgam(env, NG_SANG_TAC, user); } catch (e) { return err('AI chưa nghĩ được: ' + e.message, 502); }
+    let nhap = [];
+    try { nhap = (ngJson(out.text).nhap || []).map(x => String(x || '').trim()).filter(x => x.length > 8 && !NG_SAO.test(x)); }
+    catch { return err('AI trả về sai định dạng, hãy bấm lại.', 502); }
+    // vòng 2: biên tập viên khó tính chọn, gọt, chấm lại
+    const ub = `ĐỘ DÀI sau khi gọt: ${dd[0]}–${dd[1]} chữ mỗi câu. Chọn tối đa ${n + 2} câu.`
+      + (ne.length ? '\nKHO ĐÃ CÓ (loại câu trùng ý với các câu này):\n- ' + ne.join('\n- ') : '')
+      + '\nCÁC CÂU NHÁP:\n' + nhap.map((x, i) => `${i + 1}. ${x}`).join('\n');
+    try { out = await aiNgam(env, NG_BIEN_TAP, ub); j = ngJson(out.text); }
+    catch (e) { return err('AI chưa biên tập được, hãy bấm lại. (' + String(e.message || e).slice(0, 80) + ')', 502); }
     const nchu = t => t.split(/\s+/).filter(Boolean).length;
     let items = (j.items || []).map(x => ({ cau: String(x.cau || '').trim().replace(/^["“]|["”]$/g, ''), y_tuong: String(x.y_tuong || '').trim().slice(0, 80),
       chu_de: String(x.chu_de || '').trim(), tam_trang: String(x.tam_trang || '').trim(),
@@ -1260,7 +1296,7 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
     let user = base, res = null;
     for (let lan = 0; lan < 2; lan++) {
       let out;
-      try { out = await aiGemini(env, NG_SYS, user); } catch (e) { if (res) break; return err('AI chưa viết được: ' + e.message, 502); }
+      try { out = await aiNgam(env, NG_SYS, user); } catch (e) { if (res) break; return err('AI chưa viết được: ' + e.message, 502); }
       let j; try { j = ngJson(out.text); } catch { if (res) break; if (lan) return err('AI trả về sai định dạng, hãy bấm lại.', 502); continue; }
       const thoai = (j.thoai || []).map(c => {
         const ai = c.ai === 'be' ? 'be' : 'ong', khac = ai === 'be' ? 'ong' : 'be';
