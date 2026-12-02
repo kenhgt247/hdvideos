@@ -2,7 +2,7 @@ name: thu-ve-anh
 on:
   push:
     branches: [thu-ve-anh]
-    paths: ['ve/jobs.json', 've/tach.py', 've/ref/**', 've/emb.py', 've/di/**', 've/tach_di.py']
+    paths: ['ve/jobs.json', 've/ref_nen/**', 've/tach.py', 've/ref/**', 've/emb.py', 've/di/**', 've/tach_di.py']
 permissions:
   contents: write
 jobs:

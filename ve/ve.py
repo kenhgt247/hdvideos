@@ -3,7 +3,7 @@ K = os.environ['K']; MODEL = 'gemini-3-pro-image'
 URL = f'https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent'
 def b64(p): return base64.b64encode(open(p, 'rb').read()).decode()
 def ve(prompt, refs, out, ratio):
-    parts = [{'inlineData': {'mimeType': 'image/png', 'data': b64(r)}} for r in refs] + [{'text': prompt}]
+    parts = [{'inlineData': {'mimeType': 'image/jpeg' if r.endswith('.jpg') else 'image/png', 'data': b64(r)}} for r in refs] + [{'text': prompt}]
     body = {'contents': [{'parts': parts}], 'generationConfig': {'responseModalities': ['IMAGE'], 'imageConfig': {'aspectRatio': ratio, 'imageSize': '2K'}}}
     for lan in range(3):
         try:
