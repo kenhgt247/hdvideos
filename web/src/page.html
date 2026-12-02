@@ -528,7 +528,8 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
     <h2>🆓 Làm miễn phí bằng ChatGPT</h2>
     <div class="hint">Chọn chủ đề, độ dài, phong cách, thời lượng ở trên. Ô "Câu triết lý" để trống thì ChatGPT tự nghĩ câu, có câu rồi thì nó viết kịch bản theo câu đó.<br>
       <b>1.</b> Bấm Copy câu lệnh → <b>2.</b> Mở ChatGPT, dán, gửi → <b>3.</b> Copy cả câu trả lời, dán vào ô dưới → <b>4.</b> Bấm Nhập kịch bản.</div>
-    <button class="btn main" id="ngLenh">📋 COPY CÂU LỆNH CHATGPT</button>
+    <button class="btn main" id="ngLenh">📋 COPY LỆNH: CHATGPT NGHĨ CÂU MỚI + KỊCH BẢN</button>
+    <button class="btn" id="ngLenh2" style="margin-top:6px">📋 Copy lệnh: viết kịch bản cho câu đang có</button>
     <textarea id="ngDan" rows="4" style="margin-top:8px" placeholder="Dán toàn bộ câu trả lời của ChatGPT vào đây"></textarea>
     <button class="btn" id="ngNhap" style="margin-top:6px">📥 Nhập kịch bản từ ChatGPT</button>
   </div>
@@ -2461,22 +2462,29 @@ function ngFill(d, cau) {
     ngDraw(); ngSave(); $('ngEdit').classList.remove('hide');
     $('ngEdit').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-$('ngLenh').onclick = async () => {
-  const b = $('ngLenh'); b.disabled = true;
+async function ngCopyLenh(moi, b) {
+  const cau = $('ngCau').value.trim();
+  if (!moi && !cau) { toast('Ô "Câu triết lý" đang trống. Bấm nút "ChatGPT nghĩ câu mới" hoặc dán câu vào trước.'); return; }
+  b.disabled = true;
   try {
-    const d = await api('/api/ngam/lenh', { cau: $('ngCau').value.trim(), chu_de: $('ngChuDe').value.trim(), chuyen_that: $('ngChuyen').value.trim(),
+    const d = await api('/api/ngam/lenh', { moi, cau, chu_de: $('ngChuDe').value.trim(), chuyen_that: $('ngChuyen').value.trim(),
       giay: $('ngGiay').value, do_dai: $('ngDD').value, phong_cach: $('ngPC').value, chuyen_muc: $('ngCM') ? $('ngCM').value : '' });
     const ok = await copyText(d.prompt);
     toast(ok ? 'Đã copy câu lệnh. Mở ChatGPT, dán rồi gửi.' : 'Không copy được, hãy thử lại', 4500);
   } catch (e) { toast(e.message, 6000); }
   b.disabled = false;
-};
+}
+$('ngLenh').onclick = () => ngCopyLenh(true, $('ngLenh'));
+$('ngLenh2').onclick = () => ngCopyLenh(false, $('ngLenh2'));
 $('ngNhap').onclick = async () => {
   const text = $('ngDan').value.trim();
   if (!text) { toast('Hãy dán câu trả lời của ChatGPT vào ô trên'); return; }
   const b = $('ngNhap'); b.disabled = true;
   try {
     const d = await api('/api/ngam/nhap', { text, cau: $('ngCau').value.trim(), giay: $('ngGiay').value });
+    // xoá sạch kịch bản cũ rồi thay toàn bộ bằng bản ChatGPT vừa viết
+    NG.thoai = []; NG.t1 = NG.t2 = NG.ket = NG.cau = ''; NG.ket_kieu = 'ong_doc'; NG.ket_dang_ong = NG.ket_dang_be = ''; NG.mo_dau = ''; NG.ket_di = false;
+    $('ngCanhBao').textContent = ''; $('ngList').innerHTML = '';
     $('ngCau').value = d.cau; ngFill(d, d.cau); $('ngDan').value = '';
     toast('Đã nhập kịch bản từ ChatGPT');
   } catch (e) { toast(e.message, 6000); }
