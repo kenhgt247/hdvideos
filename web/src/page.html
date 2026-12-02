@@ -2486,7 +2486,7 @@ $('ngNhap').onclick = async () => {
     NG.thoai = []; NG.t1 = NG.t2 = NG.ket = NG.cau = ''; NG.ket_kieu = 'ong_doc'; NG.ket_dang_ong = NG.ket_dang_be = ''; NG.mo_dau = ''; NG.ket_di = false;
     $('ngCanhBao').textContent = ''; $('ngList').innerHTML = '';
     $('ngCau').value = d.cau; ngFill(d, d.cau); $('ngDan').value = '';
-    toast('Đã nhập kịch bản từ ChatGPT');
+    toast('Đã nhập kịch bản mới. Câu ngẫm: “' + d.cau.slice(0, 60) + (d.cau.length > 60 ? '…' : '') + '”', 5000);
   } catch (e) { toast(e.message, 6000); }
   b.disabled = false;
 };

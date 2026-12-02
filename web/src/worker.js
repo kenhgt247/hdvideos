@@ -1359,7 +1359,7 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
   if (p === '/api/ngam/nhap' && req.method === 'POST') {
     const b = await req.json().catch(() => ({}));
     let j; try { j = ngJson(String(b.text || '')); } catch { return err('Chưa đọc được. Hãy copy TOÀN BỘ câu trả lời của ChatGPT (cả phần ```json) rồi dán lại.'); }
-    const cau = String(j.cau_ngam || b.cau || '').trim().replace(/^["“]|["”]$/g, '').slice(0, 600);   // luôn lấy câu ChatGPT vừa viết
+    const cau = String(j.cau_ngam || j['câu_ngẫm'] || j.cauNgam || j.cau || j.ket || b.cau || '').trim().replace(/^["“]|["”]$/g, '').slice(0, 600);   // luôn lấy câu ChatGPT vừa viết
     if (cau.length < 5) return err('Trong câu trả lời chưa có câu ngẫm ("cau_ngam").');
     const sec = Math.max(15, Math.min(90, Math.round(+b.giay || 45)));
     const ch = ngChuanHoa(j, cau, ngNhip(sec, cau, j.ket_kieu === 'khung_lang'));
