@@ -1662,6 +1662,7 @@ async function listVideos(env) {
       tpl: info.tpl || '', ab: info.ab || '', lv: info.lv || '', abg: info.abg || '', fmt: info.fmt || '',
       missing: Array.isArray(info.thieu_hinh) ? info.thieu_hinh.slice(0, 30) : [], batch: info.batch || '',
       cover: (r.assets || []).some(a => a.name === 'bia.jpg'),
+      kiem_tra: Array.isArray(info.kiem_tra) ? info.kiem_tra.slice(0, 12) : null,
     });
   }
   return { items, voices: voices || [] };

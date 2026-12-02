@@ -171,7 +171,7 @@ def main():
         opts['voice'] = 'vieneu'
         opts['vieneu_voice'] = job.get('vieneu_voice') or ('auto:nu' if voice == 'vieneu_nu' else 'auto:nam')
     else:
-        opts['voice'] = voice if voice in ('namminh', 'hoaimy', 'none') else 'namminh'
+        opts['voice'] = voice if voice in ('namminh', 'hoaimy', 'none', '_test') else 'namminh'
 
     t0 = time.time()
     if job.get('preview'):

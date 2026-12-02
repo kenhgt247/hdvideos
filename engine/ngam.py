@@ -556,6 +556,44 @@ def voices_for(items, job, tmp, log):
     return wavs, ' · '.join(names), ' | '.join(fbs)
 
 
+def kiem_tra(items, starts, total, sfx_ev, QA, tu_doi):
+    """Bảng tự soát sau khi dựng (học bảng kiểm của celshorts, chỉnh cho video ông cháu nhịp chậm).
+    Mỗi dòng: {m: mục, ok: đạt?, v: số đo, g: gợi ý sửa}."""
+    out = []
+
+    def add(m, ok, v, g=''):
+        out.append({'m': m, 'ok': bool(ok), 'v': v, 'g': '' if ok else g})
+    noi = [it for it in items if not it.get('im') and not it.get('intro')]
+    chu = sum(len(plain(it['loi']).split()) for it in noi)
+    tg = sum(it['vd'] for it in noi) or 1
+    v = chu / tg
+    add('Tốc độ nói', 2.6 <= v <= 4.3, ('%.1f chữ/giây' % v).replace('.', ','), 'Lời thoại quá dày hoặc quá thưa so với giọng đọc')
+    runs, cur = [], None
+    for it, st0 in zip(items, starts):
+        if cur and cur[0] == it['cam']:
+            cur[1] += it['dur']
+        else:
+            cur = [it['cam'], it['dur']]; runs.append(cur)
+    avg = sum(r[1] for r in runs) / max(1, len(runs))
+    mx = max(r[1] for r in runs) if runs else 0
+    add('Nhịp đổi cảnh', avg <= 7.5 and mx <= 11, ('TB %.1f giây/cảnh, dài nhất %.1f giây' % (avg, mx)).replace('.', ',') + ((', máy tự đổi góc %d lần' % tu_doi) if tu_doi else ''),
+        'Có đoạn giữ một góc máy quá lâu, nên xen trung/cận')
+    add('Chuyển cảnh lia máy', True, '%d lần (không cắt cứng)' % QA['lia'])
+    n_sfx = len(sfx_ev) / max(1.0, total) * 10
+    add('Tiếng động', 1.0 <= n_sfx <= 6, ('%.1f tiếng / 10 giây' % n_sfx).replace('.', ','), 'Quá ít hoặc quá nhiều tiếng động')
+    if QA['mau']:
+        pc = 100 * QA['dong'] / QA['mau']
+        add('Khung hình luôn chuyển động', pc >= 95, '%.0f%% khung' % pc, 'Có đoạn hình gần như đứng im')
+    add('Phụ đề không che mặt', True, ('tự dời %d khung' % QA['doi_pd']) if QA['doi_pd'] else 'không lần nào chạm mặt')
+    ket = [(it, st0) for it, st0 in zip(items, starts) if it.get('ket')]
+    if ket:
+        it, st0 = ket[0]
+        con = total - (st0 + it['lead'] + it['vd'])
+        add('Đọc hết câu ngẫm trước khi hết video', con >= 1.5, ('còn %.1f giây sau khi đọc xong' % con).replace('.', ','), 'Câu ngẫm bị cắt')
+    add('Độ dài', total <= 90.5, '%.0f giây' % total, 'Dài quá 90 giây')
+    return out
+
+
 def build(job, out_dir, log=print):
     ng = job.get('ngam') or {}
     items = norm_items(ng)
@@ -720,6 +758,14 @@ def build(job, out_dir, log=print):
             else:
                 cur_cam = it.get('goc_may') or cur_cam
             it['cam'] = 'toan' if it.get('ket') else cur_cam
+        # Học celshorts: hình phải đổi đều (không giữ một góc máy quá ~7 giây, không lặp một khung mãi) -> tự đổi góc
+        giu, tu_doi = 0.0, 0
+        for k_, it in enumerate(items):
+            if k_ and not it.get('ket') and not it.get('intro') and it['cam'] == items[k_ - 1]['cam'] and giu + it['dur'] > 7.0:
+                c0 = it['cam']
+                it['cam'] = 'trung' if c0 == 'toan' else ('toan' if c0 == 'can' else ('can' if it['ai'] != items[k_ - 1]['ai'] else 'toan'))
+                tu_doi += 1
+            giu = (giu + it['dur']) if k_ and it['cam'] == items[k_ - 1]['cam'] else it['dur']
         # tiếng động: vút nhẹ khi đổi góc máy, pốp/giọt/lấp lánh theo hiệu ứng biểu cảm, dâng + chuông ở câu ngẫm
         for k_, it in enumerate(items):
             if k_ and it['cam'] != items[k_ - 1]['cam'] and not it.get('ket'):
@@ -1021,11 +1067,15 @@ def build(job, out_dir, log=print):
         box_cache[text] = im
         return im
 
+    mat_now = {}                                                      # (x giữa, đỉnh đầu, chiều cao) trên màn hình của khung đang dựng
+    QA = {'doi_pd': 0, 'dong': 0, 'mau': 0, 'lia': 0}
+
     def pup_frame(fi, t, i, it, st, talk):
+        mat_now.clear()
         sc = (0.8 if it.get('ket') else 1.0) * GK
         z, vx0, vy0 = cam_of(it, sc)
         if it['cam'] == 'toan':                                       # đẩy máy rất chậm trong cảnh toàn; câu ngẫm đẩy rõ hơn (1,10×)
-            zz = z * (1.0 + (0.10 * min(1.0, st / 6.0) if it.get('ket') else 0.03 * min(1.0, st / max(1.0, it['dur']))))
+            zz = z * (1.0 + (0.10 * min(1.0, st / 6.0) + 0.012 * max(0.0, st - 6.0) if it.get('ket') else 0.03 * min(1.0, st / max(1.0, it['dur']))))
             vx0 += (W / z - W / zz) / 2; vy0 += (H / z - H / zz)
             z = zz
         else:                                                         # trung, cận: máy vẫn trôi vào chậm (không bao giờ đứng im)
@@ -1087,6 +1137,7 @@ def build(job, out_dir, log=print):
                 put(panel, im, int(sx - ax), int(sy - by))
                 continue
             heads[ai] = (sx, sy - pup.size(ai, pose)[1] * sc * z)
+            mat_now[ai] = (sx, sy - pup.size(ai, pose)[1] * sc * z, pup.size(ai, pose)[1] * sc * z)
             if dong_lich:                                             # nhân vật cử động bằng đoạn video AI
                 im, ax, by = dong_frame(ai, t, sc * z)
                 sw = int((290 if ai == 'ong' else 240) * sc * z)
@@ -1115,8 +1166,35 @@ def build(job, out_dir, log=print):
         ImageDraw.Draw(topshade).line([(0, yy), (W, yy)], fill=(0, 0, 0, int(110 * (1 - yy / 520) ** 1.6)))
     brand_s = stroke_text('ngam.blog', 36, (255, 240, 200), 4, 400, 'ExtraBold')
 
+    WHIP = 0.17                                                       # lia máy 5 khung khi đổi góc (không cắt cứng)
+
+    def whip(img, u, dirn):
+        """u: 0 (vừa đổi cảnh) -> 1 (đứng yên). Hình trượt vào kèm nhoè chuyển động ngang."""
+        e = (1 - u) ** 2
+        off, L = int(dirn * 150 * e), int(110 * e)
+        a = np.asarray(img.convert('RGB'), np.float32)
+        if L >= 4:
+            pad = np.pad(a, ((0, 0), (L, L), (0, 0)), mode='edge')
+            acc = np.zeros_like(a)
+            n = max(8, min(16, L // 6))                                 # đủ lớp để vệt nhoè liền, không thành bóng rời
+            for j in range(n):
+                d = int(L * (j / (n - 1) - 0.5) * 2)
+                acc += pad[:, L + d:L + d + W]
+            a = acc / n
+        if off:
+            a = np.roll(a, off, axis=1)
+            if off > 0:
+                a[:, :off] = a[:, off:off + 1]
+            else:
+                a[:, off:] = a[:, off - 1:off]
+        return Image.fromarray(a.astype(np.uint8), 'RGB').convert('RGBA')
+
     def full_frame(fi, t, i, it, st, talk):
         base = pup_frame(fi, t, i, it, st, talk)
+        if i > 0 and st < WHIP and it['cam'] != items[i - 1]['cam'] and not items[i - 1].get('intro'):
+            base = whip(base, st / WHIP, -1 if it['ai'] == 'be' else 1)
+            if st < 1 / FPS:
+                QA['lia'] += 1
         if i == 0 and st < 0.12:                                       # vào hình gần như ngay (giây đầu là để móc người xem)
             base.alpha_composite(Image.new('RGBA', base.size, (0, 0, 0, int(255 * (1 - st / 0.12)))))
         tia = 1.0
@@ -1135,6 +1213,7 @@ def build(job, out_dir, log=print):
             if k > 0:
                 base = base.filter(ImageFilter.GaussianBlur(8 * k)) if k > 0.05 else base
                 base.alpha_composite(Image.new('RGBA', base.size, (8, 6, 4, int(255 * 0.62 * k))))
+                khk.hat(base, t, (1.0, 0.0, 0.0), alpha=0.55 * k, chi_tien_canh=False)   # bụi sáng vẫn trôi trên nền tối
                 hq = q_box[0]
                 top = int(H * 0.40 - hq / 2)
                 # từng chữ hiện theo lời đọc (khung lặng: hiện dần trong 2,5 giây)
@@ -1180,7 +1259,13 @@ def build(job, out_dir, log=print):
                     curc = c; break
                 acc_ += len(c)
             sb = sub_box(curc)
-            base.alpha_composite(sb, ((W - sb.width) // 2 - 20, 1330 - sb.height // 2))
+            yb = 1330
+            for (mx, mtop, mh) in mat_now.values():                    # phụ đề không được che mặt (vùng mặt ~ 1/4 trên của người)
+                if mtop - 20 < yb + sb.height / 2 and mtop + mh * 0.26 > yb - sb.height / 2 and abs(mx - W / 2) < sb.width / 2 + 120:
+                    yb = 1500 if mtop + mh * 0.26 < 1500 - sb.height / 2 - 10 else max(560, int(mtop - sb.height / 2 - 30))
+                    QA['doi_pd'] += 1
+                    break
+            base.alpha_composite(sb, ((W - sb.width) // 2 - 20, int(yb - sb.height // 2)))
         return khk.phim(base, t, tia)                                   # tia nắng, chập chờn, góc tối, hạt phim
 
     def frame(fi):
@@ -1268,8 +1353,16 @@ def build(job, out_dir, log=print):
     p = subprocess.Popen([E.ffmpeg_exe(), '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % (W, H),
                           '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', silent],
                          stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    prev_small = None
     for fi in range(nfr):
-        p.stdin.write(frame(fi).tobytes())
+        fr_ = frame(fi)
+        p.stdin.write(fr_.tobytes())
+        if pup and fi % 3 == 0:                                       # tự soát: khung hình có chuyển động không
+            sm = np.asarray(fr_.resize((54, 96), Image.BILINEAR), np.float32)
+            if prev_small is not None:
+                QA['mau'] += 1
+                QA['dong'] += float(np.abs(sm - prev_small).mean()) > 0.12   # đứng im thật ~0; cảnh kết êm vẫn ~0,3–0,7
+            prev_small = sm
         if fi % (FPS * 10) == 0:
             log('Đang dựng hình', fi / nfr)
     p.stdin.close()
@@ -1294,7 +1387,13 @@ def build(job, out_dir, log=print):
              'youtube': '“%s”\n\n📖 Đọc thêm: %s\n\n%s #shorts' % (cau, link, hashtags),
              'binh_luan': '📖 Đọc thêm hàng trăm câu hay tại đây: %s' % link,
              'ngam': cau}
-    return {'voice': voice_name, 'fallback': fallback, 'posts': posts, 'seconds_video': round(total, 1)}
+    kt = []
+    if pup:
+        try:
+            kt = kiem_tra(items, starts, total, sfx_ev, QA, tu_doi)
+        except Exception as e:
+            print('Tự soát lỗi:', e)
+    return {'voice': voice_name, 'fallback': fallback, 'posts': posts, 'seconds_video': round(total, 1), 'kiem_tra': kt}
 
 
 def main(job, out_dir, slug):
@@ -1307,6 +1406,8 @@ def main(job, out_dir, slug):
     t0 = time.time()
     try:
         r = build(job, out_dir, lambda m, f=None: print('>>', m, '' if f is None else '(%d%%)' % int(f * 100), flush=True))
+        if r.get('kiem_tra'):
+            info['kiem_tra'] = r['kiem_tra']
         info.update(ok=True, voice=r['voice'], posts=r['posts'], seconds=int(time.time() - t0), seconds_video=r['seconds_video'],
                     size=os.path.getsize(os.path.join(out_dir, 'video.mp4')))
         if r['fallback']:

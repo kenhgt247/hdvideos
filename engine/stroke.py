@@ -199,7 +199,7 @@ def subject_mask(arr, mask):
     return sub
 
 
-def brush(arr, mask, band=None, max_groups=6, seed=3):
+def brush_cu(arr, mask, band=None, max_groups=6, seed=3):
     """Tô màu như cầm cọ: chia ảnh theo nhóm màu, tô xong nhóm này mới sang nhóm khác,
     trong mỗi nhóm cọ quét qua lại theo từng dải (mép dải lượn sóng cho giống nét cọ).
     Trả về (reveal HxW float32 trong 0..1, pen Nx3 [t, x, y]) hoặc None."""
@@ -267,3 +267,170 @@ def brush(arr, mask, band=None, max_groups=6, seed=3):
     pen = np.array(pen, np.float32)
     pen = pen[np.argsort(pen[:, 0], kind='stable')]
     return reveal.astype(np.float32), pen
+
+
+def _lab(cols):
+    """RGB (N,3) 0..255 -> Lab (N,3): khoảng cách gần đúng với cảm nhận màu của mắt người."""
+    try:
+        from skimage.color import rgb2lab
+        return rgb2lab((cols.reshape(-1, 1, 3) / 255.0).astype(np.float32)).reshape(-1, 3)
+    except Exception:
+        return cols.astype(np.float32)
+
+
+def brush(arr, mask, band=None, max_groups=6, seed=3):
+    """Tô màu như người thật (học từ whiteboard-animation-vi, CC0):
+    - gom màu thành nhóm theo hệ màu Lab (giống mắt người), nhân vật trước, nền sau;
+    - trong mỗi nhóm, tách các vùng liền nhau (nét mực là ranh giới), tô trọn vùng này rồi mới
+      sang vùng GẦN NHẤT, cọ quét qua lại theo dải;
+    - giữa hai vùng tay NHẤC lên bay qua (cột thứ 4 của pen = độ nhấc 0..1), không quét qua khoảng trống.
+    Trả về (reveal HxW float32 0..1, pen Nx4 [t, x, y, nhấc]) hoặc None."""
+    try:
+        return _brush2(arr, mask, band, max_groups, seed)
+    except Exception:
+        return brush_cu(arr, mask, band, max_groups, seed)
+
+
+def _brush2(arr, mask, band, max_groups, seed):
+    H, W = mask.shape
+    white = mask & (arr[:, :, :3].min(axis=2) > 222)
+    mask = mask & ~white
+    ys, xs = np.nonzero(mask)
+    if len(ys) < 50:
+        return None
+    band = band or max(10, int(min(H, W) / 11))
+    cols = arr[ys, xs, :3].astype(np.int32)
+    # --- nhóm màu: khởi đầu bằng ô màu thô, rồi tinh chỉnh vài vòng k-means trong Lab
+    key = (cols[:, 0] // 64) * 16 + (cols[:, 1] // 64) * 4 + (cols[:, 2] // 64)
+    uniq, inv, cnt = np.unique(key, return_inverse=True, return_counts=True)
+    big = [i for i in np.argsort(-cnt) if cnt[i] >= 0.03 * len(ys)][:max_groups] or [int(np.argmax(cnt))]
+    lab = _lab(cols)
+    cen = np.array([lab[inv == i].mean(axis=0) for i in big], np.float32)
+    rng = np.random.RandomState(seed)
+    samp = rng.choice(len(lab), min(len(lab), 40000), replace=False)
+    for _ in range(6):
+        d = ((lab[samp, None, :] - cen[None, :, :]) ** 2).sum(axis=2)
+        a = np.argmin(d, axis=1)
+        for g in range(len(cen)):
+            if np.any(a == g):
+                cen[g] = lab[samp][a == g].mean(axis=0)
+    grp = np.empty(len(lab), np.int32)
+    for i0 in range(0, len(lab), 200000):
+        grp[i0:i0 + 200000] = np.argmin(((lab[i0:i0 + 200000, None, :] - cen[None, :, :]) ** 2).sum(axis=2), axis=1)
+    G = len(cen)
+    part = np.zeros(len(ys), np.int32)
+    try:
+        sub = subject_mask(arr, mask)
+        if sub is not None:
+            part = np.where(sub[ys, xs], 0, 1).astype(np.int32)
+    except Exception:
+        pass
+    gid = grp + G * part
+    gmap = np.full((H, W), -1, np.int32)
+    gmap[ys, xs] = gid
+    total = float(len(ys))
+    small = max(60, int(total * 0.004))                    # vùng vụn: không bắt tay bay tới, hiện theo vùng gần nhất
+    # --- các vùng (nhóm, nhãn liền khối)
+    regs = []                                              # (phần, nhóm, toạ độ y, toạ độ x)
+    for g in range(2 * G):
+        m = gmap == g
+        if not m.any():
+            continue
+        lb, n = ndimage.label(m, structure=np.ones((3, 3)))
+        if n == 0:
+            continue
+        sl = ndimage.find_objects(lb)
+        for r in range(n):
+            sy, sx = sl[r]
+            yy, xx = np.nonzero(lb[sy, sx] == r + 1)
+            if len(yy) < small:
+                continue
+            regs.append((g // G, g, yy + sy.start, xx + sx.start))
+    if not regs:
+        return brush_cu(arr, mask, band, max_groups, seed)
+    # thứ tự nhóm: nhân vật trước; trong mỗi phần, nhóm có diện tích lớn trước
+    gsize = {}
+    for p_, g, ry, rx in regs:
+        gsize[g] = gsize.get(g, 0) + len(ry)
+    gorder = sorted(gsize, key=lambda g: (g // G, -gsize[g]))
+    # --- dựng thời gian: tô vùng (theo diện tích) + bay giữa các vùng (theo quãng đường, nhanh)
+    reveal = np.full((H, W), np.inf, np.float32)
+    pen = []
+    t = 0.0
+    cur = None
+    plan_ = []
+    for g in gorder:
+        rest = [r for r in regs if r[1] == g]
+        while rest:
+            if cur is None:
+                k = min(range(len(rest)), key=lambda i: rest[i][2].min() * 2 + rest[i][3].min())
+            else:
+                k = min(range(len(rest)), key=lambda i: (rest[i][2].mean() - cur[1]) ** 2 + (rest[i][3].mean() - cur[0]) ** 2)
+            r = rest.pop(k)
+            plan_.append(r)
+            cur = (r[3].mean(), r[2].mean())
+    areas = np.array([len(r[2]) for r in plan_], np.float64)
+    wts = np.maximum(areas / areas.sum(), 0.012)            # vùng nhỏ vẫn có thời gian tối thiểu
+    last = None
+    for r, wg in zip(plan_, wts):
+        gy, gx = r[2], r[3]
+        ph = rng.rand() * 6.28
+        wav = band * 0.35 * np.sin(gx / (band * 2.3) * 6.28 + ph)
+        b = np.floor((gy + wav) / band).astype(np.int32)
+        bands = np.unique(b)
+        rank = np.searchsorted(bands, b)
+        nb = len(bands)
+        bmin = np.full(nb, W, np.int32); bmax = np.zeros(nb, np.int32)
+        np.minimum.at(bmin, rank, gx); np.maximum.at(bmax, rank, gx)
+        # bắt đầu dải đầu từ phía gần tay hơn
+        flip0 = last is not None and abs(bmax[0] - last[0]) < abs(bmin[0] - last[0])
+        span = np.maximum(1, bmax - bmin)
+        xf = (gx - bmin[rank]) / span[rank]
+        odd = (rank % 2 == 1) ^ flip0
+        xf = np.where(odd, 1 - xf, xf)
+        first = (bmax[0] if flip0 else bmin[0], (bands[0] + 0.5) * band)
+        if last is not None:                                 # nhấc tay bay sang vùng mới
+            dist = ((first[0] - last[0]) ** 2 + (first[1] - last[1]) ** 2) ** 0.5
+            if dist > band * 0.6:
+                tt = min(0.03, 0.00004 * dist)
+                pen.append((t, last[0], last[1], 0.0))
+                pen.append((t + tt / 2, (last[0] + first[0]) / 2, (last[1] + first[1]) / 2, min(1.0, 0.35 + dist / 500)))
+                t += tt
+                pen.append((t, first[0], first[1], 0.0))
+        reveal[gy, gx] = t + wg * (rank + xf) / nb
+        for k in range(nb):
+            yc = (bands[k] + 0.5) * band
+            rev = (k % 2 == 1) ^ flip0
+            xa, xb = (bmax[k], bmin[k]) if rev else (bmin[k], bmax[k])
+            steps = max(2, int(abs(xb - xa) / (band * 0.8)))
+            for s_ in range(steps + 1):
+                u = s_ / steps
+                zig = band * 0.38 * (1 if s_ % 2 else -1)
+                pen.append((t + wg * (k + u) / nb, xa + (xb - xa) * u, min(gy.max(), max(gy.min(), yc + zig)), 0.0))
+        k = nb - 1
+        rev = (k % 2 == 1) ^ flip0
+        last = ((bmin[k] if rev else bmax[k]), (bands[k] + 0.5) * band)
+        t += wg
+    # vùng vụn và điểm sót: lấy thời điểm của điểm đã tô gần nhất
+    done = np.isfinite(reveal)
+    if not done.all():
+        _, (iy, ix) = ndimage.distance_transform_edt(~done, return_indices=True)
+        reveal = reveal[iy, ix]
+    reveal = np.clip(reveal / t, 0, 1)
+    reveal[~mask] = 0.0
+    pen = np.array(pen, np.float32)
+    pen[:, 0] /= t
+    pen = pen[np.argsort(pen[:, 0], kind='stable')]
+    return reveal.astype(np.float32), pen
+
+
+def pen_lift(pen, p):
+    """Độ nhấc tay (0..1) tại tiến độ p, nếu đường bút có cột nhấc."""
+    if pen is None or len(pen) == 0 or pen.shape[1] < 4:
+        return 0.0
+    i = int(np.searchsorted(pen[:, 0], p))
+    if i <= 0 or i >= len(pen):
+        return 0.0
+    a, b = pen[i - 1], pen[i]
+    u = 0.0 if b[0] <= a[0] else (p - a[0]) / (b[0] - a[0])
+    return float(a[3] + (b[3] - a[3]) * u)
