@@ -1117,7 +1117,7 @@ CẤU TRÚC BẮT BUỘC:
 4. KẾT: một câu đắt giá, MỘT hành động, hoặc MỘT khoảng lặng. Không bắt buộc kết bằng câu triết lý.
 KHÔNG kêu gọi theo dõi/like/share trong lời thoại. Văn nói tự nhiên của người Việt, mỗi lượt 1–2 câu, tối đa 22 chữ.
 "cau_ngam": câu ngẫm của video (sẽ đăng lên ngam.blog và hiện thành khung chữ ở cuối video). Nếu người dùng đưa sẵn câu thì giữ NGUYÊN VĂN câu đó.
-"ket_kieu": "ong_doc" (ông nói to câu ngẫm ở cuối) HOẶC "khung_lang" (không ai nói; khoảng lặng vài giây, câu ngẫm chỉ hiện chữ). Chọn "khung_lang" khi lượt thoại cuối đã đủ thấm hoặc khi im lặng đẹp hơn. Khi đã chọn "ong_doc" thì KHÔNG đưa câu ngẫm vào lượt thoại cuối.
+"ket_kieu": LUÔN là "ong_doc": cuối video ông đọc trọn câu ngẫm (bộ dựng tự thêm, KHÔNG đưa câu ngẫm vào lượt thoại cuối). Lượt thoại cuối phải dẫn tự nhiên tới lúc ông nói câu ngẫm.
 "ket_dang_ong", "ket_dang_be": dáng hai người ở cảnh kết (ví dụ ông "xoa" đầu cháu, Bin "vui").
 "mo_dau": "di_vao" (hai ông cháu đi bộ vào khung hình rồi mới nói, hợp khi câu chuyện bắt đầu trên đường đi, ngoài sân, ngoài đường) hoặc "" (đứng sẵn, vào chuyện ngay). Đừng lạm dụng.
 "ket_di": true (sau câu cuối, hai ông cháu quay sang cùng đi bộ về phía xa trong khi câu ngẫm hiện lên; đẹp với kết lặng, chia tay, bước tiếp) hoặc false.
@@ -1206,7 +1206,7 @@ function ngChuanHoa(j, cau, nh) {
       dang: okD(ai, c.dang), dang_nghe: okD(khac, c.dang_nghe), goc_may: ['toan', 'trung', 'can'].includes(c.goc_may) ? c.goc_may : '', lang };
   }).filter(c => c.loi).slice(0, 24);
   const res = { tieu_de: s(j.tieu_de), boi_canh: s(j.boi_canh), y_tuong: s(j.y_tuong).slice(0, 100), ket: cau, cau, thoai,
-    ket_kieu: j.ket_kieu === 'khung_lang' ? 'khung_lang' : 'ong_doc', ket_dang_ong: okD('ong', j.ket_dang_ong), ket_dang_be: okD('be', j.ket_dang_be),
+    ket_kieu: 'ong_doc', ket_dang_ong: okD('ong', j.ket_dang_ong), ket_dang_be: okD('be', j.ket_dang_be),   // ông luôn đọc trọn câu ngẫm
     mo_dau: j.mo_dau === 'di_vao' ? 'di_vao' : '', ket_di: j.ket_di === true };
   // tự kiểm: sáo rỗng, lạm dụng cấu trúc, độ dài, lời kêu gọi
   const all = thoai.map(c => c.loi).join('\n');
@@ -1382,7 +1382,7 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
     const cau = String(j.cau_ngam || j['câu_ngẫm'] || j.cauNgam || j.cau || j.ket || b.cau || '').trim().replace(/^["“]|["”]$/g, '').slice(0, 600);   // luôn lấy câu ChatGPT vừa viết
     if (cau.length < 5) return err('Trong câu trả lời chưa có câu ngẫm ("cau_ngam").');
     const sec = Math.max(15, Math.min(90, Math.round(+b.giay || 45)));
-    const ch = ngChuanHoa(j, cau, ngNhip(sec, cau, j.ket_kieu === 'khung_lang'));
+    const ch = ngChuanHoa(j, cau, ngNhip(sec, cau, false));
     if (!ch.res.thoai.length) return err('Trong câu trả lời chưa có lời thoại ("thoai").');
     if (ch.loi.length) ch.res.canh_bao = ch.loi;
     return json(ch.res);

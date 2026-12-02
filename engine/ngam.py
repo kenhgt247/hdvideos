@@ -592,7 +592,7 @@ def build(job, out_dir, log=print):
         if len(nz):
             a = a[max(0, nz[0] - int(.03 * SR)):nz[-1] + int(.08 * SR)]
         lead = 0.2
-        dur = lead + len(a) / SR + ((3.4 if it.get('di') else 2.2) if it.get('ket') else 0.45) + it.get('lang', 0.0)
+        dur = lead + len(a) / SR + ((3.6 if it.get('di') else 2.8) if it.get('ket') else 0.45) + it.get('lang', 0.0)   # đọc xong câu ngẫm còn lặng ~3 giây
         seg = np.zeros(int(round(dur * SR)), np.float32)
         seg[int(lead * SR):int(lead * SR) + len(a)] = a
         it.update(dur=dur, vd=len(a) / SR, lead=lead)
@@ -672,7 +672,7 @@ def build(job, out_dir, log=print):
                     t_end = (starts[j] + it['lead'] + it['vd'] + 0.25) if sp else (starts[j] + it['dur'] - 0.1)
                     t_end = min(t_end, starts[j] + it['dur'] - 0.05)
                     if it.get('di'):                                     # cảnh kết đi bộ: chỉ phát tới lúc quay đi
-                        t_end = min(t_end, starts[j] + (0.6 if it.get('im') else it['lead'] + it['vd'] + 0.35))
+                        t_end = min(t_end, starts[j] + (0.6 if it.get('im') else it['lead'] + it['vd'] + 0.8))
                     t0 = max(t0, het)
                     n_ = 0
                     while t_end - t0 > 0.6 and n_ < 4:
@@ -951,7 +951,7 @@ def build(job, out_dir, log=print):
                     idx = int(kk * q['fps'] * walk_rate[ai])
                     wk = (max(0.0, (st - tw) / 0.1), idx, wx - dirn * walk_v * sc * (tw - kk), dirn < 0)
                 else:
-                    ts = 0.6 if it.get('im') else it['lead'] + it['vd'] + 0.35   # nói xong mới quay đi
+                    ts = 0.6 if it.get('im') else it['lead'] + it['vd'] + 0.8    # đọc xong câu ngẫm, lặng một nhịp rồi mới quay đi
                     if st > ts:
                         kk = st - ts
                         wk = (max(0.0, 1 - kk / 0.1), int(kk * q['fps'] * walk_rate[ai]), wx + walk_v * sc * kk, False)
