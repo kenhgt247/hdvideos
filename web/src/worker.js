@@ -1097,10 +1097,6 @@ async function aiNgam(env, sys, user) {
     throw new Error('Claude: ' + loiC.slice(0, 160) + ' | Gemini: ' + vg.slice(0, 160));
   }
 }
-    catch (e) { console.log('Claude lỗi, chuyển Gemini:', e.message); }
-  }
-  return aiGemini(env, sys, user);
-}
 // Danh mục dáng 3D thật có trong bộ dựng (engine/ngam.py: DANG). Dáng có khẩu hình mới dùng khi đang nói.
 const NG_DANG = {
   ong: { dung: 'đứng chống gậy', noi: 'đang nói, một tay đưa ra', giang: 'giảng giải, xòe tay', nghe: 'đứng chống gậy lắng nghe', chi: 'chỉ tay về phía trước', xoa: 'đưa tay xoa đầu cháu' },
