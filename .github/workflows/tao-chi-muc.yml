@@ -1,0 +1,14 @@
+name: Tao chi muc ngam (chay mot lan)
+on:
+  push:
+    branches: [tao-chi-muc]
+jobs:
+  chay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node tools/tao_chi_muc.js
+        env:
+          NGAM_FIREBASE_KEY: ${{ secrets.NGAM_FIREBASE_KEY }}
