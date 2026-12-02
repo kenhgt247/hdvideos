@@ -187,8 +187,8 @@ class KhongKhi:
         if self.flick:
             f = 1 + self.flick * (0.6 * math.sin(t * 7.3) + 0.4 * math.sin(t * 12.9 + 1.3)) * (0.5 + 0.5 * math.sin(t * 1.1))
             m = (m * f).astype(np.uint16)
-        a = (a * m) >> 8
-        out = a.astype(np.int16) + self.grain[int(t * 3) % len(self.grain)]
+        a = (a.astype(np.uint32) * m) >> 8                      # uint32: đèn chập chờn sáng >100% không bị tràn số
+        out = np.minimum(a, 255).astype(np.int16) + self.grain[int(t * 3) % len(self.grain)]
         return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGB')
 
 

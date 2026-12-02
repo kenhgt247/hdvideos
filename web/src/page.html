@@ -2057,6 +2057,13 @@ function renderJobs() {
   box.innerHTML = html;
   box.querySelectorAll('[data-keep]').forEach(ph => ph.replaceWith(keep[ph.dataset.keep]));
 }
+// Bảng tự soát sau khi dựng (máy tự đo: nhịp đổi cảnh, tiếng động, phụ đề che mặt, đọc hết câu ngẫm...)
+function ktBox(k) {
+  if (!Array.isArray(k) || !k.length) return '';
+  const dat = k.filter(x => x.ok).length;
+  return `<details class="hint" style="margin-top:6px"><summary>🩺 Tự soát: ${dat}/${k.length} đạt</summary>`
+    + k.map(x => `<div>${x.ok ? '✅' : '⚠️'} <b>${esc(x.m)}</b>: ${esc(x.v)}${x.g ? ' – ' + esc(x.g) : ''}</div>`).join('') + '</details>';
+}
 function jobCard(j) {
   {
     const s = jobState[j.id] || { state: 'queued', step: 'Đang gửi lệnh' };
@@ -2065,6 +2072,7 @@ function jobCard(j) {
       return `<div class="card job done" data-done="${j.id}"><div class="t">✓ ${esc(j.name)}</div>
         <div class="s">Xong · ${esc(s.info && s.info.voice || '')}</div>
         ${s.info && s.info.fallback ? `<span class="tag">Đã dùng giọng dự phòng</span>` : ''}
+        ${ktBox(s.info && s.info.kiem_tra)}
         ${s.info && s.info.credit ? `<div class="hint" style="margin-top:6px">Dán vào mô tả video: <b>${esc(s.info.credit)}</b> <a href="#" onclick="event.preventDefault();copyText(${esc(JSON.stringify(s.info.credit))}).then(()=>toast('Đã copy'))">Copy</a></div>` : ''}
         <video src="/video/${j.id}" controls playsinline preload="metadata"></video>
         ${postsBox(s.info && s.info.posts)}
@@ -2200,6 +2208,7 @@ async function loadList() {
       <div>${tplName(v.tpl) ? `<span class="badge">${esc(tplName(v.tpl))}</span>` : ''}${v.ab ? `<span class="badge ab">Bản ${esc(v.ab)}</span>` : ''}${statLine(window._stats[v.id])}</div>
       ${v.ok ? '' : `<span class="tag e">${esc(v.error || 'Lỗi')}</span>`}
       ${v.fallback ? '<span class="tag">Giọng dự phòng</span>' : ''}
+      ${ktBox(v.kiem_tra)}
       ${v.credit ? `<div class="hint">Ghi nguồn nhạc: ${esc(v.credit)} <a href="#" onclick="event.preventDefault();copyText(${esc(JSON.stringify(v.credit))}).then(()=>toast('Đã copy'))">Copy</a></div>` : ''}
       <div class="acts">
         ${v.ok ? `<button class="btn sm" onclick="play(this,'${v.id}')">Xem</button><button class="btn sm" style="background:var(--ok);color:#fff" onclick="saveVideo(this,'${v.id}',${esc(JSON.stringify(v.name))})">💾 Lưu</button>` : ''}

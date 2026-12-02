@@ -18,7 +18,8 @@ from PIL import Image, ImageDraw, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import engine as E  # noqa: E402
-import tintuc as T  # noqa: E402
+import tintuc as T
+import the_tin as TT  # noqa: E402
 from tintuc import F, plain, tokens, pill, YELLOW, RED, WHITE, SR  # noqa: E402
 
 FPS = 30
@@ -527,6 +528,28 @@ def build(job, out_dir, log=print):
     date_big = pill(('BẢN TIN %s • ' % BUOI if BUOI else '') + date_txt[:5 if BUOI else 10], 54, (15, 15, 18), YELLOW + (255,), padx=30, pady=12, weight='Black', radius=12)
     follow = pill('THEO DÕI KÊNH', 54, WHITE, RED + (255,), padx=40, pady=16, weight='Black', radius=14)
 
+    # ---- thẻ đồ hoạ (khổ dọc): mục lục đầu bản tin, con số lớn, so sánh trước/nay — máy tự đọc câu, không cần AI
+    n_the = 0
+    if fmt == 'doc' and not job.get('khong_the'):
+        if n_it >= 2:
+            for sc in scenes:
+                if sc['kind'] == 'intro':
+                    sc['ds'] = TT.TheDanhSach([it.get('tieu_de') for it in items], W, 940, 420)
+        da = set()
+        for sc in scenes:
+            if sc['kind'] != 'body' or sc['k'] in da:
+                continue
+            info = TT.phan_tich(sc['text'])
+            if not info:
+                continue
+            lt_bot = L['lt_y'] + lts[sc['k']].height
+            hc = 300
+            if sc['w'].top - lt_bot < hc + 30:
+                continue
+            cy = (lt_bot + sc['w'].top) / 2
+            sc['the'] = (TT.TheSoLon if info['kieu'] == 'so_lon' else TT.TheSoSanh)(info, W, cy)
+            da.add(sc['k']); n_the += 1                         # mỗi tin tối đa 1 thẻ, khỏi rối mắt
+
     def frame(t, cover=False):
         i = 0 if cover else max(j for j in range(len(scenes)) if starts[j] <= t + 1e-6)
         sc = scenes[i]
@@ -567,7 +590,9 @@ def build(job, out_dir, log=print):
             base.alpha_composite(im, ((W - im.width) // 2, yb - im.height // 2))
             if cover or st > 0.4:
                 base.alpha_composite(date_big, ((W - date_big.width) // 2, yb + big_tag.height // 2 + 24))
-            if cover or st > sc['vstart']:
+            if sc.get('ds'):                                 # mục lục: các tin hôm nay hiện lần lượt theo lời chào
+                sc['ds'].draw(base, 99 if cover else st - sc['vstart'] * 0.5, max(.6, sc['vd'] * .8))
+            elif cover or st > sc['vstart']:
                 sc['w'].draw(base, st - sc['vstart'], max(.4, sc['vd'] * .92), full=cover)
             if not cover and st < 0.12:
                 base.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, int(255 * (1 - st / .12)))))
@@ -581,6 +606,8 @@ def build(job, out_dir, log=print):
             sc['w'].draw(base, st - sc['vstart'], max(.4, sc['vd'] * .92), full=cover)
         else:
             base.alpha_composite(lts[k], (L['lt_x'], L['lt_y']))
+            if sc.get('the'):
+                sc['the'].draw(base, 5.0 if cover else st - 0.1)
             sc['w'].draw(base, st, max(.4, sc['vd'] * .92), full=cover)
         if k >= 0:
             b = badges[k]

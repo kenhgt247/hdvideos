@@ -416,9 +416,11 @@ class CharItem:
             lane = lane if lane <= 1 else 2 - lane
             return (self.x + w * (0.12 + 0.76 * eio(lane)), self.y + clamp(fy / h) * h)
         if self.bp is not None and self.bp[1] is not None:
-            q = _stroke.pen_at(self.bp[1], clamp((r - LE) / (1 - LE)))
+            rc_ = clamp((r - LE) / (1 - LE))
+            q = _stroke.pen_at(self.bp[1], rc_)
             if q:
-                return (self.x + q[0], self.y + q[1])
+                lf = _stroke.pen_lift(self.bp[1], rc_)       # bay sang vùng màu khác: nhấc tay
+                return (self.x + q[0], self.y + q[1] - 46 * lf, lf) if lf > 0.01 else (self.x + q[0], self.y + q[1])
         return (self.x + w * (0.5 + 0.3 * math.sin(t * 9)), self.y + h * (0.45 + 0.2 * math.cos(t * 7)))
 
 
@@ -3488,6 +3490,7 @@ class Renderer:
         lerp = lambda a, b, k: (a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k)
 
         def hop(a, b, k):
+            a, b = a[:2], b[:2]
             p_ = lerp(a, b, eio(k))
             lift = math.sin(math.pi * clamp(k)) * min(1.0, math.dist(a, b) / 260)
             return (p_[0], p_[1] - 46 * lift, lift)
@@ -3496,7 +3499,8 @@ class Renderer:
         for i, (it, s, e) in enumerate(sch):
             if s <= t <= e:
                 p_ = it.pos(warp_r(it, (t - s) / max(e - s, 1e-3)), t)
-                return (p_[0] + 1.3 * math.sin(t * 47), p_[1] + 1.1 * math.cos(t * 41), 0.0)
+                lf = p_[2] if len(p_) > 2 else 0.0
+                return (p_[0] + 1.3 * math.sin(t * 47) * (1 - lf), p_[1] + 1.1 * math.cos(t * 41) * (1 - lf), lf)
             if i + 1 < len(sch) and e < t < sch[i + 1][1]:
                 return hop(it.pos(1, t), sch[i + 1][0].pos(0, t), (t - e) / max(sch[i + 1][1] - e, 1e-3))
         k = (t - ed) / EXIT
