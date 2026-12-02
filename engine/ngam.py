@@ -195,7 +195,7 @@ class Puppet:
         key = (fn, w, flip)
         if key not in self.cache:
             if fn not in self.raw:
-                self.raw[fn] = Image.open(os.path.join(self.DIR, fn)).convert('RGBA')
+                self.raw[fn] = self._load(fn)
             if len(self.cache) > 160:
                 self.cache.pop(next(iter(self.cache)))
             im = self.raw[fn].resize((w, h), Image.LANCZOS)
@@ -221,7 +221,7 @@ class Puppet:
             if fn not in self.raw:
                 if len(self.raw) > 400:
                     self.raw.pop(next(iter(self.raw)))
-                self.raw[fn] = Image.open(os.path.join(self.DIR, fn)).convert('RGBA')
+                self.raw[fn] = self._load(fn)
             if len(self.cache) > 260:
                 self.cache.pop(next(iter(self.cache)))
             im = self.raw[fn].resize((w, h), Image.BILINEAR)
@@ -245,7 +245,7 @@ class Puppet:
         if key not in self.cache:
             fn = p['files'][v]
             if fn not in self.raw:
-                self.raw[fn] = Image.open(os.path.join(self.DIR, fn)).convert('RGBA')
+                self.raw[fn] = self._load(fn)
             if len(self.cache) > 160:                       # giới hạn bộ nhớ
                 self.cache.pop(next(iter(self.cache)))
             im = self.raw[fn]
@@ -257,6 +257,38 @@ class Puppet:
         if not os.path.exists(f):
             return None
         return Image.open(f).convert('RGB')                     # khổ rộng hơn khung để quay cận vẫn nét
+
+    def world(self, kind):
+        """Cảnh khổ dọc tràn màn hình: (ảnh, s, xo, yo). Toạ độ sân khấu cũ (PW x PH) -> thế giới rộng W:
+        X = xo + s*x, Y = yo + s*y. Thiếu ảnh khổ dọc thì ghép tạm: sân khấu ở dưới, phía trên kéo dài từ mép trên (làm mờ)."""
+        f = os.path.join(self.DIR, 'nen_doc_%s.jpg' % kind)
+        m = self.man.get('doc', {}).get(kind)
+        if os.path.exists(f) and m:
+            return Image.open(f).convert('RGB'), m['s'], m['xo'], m['gp']   # gp: mặt đất (toạ độ thế giới)
+        st = self.scene(kind)
+        if st is None:
+            return None
+        k = st.width / W
+        hw = round(H * k)
+        cv = Image.new('RGB', (st.width, hw))
+        sh = st.height
+        top = st.crop((0, 0, st.width, max(2, sh // 5))).resize((st.width, hw - sh + 2), Image.BILINEAR).filter(ImageFilter.GaussianBlur(12))
+        cv.paste(top, (0, 0)); cv.paste(st, (0, hw - sh))
+        return cv, 1.0, 0.0, (hw - sh) / k + (PH - 36)
+
+    def set_tint(self, rgb, a=0.14):
+        """Hoà màu nhân vật vào ánh sáng cảnh (nhân 1 lớp màu nền rất nhẹ)."""
+        m = max(1, max(rgb))
+        self.tint = tuple(1 - a + a * min(1.25, c / m * 1.1) for c in rgb)
+
+    def _load(self, fn):
+        im = Image.open(os.path.join(self.DIR, fn)).convert('RGBA')
+        t = getattr(self, 'tint', None)
+        if t:
+            r, g, b, al = im.split()
+            im = Image.merge('RGBA', (r.point(lambda v: min(255, int(v * t[0]))), g.point(lambda v: min(255, int(v * t[1]))),
+                                      b.point(lambda v: min(255, int(v * t[2]))), al))
+        return im
 
 
 # Dáng 3D có trong bộ ảnh (Gemini chỉ được chọn trong danh sách này; worker.js dùng cùng danh mục)
@@ -739,19 +771,40 @@ def build(job, out_dir, log=print):
             tb += rng.uniform(lo, hi)
     H_ONG, H_BE = 840, 672
 
+    # ---- Khổ dọc tràn màn hình: thế giới = cảnh khổ dọc rộng W; sân khấu cũ (PW x PH) nằm trong đó
+    if pup:
+        wimg, WS, WXO, WGP = pup.world(scene)
+        GY, GK = GROUND.get(scene, (PH - 36, 1.0))
+        WYO = WGP - WS * GY                                         # chân nhân vật (GY sân khấu) đặt đúng mặt đất cảnh dọc
+        WK = wimg.width / W                                         # điểm ảnh nền / 1 đơn vị thế giới
+        WH = wimg.height / WK
+        wsoft = wimg.filter(ImageFilter.GaussianBlur(2.2 * WK))     # phông mờ cho trung cảnh, cận cảnh
+        lo = np.asarray(wimg.crop((0, int(wimg.height * 0.55), wimg.width, wimg.height)).resize((32, 32)), np.float32).reshape(-1, 3).mean(0)
+        pup.set_tint(tuple(lo))
+        pup.cache.clear(); pup.raw.clear()
+
+    def wpt(x, y):
+        return WXO + WS * x, WYO + WS * y
+
     def cam_of(it, sc):
-        """(độ phóng z, tâm x, tâm y) theo góc máy, tính trong toạ độ khung cảnh PW x PH."""
+        """(độ phóng z, x0, y0) của khung nhìn W/z x H/z trong toạ độ thế giới; máy bám người nói."""
         c = it['cam']
-        cx_ = {a_: PW * ((0.27 if not it.get('ket') else 0.24) if a_ == 'ong' else (0.72 if not it.get('ket') else 0.76)) for a_ in ('ong', 'be')}
+        fx = {a_: wpt(PW * ((0.27 if not it.get('ket') else 0.24) if a_ == 'ong' else (0.72 if not it.get('ket') else 0.76)), GY) for a_ in ('ong', 'be')}
+        hh = {a_: pup.size(a_, it['p3_' + a_])[1] * sc * WS for a_ in ('ong', 'be')}
         if c == 'can':
+            z = 1.9
             sp = it['ai']
-            w_, h_, _ = pup.size(sp, it['p3_' + sp])
-            return 1.7, cx_[sp] + (60 if sp == 'ong' else -60), GY - h_ * sc * 0.80
-        if c == 'trung':                                              # giữ trọn đầu người cao nhất trong khung
-            z = 1.28
-            top = min(GY - pup.size(a_, it['p3_' + a_])[1] * sc for a_ in ('ong', 'be'))
-            return z, (cx_['ong'] + cx_['be']) / 2, min(PH * 0.56, top - 40 + PH / z / 2)
-        return 1.0, PW / 2, PH / 2
+            hx, hy = fx[sp][0] + (0.25 if sp == 'ong' else -0.25) * W / z / 2, fx[sp][1] - hh[sp] * 0.86
+            x0, y0 = hx - W / z / 2, hy - H / z * 0.42
+        elif c == 'trung':
+            z = 1.45
+            top = min(fx[a_][1] - hh[a_] for a_ in ('ong', 'be'))
+            x0, y0 = (fx['ong'][0] + fx['be'][0]) / 2 - W / z / 2, top - H / z * 0.26
+        else:
+            z = 1.28                                                  # toàn cảnh: hai ông cháu chiếm hơn nửa màn hình
+            x0 = (fx['ong'][0] + fx['be'][0]) / 2 - W / z / 2
+            y0 = max(fx['ong'][1], fx['be'][1]) + 70 - H / z
+        return z, min(max(0.0, x0), W - W / z), min(max(0.0, y0), WH - H / z)
 
     GY, GK = GROUND.get(scene, (PH - 36, 1.0))
 
@@ -778,16 +831,91 @@ def build(job, out_dir, log=print):
             tc = (t - st_) * spd
         return pup.dong(ten, tc, k, flip)
 
+    # ---- Hiệu ứng biểu cảm (kiểu hoạt hình): ? suy nghĩ, ! ngạc nhiên, giọt mồ hôi bối rối/buồn, lấp lánh khi vui
+    FX_OF = {'suy_nghi': 'hoi', 'ngac_nhien': 'cham', 'so_hai': 'giot', 'buon_ba': 'giot', 'khoc': 'giot', 'cuoi_lon': 'sao', 'vui_ve': 'sao'}
+    fx_cache = {}
+
+    def fx_img(kind, size):
+        key = (kind, int(size))
+        if key in fx_cache:
+            return fx_cache[key]
+        S = int(size)
+        im = Image.new('RGBA', (S * 3, S * 2), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        if kind in ('hoi', 'cham'):
+            ch = '?' if kind == 'hoi' else '!'
+            for j, (dx, dy, kk) in enumerate(((0.2, 0.55, 0.8), (1.05, 0.15, 1.0), (1.95, 0.6, 0.75)) if kind == 'hoi' else ((0.9, 0.2, 1.1),)):
+                f_ = F(int(S * kk), 'Black')
+                d.text((dx * S, dy * S), ch, font=f_, fill=YEL, stroke_width=max(3, S // 12), stroke_fill=(40, 30, 10))
+        elif kind == 'giot':
+            r_ = S * 0.32
+            cx_, cy_ = S * 1.5, S * 1.1
+            d.polygon([(cx_, cy_ - r_ * 2.2), (cx_ - r_ * 0.95, cy_ - r_ * 0.2), (cx_ + r_ * 0.95, cy_ - r_ * 0.2)], fill=(120, 190, 255, 235))
+            d.ellipse((cx_ - r_, cy_ - r_, cx_ + r_, cy_ + r_), fill=(120, 190, 255, 235), outline=(40, 90, 160, 255), width=max(2, S // 25))
+            d.ellipse((cx_ - r_ * 0.45, cy_ - r_ * 0.55, cx_ - r_ * 0.1, cy_ - r_ * 0.1), fill=(255, 255, 255, 220))
+        else:
+            for dx, dy, kk in ((0.5, 0.6, 0.55), (1.5, 0.25, 0.8), (2.3, 0.9, 0.45)):
+                cx_, cy_, r_ = dx * S, dy * S + S * 0.3, S * 0.4 * kk
+                d.polygon([(cx_, cy_ - r_), (cx_ + r_ * 0.25, cy_ - r_ * 0.25), (cx_ + r_, cy_), (cx_ + r_ * 0.25, cy_ + r_ * 0.25),
+                           (cx_, cy_ + r_), (cx_ - r_ * 0.25, cy_ + r_ * 0.25), (cx_ - r_, cy_), (cx_ - r_ * 0.25, cy_ - r_ * 0.25)],
+                          fill=(255, 226, 90, 245), outline=(150, 100, 0, 255))
+        fx_cache[key] = im
+        return im
+
+    def draw_fx(panel, it, st, heads, z):
+        if it.get('intro') or it.get('ket'):
+            return
+        for ai, (hx, hy) in heads.items():
+            e = it['cam_xuc'] if it['ai'] == ai and not it.get('im') else it.get('nghe')
+            kind = FX_OF.get(e or '')
+            t0 = 0.15 if it['ai'] == ai else 0.6
+            if not kind or not (t0 < st < t0 + 1.6):
+                continue
+            u = st - t0
+            pop = min(1.0, u / 0.18) * (1 + 0.15 * math.sin(min(1.0, u / 0.3) * math.pi))
+            a_ = min(1.0, (t0 + 1.6 - st) / 0.3)
+            S = 95 * z / WS * pop
+            if S < 8:
+                continue
+            im = fx_img(kind, S)
+            if a_ < 1:
+                im = im.copy(); im.putalpha(im.getchannel('A').point(lambda v: int(v * a_)))
+            side = -1 if ai == 'ong' else 1
+            px = int(hx + side * 40 * z / WS - im.width / 2)
+            put(panel, im, min(max(10, px), W - im.width - 10), max(240, int(hy - im.height * 0.95)))
+
+    # ---- Phụ đề khung trắng nhỏ, một ý một lần (như phim hoạt hình đăng TikTok)
+    SB = F(54, 'Bold')
+    box_cache = {}
+
+    def sub_box(text):
+        if text in box_cache:
+            return box_cache[text]
+        lines = B.T_wrap(text, SB, 800, 3)
+        lh = 68
+        w_ = int(max(SB.getlength(l_) for l_ in lines)) + 64
+        h_ = lh * len(lines) + 34
+        im = Image.new('RGBA', (w_ + 12, h_ + 12), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        d.rounded_rectangle((6, 10, w_ + 6, h_ + 10), radius=24, fill=(0, 0, 0, 60))
+        d.rounded_rectangle((4, 4, w_ + 4, h_ + 4), radius=24, fill=(255, 255, 255, 238))
+        for li, l_ in enumerate(lines):
+            d.text(((w_ + 8 - SB.getlength(l_)) / 2, 18 + li * lh), l_, font=SB, fill=INK)
+        box_cache[text] = im
+        return im
+
     def pup_frame(fi, t, i, it, st, talk):
         sc = (0.8 if it.get('ket') else 1.0) * GK
-        z, ccx, ccy = cam_of(it, sc)
-        if it['cam'] == 'toan':
-            z *= 1.0 + 0.035 * min(1.0, st / max(1.0, it['dur']))      # đẩy máy rất chậm trong cảnh toàn
-        bw, bh = bg.size
-        kb = bw / PW                                                  # nền lưu khổ lớn hơn khung
-        vw, vh = PW / z, PH / z                                       # vùng nhìn thấy (toạ độ khung cảnh)
-        x0 = min(max(0.0, ccx - vw / 2), PW - vw); y0 = min(max(0.0, ccy - vh / 2), PH - vh)
-        panel = bg.crop((round(x0 * kb), round(y0 * kb), round((x0 + vw) * kb), round((y0 + vh) * kb))).resize((PW, PH), Image.BILINEAR).convert('RGBA')
+        z, vx0, vy0 = cam_of(it, sc)
+        if it['cam'] == 'toan':                                       # đẩy máy rất chậm trong cảnh toàn
+            zz = z * (1.0 + 0.03 * min(1.0, st / max(1.0, it['dur'])))
+            vx0 += (W / z - W / zz) / 2; vy0 += (H / z - H / zz)
+            z = zz
+        src = wsoft if z > 1.3 else wimg
+        panel = src.crop((round(vx0 * WK), round(vy0 * WK), round((vx0 + W / z) * WK), round((vy0 + H / z) * WK))).resize((W, H), Image.BILINEAR).convert('RGBA')
+        x0, y0 = (vx0 - WXO) / WS, (vy0 - WYO) / WS                   # góc khung nhìn quy về toạ độ sân khấu
+        z = z * WS                                                    # 1 đơn vị sân khấu = z điểm ảnh trên màn hình
+        heads = {}
         for ai in ('ong', 'be'):
             speaking = it['ai'] == ai and not it.get('im')
             pose = it['p3_' + ai]
@@ -835,6 +963,7 @@ def build(job, out_dir, log=print):
                     put(panel, imw, int(wsx - axw), int(sy - imw.height))
                 put(panel, im, int(sx - ax), int(sy - by))
                 continue
+            heads[ai] = (sx, sy - pup.size(ai, pose)[1] * sc * z)
             if dong_lich:                                             # nhân vật cử động bằng đoạn video AI
                 im, ax, by = dong_frame(ai, t, sc * z)
                 sw = int((290 if ai == 'ong' else 240) * sc * z)
@@ -854,7 +983,46 @@ def build(job, out_dir, log=print):
             if fade < 1:
                 im = im.copy(); im.putalpha(im.getchannel('A').point(lambda a_: int(a_ * fade)))
             put(panel, im, int(sx - ax), int(sy - im.height + bob))
+        draw_fx(panel, it, st, heads, z)
         return panel
+
+    topshade = Image.new('RGBA', (W, 520), (0, 0, 0, 0))
+    for yy in range(520):
+        ImageDraw.Draw(topshade).line([(0, yy), (W, yy)], fill=(0, 0, 0, int(110 * (1 - yy / 520) ** 1.6)))
+    brand_s = stroke_text('ngam.blog', 36, (255, 240, 200), 4, 400, 'ExtraBold')
+
+    def full_frame(fi, t, i, it, st, talk):
+        base = pup_frame(fi, t, i, it, st, talk)
+        if i == 0 and st < 0.3:
+            base.alpha_composite(Image.new('RGBA', base.size, (0, 0, 0, int(255 * (1 - st / 0.3)))))
+        base.alpha_composite(topshade, (0, 0))
+        base.alpha_composite(brand_s, ((W - brand_s.width) // 2, 250))
+        if t < 3.0:                                                    # tiêu đề chỉ hiện 3 giây đầu
+            a_ = min(1.0, (3.0 - t) / 0.4) * min(1.0, t / 0.25 + 0.2)
+            ti = title
+            if a_ < 1:
+                ti = title.copy(); ti.putalpha(ti.getchannel('A').point(lambda v: int(v * a_)))
+            base.alpha_composite(ti, (0, 330))
+        if it.get('ket'):
+            if quote_card is not None:
+                k = min(1.0, st / 0.45)
+                qc = quote_card.resize((max(1, int(quote_card.width * (0.9 + 0.1 * k))), max(1, int(quote_card.height * (0.9 + 0.1 * k)))), Image.BILINEAR)
+                if k < 1:
+                    qc.putalpha(qc.getchannel('A').point(lambda v: int(v * k)))
+                base.alpha_composite(qc, ((W - qc.width) // 2, 360))
+                base.alpha_composite(cta, (0, 380 + quote_card.height))
+        elif not it.get('intro') and st >= it['lead'] - 0.05:
+            cks = it['chunks']
+            tot = sum(len(c) for c in cks) or 1
+            pos = max(0.0, (st - it['lead']) / max(0.4, it['vd'])) * tot
+            acc_, curc = 0, cks[-1]
+            for c in cks:
+                if pos <= acc_ + len(c):
+                    curc = c; break
+                acc_ += len(c)
+            sb = sub_box(curc)
+            base.alpha_composite(sb, ((W - sb.width) // 2 - 20, 1330 - sb.height // 2))
+        return base.convert('RGB')
 
     def frame(fi):
         t = fi / FPS
@@ -862,6 +1030,8 @@ def build(job, out_dir, log=print):
         it = items[i]
         st = t - starts[i]
         talk = (env[fi] > thr if fi < len(env) else False) and st > it['lead'] and not it.get('im')
+        if pup:
+            return full_frame(fi, t, i, it, st, talk)
         base = Image.new('RGBA', (W, H), BG + (255,))
         base.alpha_composite(title, (0, title_y))
         if pup:
