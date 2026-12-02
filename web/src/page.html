@@ -2342,7 +2342,7 @@ const NG_DANG = { ong: [['', '— dáng —'], ['dung', 'Đứng chống gậy']
   be: [['', '— dáng —'], ['vui', 'Hớn hở'], ['noi', 'Nói, tay đưa ra'], ['nghe', 'Lắng nghe'], ['nghi', 'Suy nghĩ'], ['chi', 'Chỉ tay'], ['buon', 'Buồn']] };
 const NG_GM = [['', '— góc máy —'], ['toan', '🎥 Toàn cảnh'], ['trung', '🎥 Trung cảnh'], ['can', '🎥 Cận mặt']];
 const NG_LANG = [['0', 'Không nghỉ'], ['0.5', 'Nghỉ 0,5s'], ['1', 'Nghỉ 1s'], ['1.5', 'Nghỉ 1,5s'], ['2', 'Nghỉ 2s']];
-const NG_CMS = [['', '🎲 Tự xoay vòng (chủ đề ít làm nhất)'], ['moi', '🌱 Để Gemini đề xuất chủ đề mới'],
+const NG_CMS = [['', '🎲 Tự xoay vòng (chủ đề ít làm nhất)'], ['moi', '🌱 Để AI đề xuất chủ đề mới'],
   ['gia_dinh', 'Tình cảm gia đình'], ['cha_me', 'Cha mẹ và con cái'], ['ong_ba', 'Ông bà và cháu'], ['ban_be', 'Tình bạn'], ['tinh_yeu', 'Tình yêu'], ['hon_nhan', 'Hôn nhân'],
   ['long_nguoi', 'Lòng người'], ['tien_bac', 'Tiền bạc'], ['danh_loi', 'Danh lợi'], ['duoc_mat', 'Được và mất'], ['thoi_gian', 'Thời gian'], ['truong_thanh', 'Sự trưởng thành'],
   ['biet_on', 'Lòng biết ơn'], ['tu_te', 'Sự tử tế'], ['tha_thu', 'Tha thứ'], ['buong_bo', 'Buông bỏ'], ['that_bai', 'Thất bại'], ['thanh_cong', 'Thành công'], ['binh_yen', 'Bình yên'],
@@ -2470,7 +2470,7 @@ async function ngCopyLenh(moi, b) {
     const d = await api('/api/ngam/lenh', { moi, cau, chu_de: $('ngChuDe').value.trim(), chuyen_that: $('ngChuyen').value.trim(),
       giay: $('ngGiay').value, do_dai: $('ngDD').value, phong_cach: $('ngPC').value, chuyen_muc: $('ngCM') ? $('ngCM').value : '' });
     const ok = await copyText(d.prompt);
-    toast(ok ? 'Đã copy câu lệnh. Mở ChatGPT, dán rồi gửi.' : 'Không copy được, hãy thử lại', 4500);
+    toast(ok ? 'Đã copy câu lệnh' + (d.chu_de ? ' – lần này: ' + d.chu_de + ' (' + d.phong_cach + ')' : '') + '. Mở ChatGPT (cuộc trò chuyện mới), dán rồi gửi.' : 'Không copy được, hãy thử lại', 6000);
   } catch (e) { toast(e.message, 6000); }
   b.disabled = false;
 }

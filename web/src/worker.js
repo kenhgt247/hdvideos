@@ -1343,18 +1343,38 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
     const sec = Math.max(15, Math.min(90, Math.round(+b.giay || 45)));
     const nh = ngNhip(sec, cau || Array(18).fill('x').join(' '), false);   // chưa có câu: ước câu ngẫm ~18 chữ
     const dd = NG_DD[b.do_dai] || NG_DD.ngan;
-    const cd = NG_CD[b.chuyen_muc];
-    const pc = NG_PC[b.phong_cach] || '';
+    // Mỗi lần copy là một đề khác: xoay chủ đề ít làm, bốc ngẫu nhiên góc tiếp cận, phong cách, hình ảnh gợi ý,
+    // kèm vài câu đã đăng để né (đọc thẳng kho, không gọi AI nên vẫn chạy khi hết tiền)
+    let kho = [];
+    try { kho = (await readJson(env, NG_VEC)).data.items || []; } catch {}
+    const boc = (a, n = 1) => [...a].sort(() => Math.random() - 0.5).slice(0, n);
+    let cdKey = b.chuyen_muc;
+    if (cdKey !== 'moi' && !NG_CD[cdKey]) {
+      const dem = {}; kho.forEach(x => { if (x.cd) dem[x.cd] = (dem[x.cd] || 0) + 1; });
+      const L = Object.keys(NG_CD).filter(k => !['theo_mua', 'mot_chu'].includes(k)).sort((a, c) => (dem[a] || 0) - (dem[c] || 0));
+      cdKey = boc(L.slice(0, 8))[0];
+    }
+    const cd = NG_CD[cdKey];
+    const goc = cd ? boc(cd[1].split(/,\s*/))[0] : '';
+    const pcKey = NG_PC[b.phong_cach] ? b.phong_cach : boc(Object.keys(NG_PC))[0];
+    const pc = NG_PC[pcKey];
+    const HAT = ['bát cơm', 'mâm cỗ ngày giỗ', 'mảnh đất hương hỏa', 'cuộc gọi về nhà', 'chiếc xe máy cũ', 'phong bì mừng cưới', 'sổ đỏ', 'tin nhắn chưa đọc',
+      'cái cổng làng', 'bến xe cuối năm', 'nồi cơm điện', 'chiếc ghế nhựa quán trà đá', 'tờ lịch', 'đôi dép', 'ấm trà', 'cái quạt nan', 'bảng lương',
+      'nhóm chat gia đình', 'chiếc áo mặc Tết', 'gói xôi', 'giấy khen', 'cái chìa khóa nhà', 'bữa cơm một mình', 'tấm ảnh thờ', 'chiếc điện thoại của mẹ'];
+    const ne = boc(kho.filter(x => !cd || x.cd === cdKey || !x.cd).map(x => x.t), 12);
     const buoc1 = cau ? `CÂU NGẪM ĐÃ CÓ (giữ nguyên văn, ghi vào "cau_ngam"): "${cau}"`
       : `BƯỚC 1 – SÁNG TÁC CÂU NGẪM: tự nháp 12 câu theo TAY NGHỀ ở trên (${dd[0]}–${dd[1]} chữ), tự làm biên tập viên khó tính loại câu sáo, câu đã nổi tiếng trên mạng, rồi chọn MỘT câu đắt nhất, ghi vào "cau_ngam". Không cần cho tôi xem các câu nháp.`
-        + (cd ? `\nChủ đề: ${cd[0]} (gợi ý góc: ${cd[1]}).` : '\nChủ đề: tự chọn một góc đời ít ai nói.')
-        + (pc ? `\nPhong cách: ${pc}.` : '') + (b.chu_de ? '\nÝ thêm: ' + String(b.chu_de).slice(0, 120) : '');
+        + (cd ? `\nChủ đề: ${cd[0]}. Góc tiếp cận lần này: ${goc}.` : '\nChủ đề: tự đề xuất một góc đời CHƯA ai khai thác (không phải gia đình, tiền bạc, thời gian).')
+        + `\nPhong cách: ${pc}.`
+        + `\nGợi ý hình ảnh (chọn một nếu hợp, không bắt buộc): ${boc(HAT, 3).join(', ')}.`
+        + (b.chu_de ? '\nÝ thêm: ' + String(b.chu_de).slice(0, 120) : '')
+        + (ne.length ? '\nNGẪM ĐÃ ĐĂNG những câu này, TRÁNH trùng ý (không chỉ trùng chữ):\n- ' + ne.join('\n- ') : '');
     const prompt = NG_SYS + NG_TAY_NGHE + '\n\n===== YÊU CẦU LẦN NÀY =====\n'
       + (b.chuyen_that ? 'CHUYỆN THẬT (lấy làm chất liệu, đổi tên, không kể nguyên văn): ' + String(b.chuyen_that).slice(0, 800) + '\n' : '')
       + buoc1
       + `\n${cau ? '' : 'BƯỚC 2 – '}KỊCH BẢN: khoảng ${sec} giây. Giọng đọc máy nói khoảng ${NG_TOC} chữ/giây, nên khoảng ${nh.n} lượt thoại (±2), TỔNG lời thoại khoảng ${nh.chu} chữ, chưa tính câu ngẫm.`
       + '\nCHỈ trả lời bằng MỘT khối ```json ... ``` đúng mẫu ở trên, không viết gì thêm.';
-    return json({ prompt });
+    return json({ prompt, chu_de: cau ? '' : (cd ? cd[0] + ' – ' + goc : 'Chủ đề mới'), phong_cach: cau ? '' : pc });
   }
   if (p === '/api/ngam/nhap' && req.method === 'POST') {
     const b = await req.json().catch(() => ({}));
