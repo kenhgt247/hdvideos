@@ -1058,6 +1058,7 @@ TAY NGHỀ VIẾT CÂU NGẪM:
 - Nói bằng sự việc, không bằng lời giảng. Không dùng chữ trừu tượng (giá trị, ý nghĩa, hạnh phúc, thành công, bình yên) nếu có thể thay bằng một hình ảnh.
 - Đọc to lên phải trơn, có nhịp, như câu người già nói, không như văn dịch. Không "vậy mà", "thế nhưng", "chính là", "đó là khi", "hãy", "đừng" mở đầu.
 - Gọt tới khi không bỏ được chữ nào nữa. Câu ngắn hơn mà giữ được ý thì luôn tốt hơn.
+- ĐỌC MỘT LẦN PHẢI HIỂU NGAY: không chơi chữ mập mờ, không ghép cụm lạ ("tiền của ngày hôm qua"), hai vế cân nhau và nói về cùng một thứ đem so.
 - Tự hỏi: người đọc có muốn chụp màn hình gửi cho ai đó không? Nếu không, bỏ.
 CÂU DỞ (đừng viết kiểu này):
 - "Đồng tiền vốn chỉ là khách trọ ghé qua ví vài hôm rồi sang túi người khác, vậy mà có người đem cả tình máu mủ ra thế chấp để giữ chân một vị khách qua đường." (quá dài, hai ẩn dụ chồng nhau, "vậy mà có người" lên lớp)
@@ -1338,7 +1339,7 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
   // ---- Làm miễn phí bằng ChatGPT: (1) lấy câu lệnh soạn sẵn, (2) dán câu trả lời vào để nhập kịch bản (không gọi AI)
   if (p === '/api/ngam/lenh' && req.method === 'POST') {
     const b = await req.json().catch(() => ({}));
-    const cau = String(b.cau || '').trim().slice(0, 600);
+    const cau = b.moi ? '' : String(b.cau || '').trim().slice(0, 600);      // moi: bảo ChatGPT nghĩ câu mới, bỏ qua câu trong ô
     const sec = Math.max(15, Math.min(90, Math.round(+b.giay || 45)));
     const nh = ngNhip(sec, cau || Array(18).fill('x').join(' '), false);   // chưa có câu: ước câu ngẫm ~18 chữ
     const dd = NG_DD[b.do_dai] || NG_DD.ngan;
@@ -1358,7 +1359,7 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
   if (p === '/api/ngam/nhap' && req.method === 'POST') {
     const b = await req.json().catch(() => ({}));
     let j; try { j = ngJson(String(b.text || '')); } catch { return err('Chưa đọc được. Hãy copy TOÀN BỘ câu trả lời của ChatGPT (cả phần ```json) rồi dán lại.'); }
-    const cau = String(b.cau || j.cau_ngam || '').trim().replace(/^["“]|["”]$/g, '').slice(0, 600);
+    const cau = String(j.cau_ngam || b.cau || '').trim().replace(/^["“]|["”]$/g, '').slice(0, 600);   // luôn lấy câu ChatGPT vừa viết
     if (cau.length < 5) return err('Trong câu trả lời chưa có câu ngẫm ("cau_ngam").');
     const sec = Math.max(15, Math.min(90, Math.round(+b.giay || 45)));
     const ch = ngChuanHoa(j, cau, ngNhip(sec, cau, j.ket_kieu === 'khung_lang'));
