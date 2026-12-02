@@ -1085,8 +1085,18 @@ TRẢ VỀ DUY NHẤT JSON: {"items": [{"cau": "...", "y_tuong": "...", "diem": 
 Trong mọi chuỗi, KHÔNG dùng dấu nháy kép thẳng; cần trích thì dùng “ ” hoặc ' '.`;
 // NGẪM viết bằng Claude (giỏi tiếng Việt văn chương); thiếu khóa hoặc lỗi thì quay về Gemini
 async function aiNgam(env, sys, user) {
+  let loiC = '';
   if (env.CLAUDE_KEY) {
     try { return await aiClaude(env, sys, user, false, null, { maxTokens: 6000 }); }
+    catch (e) { loiC = String(e.message || e); console.log('Claude lỗi, chuyển Gemini:', loiC); }
+  } else loiC = 'chưa cài khóa CLAUDE_KEY';
+  try { return await aiGemini(env, sys, user); }
+  catch (e) {
+    const g = String(e.message || e);
+    const vg = /prepayment|credits are depleted|billing/i.test(g) ? 'khóa Gemini đã hết tiền nạp trước (vào aistudio.google.com → Billing để nạp thêm)' : g;
+    throw new Error('Claude: ' + loiC.slice(0, 160) + ' | Gemini: ' + vg.slice(0, 160));
+  }
+}
     catch (e) { console.log('Claude lỗi, chuyển Gemini:', e.message); }
   }
   return aiGemini(env, sys, user);
