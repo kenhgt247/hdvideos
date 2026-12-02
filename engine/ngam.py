@@ -11,12 +11,13 @@ job = {
 """
 import json, math, os, re, subprocess, sys, tempfile, time, traceback, wave
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import engine as E  # noqa: E402
-import tintuc as T  # noqa: E402
+import tintuc as T
+import amthanh as A  # noqa: E402
 import bantin as B  # noqa: E402
 from tintuc import F, plain, SR  # noqa: E402
 
@@ -452,10 +453,10 @@ def chunks(text, n=7):
     out, cur = [], []
     for w in words:
         cur.append(w)
-        if len(cur) >= n or (len(cur) >= 3 and re.search(r'[,.;:!?…]$', w)):
+        if len(cur) >= n or (len(cur) >= min(3, n - 1) and re.search(r'[,.;:!?…]$', w)):
             out.append(' '.join(cur)); cur = []
     if cur:
-        if out and len(cur) <= 2:
+        if out and len(cur) <= (1 if n <= 4 else 2):
             out[-1] += ' ' + ' '.join(cur)
         else:
             out.append(' '.join(cur))
@@ -463,6 +464,10 @@ def chunks(text, n=7):
 
 
 # ------------------------------------------------------------------ nhạc nền nhẹ nhàng
+# Hiệu ứng biểu cảm kiểu hoạt hình theo cảm xúc: ? suy nghĩ, ! ngạc nhiên, giọt mồ hôi bối rối/buồn, lấp lánh khi vui
+FX_MAP = {'suy_nghi': 'hoi', 'ngac_nhien': 'cham', 'so_hai': 'giot', 'buon_ba': 'giot', 'khoc': 'giot', 'cuoi_lon': 'sao', 'vui_ve': 'sao'}
+
+
 def calm_bed(n, seed=5):
     out = np.zeros(n + SR, np.float32)
     bpm = 72
@@ -599,14 +604,24 @@ def build(job, out_dir, log=print):
         tracks.append(seg); starts.append(acc); acc += dur
     total = acc
     voice = np.concatenate(tracks)
-    mix = voice * 1.1
-    if job.get('nen_am', True) is not False:
-        mix += calm_bed(len(mix)) * 0.45
-    mix *= min(1.0, 30000 / (float(np.abs(mix).max()) or 1))
     audio = os.path.join(tmp, 'mix.wav')
-    with wave.open(audio, 'wb') as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
-        w.writeframes(mix.astype(np.int16).tobytes())
+    sfx_ev = []                                              # (giây, tên tiếng động, độ to) — điền khi biết góc máy, hiệu ứng
+
+    def write_mix():
+        """Giọng + nhạc piano tự hạ khi có giọng + tiếng động nhẹ → mix.wav (chuẩn âm lượng làm ở bước ghép)."""
+        mix = voice.astype(np.float32) * 1.0
+        if job.get('nen_am', True) is not False:
+            if pup:
+                bed = A.piano_bed(len(mix), SR) * A.duck(voice, SR) * 2600
+            else:
+                bed = calm_bed(len(mix)) * 0.45
+            mix += bed
+        for t_, nm, g in sfx_ev:
+            A.place(mix, A.sfx(nm, SR) * 12000, t_, SR, g)
+        mix *= min(1.0, 30000 / (float(np.abs(mix).max()) or 1))
+        with wave.open(audio, 'wb') as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+            w.writeframes(mix.astype(np.int16).tobytes())
     hop = SR // FPS
     nfr = int(total * FPS)
     env = np.array([np.sqrt(np.mean(voice[i * hop:(i + 1) * hop] ** 2)) if (i + 1) * hop <= len(voice) else 0 for i in range(nfr)])
@@ -697,6 +712,22 @@ def build(job, out_dir, log=print):
         for k_, it in enumerate(items):
             cur_cam = it.get('goc_may') or (cur_cam if k_ else 'toan')
             it['cam'] = 'toan' if it.get('ket') else cur_cam
+        # tiếng động: vút nhẹ khi đổi góc máy, pốp/giọt/lấp lánh theo hiệu ứng biểu cảm, dâng + chuông ở câu ngẫm
+        for k_, it in enumerate(items):
+            if k_ and it['cam'] != items[k_ - 1]['cam'] and not it.get('ket'):
+                sfx_ev.append((starts[k_] - 0.12, 'whoosh', 0.22))
+            if it.get('intro') or it.get('ket'):
+                continue
+            for ai in ('ong', 'be'):
+                sp_ = it['ai'] == ai and not it.get('im')
+                kind = FX_MAP.get((it['cam_xuc'] if sp_ else it.get('nghe')) or '')
+                if kind:
+                    sfx_ev.append((starts[k_] + (0.15 if it['ai'] == ai else 0.6), {'hoi': 'pop', 'cham': 'pop', 'giot': 'giot', 'sao': 'sao'}[kind], 0.3))
+        for k_, it in enumerate(items):
+            if it.get('ket'):
+                if starts[k_] > 2:
+                    sfx_ev.append((starts[k_] - 1.5, 'riser', 0.3))
+                sfx_ev.append((starts[k_] + (0.35 if it.get('im') else it['lead']), 'chime', 0.4))
         shadow = Image.new('RGBA', (400, 70), (0, 0, 0, 0))
         ImageDraw.Draw(shadow).ellipse((20, 15, 380, 55), fill=(0, 0, 0, 90))
         shadow = shadow.filter(ImageFilter.GaussianBlur(9))
@@ -740,7 +771,41 @@ def build(job, out_dir, log=print):
         sub_cache[key] = im
         return im
     for it in items:
-        it['chunks'] = chunks(it['loi'])
+        it['chunks'] = chunks(it['loi'], 4 if pup else 7)          # tràn màn hình: 3–4 chữ một lần, hợp nhịp lướt điện thoại
+    # ---- Câu ngẫm kiểu trích dẫn: chữ có chân nghiêng to giữa khung, ngoặc vàng đồng, từng chữ hiện theo lời ông đọc
+    QF = None
+    if pup and ket:
+        try:
+            QF = ImageFont.truetype(os.path.join(HERE, 'assets', 'fonts', 'Lora-Italic-Variable.ttf'), 78)
+            try:
+                QF.set_variation_by_axes([600])
+            except Exception:
+                pass
+        except Exception as e:
+            print('Không nạp được font trích dẫn:', e)
+    q_words = []                                               # (ảnh chữ, x, y)
+    q_box = (0, 0)
+    if QF is not None:
+        lines = B.T_wrap(ket, QF, 860, 8)
+        lh = 104
+        y0q = 0
+        for li, ln in enumerate(lines):
+            ws = ln.split()
+            lw = QF.getlength(ln)
+            x = (W - lw) / 2
+            for w_ in ws:
+                ww = int(QF.getlength(w_)) + 30
+                im = Image.new('RGBA', (ww, lh + 30), (0, 0, 0, 0))
+                ImageDraw.Draw(im).text((10, 8), w_, font=QF, fill=(245, 241, 232), stroke_width=2, stroke_fill=(30, 24, 16))
+                q_words.append((im, int(x) - 10, y0q + li * lh))
+                x += QF.getlength(w_ + ' ')
+        q_box = (len(lines) * lh, lines)
+        QM = ImageFont.truetype(os.path.join(HERE, 'assets', 'fonts', 'Lora-Italic-Variable.ttf'), 170)
+        q_marks = []
+        for ch_ in ('“', '”'):
+            im = Image.new('RGBA', (140, 170), (0, 0, 0, 0))
+            ImageDraw.Draw(im).text((8, -20), ch_, font=QM, fill=(212, 175, 55))
+            q_marks.append(im)
     quote_card = None
     if ket:
         f = F(52, 'Bold')
@@ -843,7 +908,7 @@ def build(job, out_dir, log=print):
         return pup.dong(ten, tc, k, flip)
 
     # ---- Hiệu ứng biểu cảm (kiểu hoạt hình): ? suy nghĩ, ! ngạc nhiên, giọt mồ hôi bối rối/buồn, lấp lánh khi vui
-    FX_OF = {'suy_nghi': 'hoi', 'ngac_nhien': 'cham', 'so_hai': 'giot', 'buon_ba': 'giot', 'khoc': 'giot', 'cuoi_lon': 'sao', 'vui_ve': 'sao'}
+    FX_OF = FX_MAP
     fx_cache = {}
 
     def fx_img(kind, size):
@@ -918,8 +983,8 @@ def build(job, out_dir, log=print):
     def pup_frame(fi, t, i, it, st, talk):
         sc = (0.8 if it.get('ket') else 1.0) * GK
         z, vx0, vy0 = cam_of(it, sc)
-        if it['cam'] == 'toan':                                       # đẩy máy rất chậm trong cảnh toàn
-            zz = z * (1.0 + 0.03 * min(1.0, st / max(1.0, it['dur'])))
+        if it['cam'] == 'toan':                                       # đẩy máy rất chậm trong cảnh toàn; câu ngẫm đẩy rõ hơn (1,10×)
+            zz = z * (1.0 + (0.10 * min(1.0, st / 6.0) if it.get('ket') else 0.03 * min(1.0, st / max(1.0, it['dur']))))
             vx0 += (W / z - W / zz) / 2; vy0 += (H / z - H / zz)
             z = zz
         src = wsoft if z > 1.3 else wimg
@@ -1014,7 +1079,38 @@ def build(job, out_dir, log=print):
             if a_ < 1:
                 ti = title.copy(); ti.putalpha(ti.getchannel('A').point(lambda v: int(v * a_)))
             base.alpha_composite(ti, (0, 330))
-        if it.get('ket'):
+        if it.get('ket') and q_words:
+            q0 = 0.25 if it.get('im') else max(0.0, it['lead'] - 0.2)          # cảnh sau tối và mờ dần
+            k = min(1.0, max(0.0, (st - q0) / 0.8))
+            if k > 0:
+                base = base.filter(ImageFilter.GaussianBlur(8 * k)) if k > 0.05 else base
+                base.alpha_composite(Image.new('RGBA', base.size, (8, 6, 4, int(255 * 0.62 * k))))
+                hq = q_box[0]
+                top = int(H * 0.40 - hq / 2)
+                # từng chữ hiện theo lời đọc (khung lặng: hiện dần trong 2,5 giây)
+                if it.get('im'):
+                    p_ = (st - q0 - 0.3) / 2.5
+                else:
+                    p_ = (st - it['lead']) / max(0.5, it['vd'])
+                n_ = len(q_words)
+                for j_, (im_, x_, y_) in enumerate(q_words):
+                    a_ = min(1.0, max(0.0, (p_ * n_ - j_ + 0.6) / 1.2))
+                    if a_ <= 0:
+                        break
+                    wim = im_ if a_ >= 1 else im_.copy()
+                    if a_ < 1:
+                        wim.putalpha(wim.getchannel('A').point(lambda v, a_=a_: int(v * a_)))
+                    base.alpha_composite(wim, (x_, top + y_ + int(14 * (1 - a_))))
+                mk = q_marks[0].copy(); mk.putalpha(mk.getchannel('A').point(lambda v: int(v * k)))
+                base.alpha_composite(mk, (70, top - 120))
+                if p_ >= 1:
+                    mk2 = q_marks[1].copy(); a2 = min(1.0, (p_ - 1) * 3 + 0.3)
+                    mk2.putalpha(mk2.getchannel('A').point(lambda v: int(v * a2)))
+                    base.alpha_composite(mk2, (W - 210, top + hq - 40))
+                    ca = min(1.0, (p_ - 1) * 2 + 0.2)
+                    cc = cta.copy(); cc.putalpha(cc.getchannel('A').point(lambda v: int(v * ca)))
+                    base.alpha_composite(cc, (0, top + hq + 90))
+        elif it.get('ket'):
             if quote_card is not None:
                 k = min(1.0, st / 0.45)
                 qc = quote_card.resize((max(1, int(quote_card.width * (0.9 + 0.1 * k))), max(1, int(quote_card.height * (0.9 + 0.1 * k)))), Image.BILINEAR)
@@ -1130,7 +1226,11 @@ def build(job, out_dir, log=print):
     if p.wait() != 0:
         raise E.VideoError('ffmpeg lỗi: ' + p.stderr.read().decode('utf-8', 'ignore')[-500:])
     out = os.path.join(out_dir, 'video.mp4')
-    E.run_ff(['-i', silent, '-i', audio, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', out])
+    write_mix()
+    chuan = os.path.join(tmp, 'mix_chuan.wav')
+    if A.loudnorm(E.ffmpeg_exe(), audio, chuan):              # âm lượng chuẩn −14 LUFS như Facebook/TikTok
+        audio = chuan
+    E.run_ff(['-i', silent, '-i', audio, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out])
     link = ng.get('link') or 'https://www.ngam.blog'
     tit = ' '.join(tt)
     cau = plain(ng.get('cau') or ket)
