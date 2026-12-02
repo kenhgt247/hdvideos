@@ -786,24 +786,35 @@ def build(job, out_dir, log=print):
     def wpt(x, y):
         return WXO + WS * x, WYO + WS * y
 
+    UW = W - 140                                                    # bề ngang không bị cột nút like/bình luận (Facebook, TikTok) che
+
+    def xpos(ai, it):
+        """Chỗ đứng (tỉ lệ bề ngang sân khấu): hai ông cháu đứng gần như đang nói chuyện thật."""
+        if it.get('ket'):
+            return 0.31 if ai == 'ong' else 0.69
+        return 0.35 if ai == 'ong' else 0.67
+
     def cam_of(it, sc):
         """(độ phóng z, x0, y0) của khung nhìn W/z x H/z trong toạ độ thế giới; máy bám người nói."""
         c = it['cam']
-        fx = {a_: wpt(PW * ((0.27 if not it.get('ket') else 0.24) if a_ == 'ong' else (0.72 if not it.get('ket') else 0.76)), GY) for a_ in ('ong', 'be')}
+        fx = {a_: wpt(PW * xpos(a_, it), GY) for a_ in ('ong', 'be')}
         hh = {a_: pup.size(a_, it['p3_' + a_])[1] * sc * WS for a_ in ('ong', 'be')}
+        # bề ngang hai người (kể cả gậy, tay đưa ra) và phần màn hình không bị cột nút bên phải che
+        left, right = fx['ong'][0] - 175 * sc * WS, fx['be'][0] + 150 * sc * WS
+        mid = (left + right) / 2
         if c == 'can':
             z = 1.9
             sp = it['ai']
-            hx, hy = fx[sp][0] + (0.25 if sp == 'ong' else -0.25) * W / z / 2, fx[sp][1] - hh[sp] * 0.86
-            x0, y0 = hx - W / z / 2, hy - H / z * 0.42
+            hx, hy = fx[sp][0] + (0.12 if sp == 'ong' else -0.12) * W / z, fx[sp][1] - hh[sp] * 0.86
+            x0, y0 = hx - UW / z / 2, hy - H / z * 0.42
         elif c == 'trung':
-            z = 1.45
+            z = max(1.15, min(1.45, 0.88 * UW / (right - left)))
             top = min(fx[a_][1] - hh[a_] for a_ in ('ong', 'be'))
-            x0, y0 = (fx['ong'][0] + fx['be'][0]) / 2 - W / z / 2, top - H / z * 0.26
+            x0, y0 = mid - UW / z / 2, top - H / z * 0.24
         else:
-            z = 1.28                                                  # toàn cảnh: hai ông cháu chiếm hơn nửa màn hình
-            x0 = (fx['ong'][0] + fx['be'][0]) / 2 - W / z / 2
-            y0 = max(fx['ong'][1], fx['be'][1]) + 70 - H / z
+            z = 1.12                                                  # toàn cảnh: thấy cả hai người và khung cảnh
+            x0 = mid - UW / z / 2
+            y0 = max(fx['ong'][1], fx['be'][1]) + 80 - H / z
         return z, min(max(0.0, x0), W - W / z), min(max(0.0, y0), WH - H / z)
 
     GY, GK = GROUND.get(scene, (PH - 36, 1.0))
@@ -927,7 +938,7 @@ def build(job, out_dir, log=print):
             ph = 0.0 if ai == 'ong' else 1.7
             k = sc * z * (1 + round(0.006 * math.sin(t * 2 * math.pi / 3.4 + ph) / 0.003) * 0.003)   # thở
             bob = 2.5 * z * math.sin(t * 2 * math.pi * 1.6) if speaking and talk else 0
-            wx = PW * ((0.27 if not it.get('ket') else 0.24) if ai == 'ong' else (0.72 if not it.get('ket') else 0.76))
+            wx = PW * xpos(ai, it)
             sx, sy = (wx - x0) * z, (GY - y0) * z                      # chân nhân vật trên màn hình
             # --- đi bộ: (hệ số hiện dáng đứng, khung đi, vị trí x thế giới, quay trái?)
             wk = None
