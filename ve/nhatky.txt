@@ -1,11 +1,11 @@
 da co nen_san_vuon
-OK ve/ra/nen_hien_nha.png
+da co nen_hien_nha
 da co nen_thien_nhien
 da co nen_phong
 da co nen_duong
 da co nen_pho
-OK ve/ra/nen_cafe.png
-OK ve/ra/nen_san_khau.png
+da co nen_cafe
+da co nen_san_khau
 da co O02_nham
 da co O02_ngam
 da co O02_he
@@ -62,3 +62,11 @@ da co B09_ngam
 da co B09_he
 da co B09_a
 da co B09_o
+OK ve/ra/doc_san_vuon.png
+OK ve/ra/doc_hien_nha.png
+OK ve/ra/doc_thien_nhien.png
+OK ve/ra/doc_phong.png
+OK ve/ra/doc_duong.png
+OK ve/ra/doc_pho.png
+OK ve/ra/doc_cafe.png
+OK ve/ra/doc_san_khau.png
