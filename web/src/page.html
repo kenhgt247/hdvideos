@@ -522,6 +522,7 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
     <textarea id="ngCau" rows="3" style="min-height:0" placeholder="Chọn một câu AI nghĩ ở trên, hoặc tự gõ câu của bạn"></textarea>
     <div class="row" style="margin-top:6px"><button class="btn sm" id="ngCopyCau" style="flex:1">📋 Copy câu</button><select id="ngGiay" style="flex:1"><option value="15">15 giây</option><option value="30">30 giây</option><option value="45" selected>45 giây</option><option value="60">60 giây</option><option value="75">75 giây</option><option value="90">90 giây</option></select></div>
     <button class="btn main" id="ngViet">🎬 VIẾT KỊCH BẢN &amp; ĐẠO DIỄN</button>
+    <button class="btn" id="ngTuViet" style="margin-top:8px">✍️ Tự viết hội thoại (không cần AI)</button>
   </div>
   <div class="card hide" id="ngEdit">
     <h2>Hội thoại ông – cháu</h2>
@@ -2415,6 +2416,21 @@ $('ngSangTac').onclick = async () => {
       : '<div class="empty">Các câu AI nghĩ đều trùng ý với kho hoặc chưa đạt, bấm lại nhé.</div>');
   } catch (e) { toast(e.message, 6000); }
   b.disabled = false; b.textContent = '✨ AI NGHĨ CÂU HAY';
+};
+// Tự viết: mở khung hội thoại với câu đã chọn, không gọi AI (dùng được cả khi hết tiền AI)
+$('ngTuViet').onclick = () => {
+  const cau = $('ngCau').value.trim();
+  if (!cau) { toast('Hãy gõ hoặc dán một câu trước'); return; }
+  const w = cau.replace(/[“”"]/g, '').split(/\s+/);
+  NG.cau = cau; NG.ket = cau; NG.t1 = w.slice(0, 3).join(' '); NG.t2 = w.slice(3, 6).join(' ');
+  NG.ket_kieu = 'ong_doc'; NG.mo_dau = ''; NG.ket_di = false;
+  NG.thoai = [{ ai: 'be', loi: '', cam_xuc: 'ngac_nhien', nghe: 'binh_thuong', dang: '', dang_nghe: '', goc_may: 'toan', lang: 0 },
+              { ai: 'ong', loi: '', cam_xuc: 'dang_noi', nghe: 'suy_nghi', dang: '', dang_nghe: '', goc_may: '', lang: 0 }];
+  $('ngT1').value = NG.t1; $('ngT2').value = NG.t2; $('ngKet').value = NG.ket; $('ngKK').value = 'ong_doc';
+  $('ngMoDi').checked = false; $('ngKetDi').checked = false; $('ngCanhBao').textContent = 'Gõ lời thoại vào từng ô, bấm ➕ để thêm lượt. Câu ngẫm đặt sẵn ở cuối.';
+  $('ngBC').value = NG.boi_canh || 'san_vuon';
+  ngDraw(); ngSave(); $('ngEdit').classList.remove('hide');
+  $('ngEdit').scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 $('ngViet').onclick = async () => {
   const cau = $('ngCau').value.trim();
