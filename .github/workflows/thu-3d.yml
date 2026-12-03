@@ -2,6 +2,8 @@ name: Thu anh dong 3D (tam)
 on:
   push:
     branches: [thu-3d]
+permissions:
+  contents: write
 jobs:
   thu:
     runs-on: ubuntu-latest
@@ -19,6 +21,7 @@ jobs:
         env:
           PIXABAY_KEY: ${{ secrets.PIXABAY_KEY }}
           PEXELS_KEY: ${{ secrets.PEXELS_KEY }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           python render.py tools/job_thu_3d.json out3d 2>&1 | grep -v "Đang dựng hình" | tail -15
           python -c "import json;j=json.load(open('tools/job_thu_3d.json'));j['phang']=True;json.dump(j,open('/tmp/j2.json','w'),ensure_ascii=False)"
@@ -28,15 +31,24 @@ jobs:
           mkdir -p ketqua
           cp out3d/*.mp4 ketqua/ban_3d.mp4 || true
           cp outphang/*.mp4 ketqua/ban_phang.mp4 || true
+          FF=$(python -c "import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())")
+          $FF -nostdin -loglevel error -y -i ketqua/ban_phang.mp4 -i ketqua/ban_3d.mp4 -filter_complex "[0:v]scale=540:960[a];[1:v]scale=540:960[b];[a][b]hstack=inputs=2[v]" -map "[v]" -map 1:a -shortest -c:v libx264 -crf 24 -preset veryfast -c:a aac so_sanh.mp4
           python - <<'PY'
-          import sys; sys.path.insert(0,'engine')
-          import numpy as np, chieusau as C
+          import sys, os; sys.path.insert(0,'engine')
+          import numpy as np, bantin as B, chieusau as C, tintuc as T
           from PIL import Image
-          import glob
-          ims=sorted(glob.glob('/tmp/**/tin*/*.jpg',recursive=True))[:1]
-          print('anh mau', ims)
+          os.makedirs('/tmp/anh', exist_ok=True)
+          ims=[p for p in T.stock_photos(['rice terraces','lantern street night','old town street'], '/tmp/anh', print) if p]
+          print('anh', ims[:6])
+          rows=[]
+          for p in ims[:3]:
+              try:
+                  ph=B.prep(p,1080,1920); a=C.Anh3D(ph,1080,1920)
+                  d=Image.fromarray((a.d*255).astype(np.uint8)).convert('RGB').resize((270,480))
+                  r=Image.new('RGB',(270*4,480)); r.paste(ph.resize((270,480)),(0,0)); r.paste(d,(270,0))
+                  r.paste(a.frame(0,0).resize((270,480)),(540,0)); r.paste(a.frame(1,0).resize((270,480)),(810,0)); rows.append(r)
+              except Exception as e: print('loi',p,e)
+          if rows:
+              c=Image.new('RGB',(1080,480*len(rows))); [c.paste(r,(0,i*480)) for i,r in enumerate(rows)]; c.save('do_sau.jpg',quality=85)
           PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ket-qua-3d
-          path: ketqua/
+          gh release create "thu3d-${{ github.run_id }}" so_sanh.mp4 do_sau.jpg --prerelease --title "Thu anh dong 3D" --notes "Tam, xoa duoc" || true
