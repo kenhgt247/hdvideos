@@ -1,0 +1,42 @@
+name: Thu anh dong 3D (tam)
+on:
+  push:
+    branches: [thu-3d]
+jobs:
+  thu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - name: Tai mo hinh do sau
+        run: |
+          mkdir -p engine/models
+          curl -fsSL --retry 3 -o engine/models/depth_small.onnx https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model.onnx
+          ls -la engine/models
+      - name: Dung ban 3D va ban phang
+        env:
+          PIXABAY_KEY: ${{ secrets.PIXABAY_KEY }}
+          PEXELS_KEY: ${{ secrets.PEXELS_KEY }}
+        run: |
+          python render.py tools/job_thu_3d.json out3d 2>&1 | grep -v "Đang dựng hình" | tail -15
+          python -c "import json;j=json.load(open('tools/job_thu_3d.json'));j['phang']=True;json.dump(j,open('/tmp/j2.json','w'),ensure_ascii=False)"
+          python render.py /tmp/j2.json outphang 2>&1 | grep -v "Đang dựng hình" | tail -5
+          cat out3d/info.json | head -c 600; echo
+          ls -la out3d outphang
+          mkdir -p ketqua
+          cp out3d/*.mp4 ketqua/ban_3d.mp4 || true
+          cp outphang/*.mp4 ketqua/ban_phang.mp4 || true
+          python - <<'PY'
+          import sys; sys.path.insert(0,'engine')
+          import numpy as np, chieusau as C
+          from PIL import Image
+          import glob
+          ims=sorted(glob.glob('/tmp/**/tin*/*.jpg',recursive=True))[:1]
+          print('anh mau', ims)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ket-qua-3d
+          path: ketqua/
