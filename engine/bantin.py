@@ -19,7 +19,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import engine as E  # noqa: E402
 import tintuc as T
-import the_tin as TT  # noqa: E402
+import the_tin as TT
+import chieusau as CS  # noqa: E402
 from tintuc import F, plain, tokens, pill, YELLOW, RED, WHITE, SR  # noqa: E402
 
 FPS = 30
@@ -486,6 +487,8 @@ def build(job, out_dir, log=print):
             except Exception as e:
                 log('Ảnh lỗi: %s' % e)
         item_ph.append(imgs)
+    if any(item_ph) and not job.get('phang'):
+        log('Ảnh chuyển động 3D: ' + ('độ sâu bằng AI' if CS.co_mo_hinh() else 'độ sâu ước lượng (chưa có mô hình)'))
     for i, sc in enumerate(scenes):
         k = sc['k']
         if k >= 0 and item_ph[k]:
@@ -558,7 +561,8 @@ def build(job, out_dir, log=print):
             return trans_frame(i, st / sc['dur'])
         if sc['photo'] is not None:
             k = 0.5 if cover else min(1.0, st / sc['dur'])
-            base = kb(sc['photo'], W, H, k, i % 2 == 1).convert('RGBA')
+            a3 = None if job.get('phang') else CS.anh3d(sc['photo'], W, H)   # ảnh chuyển động 3D (đoán độ sâu)
+            base = (a3.frame(k, i) if a3 is not None else kb(sc['photo'], W, H, k, i % 2 == 1)).convert('RGBA')
         else:
             base = bg.convert('RGBA')
         base.alpha_composite(shade)
