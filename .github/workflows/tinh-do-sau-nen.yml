@@ -1,0 +1,26 @@
+name: Tinh do sau nen Ngam (tam)
+on:
+  push:
+    branches: [ngam-3d]
+    paths: [tools/tinh_do_sau_nen.py]
+permissions:
+  contents: write
+jobs:
+  tinh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install numpy pillow opencv-python-headless onnxruntime
+      - name: Tai mo hinh
+        run: |
+          mkdir -p engine/models
+          curl -fsSL --retry 3 -o engine/models/depth_small.onnx https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model.onnx
+      - run: python tools/tinh_do_sau_nen.py
+      - name: Luu ket qua vao nhanh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add engine/nv3d/sau_doc_*.png
+          git commit -m "Ban do do sau cho nen Video Ngam (Depth Anything V2 Small)" && git push

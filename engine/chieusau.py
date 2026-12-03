@@ -59,14 +59,25 @@ def _do_sau_ai(rgb):
     if s is None:
         return None
     H, W = rgb.shape[:2]
-    N = 518                                               # bội của 14, kích thước mô hình được huấn luyện
-    x = cv2.resize(rgb, (N, N), interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0
-    x = (x - np.array([0.485, 0.456, 0.406], np.float32)) / np.array([0.229, 0.224, 0.225], np.float32)
-    x = x.transpose(2, 0, 1)[None].astype(np.float32)
     inp = s.get_inputs()[0]
-    if 'float16' in (inp.type or ''):
-        x = x.astype(np.float16)
-    out = s.run(None, {inp.name: x})[0]
+    # cạnh ngắn 518 (kích thước mô hình được huấn luyện), giữ tỉ lệ ảnh, làm tròn bội của 14; lỗi thì ép vuông
+    r = max(W, H) / min(W, H)
+    L = int(min(1036, round(518 * r / 14) * 14))
+    sizes = [((518, L) if W < H else (L, 518)), (518, 518)]
+    out = None
+    for (nw, nh) in sizes:
+        x = cv2.resize(rgb, (nw, nh), interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0
+        x = (x - np.array([0.485, 0.456, 0.406], np.float32)) / np.array([0.229, 0.224, 0.225], np.float32)
+        x = x.transpose(2, 0, 1)[None].astype(np.float32)
+        if 'float16' in (inp.type or ''):
+            x = x.astype(np.float16)
+        try:
+            out = s.run(None, {inp.name: x})[0]
+            break
+        except Exception as e:
+            print('Kích thước %dx%d không chạy được, thử cách khác:' % (nw, nh), str(e)[:120])
+    if out is None:
+        return None
     d = np.squeeze(np.asarray(out, np.float32))
     if d.ndim != 2:
         return None
@@ -150,3 +161,13 @@ def anh3d(photo, W, H):
     if key not in _CACHE:
         _CACHE[key] = Anh3D(photo, W, H)
     return _CACHE[key]
+
+
+def do_sau_anh(rgb):
+    """Độ sâu thô (1 = gần) cho ảnh bất kỳ: AI nếu có mô hình, không thì ước lượng. Trả (độ sâu, có_AI)."""
+    d = None
+    try:
+        d = _do_sau_ai(rgb)
+    except Exception as e:
+        print('Đoán độ sâu lỗi:', e)
+    return (d, True) if d is not None else (_do_sau_uoc_luong(rgb), False)
