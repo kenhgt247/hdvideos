@@ -747,12 +747,19 @@ function parseAi(text) {
 }
 async function aiGemini(env, sys, user) {
   let last = '';
-  for (const model of ['gemini-flash-latest', 'gemini-3.5-flash-lite']) {
-    const r = await aiFetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text: user }] }],
-        generationConfig: { maxOutputTokens: 32768 } }),
-    });
+  // Gemini miễn phí hay báo "quá tải" (503) trong chốc lát: thử lại 1 lần rồi chuyển sang mẫu khác
+  const MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
+  for (const [mi, model] of MODELS.entries()) {
+    let r;
+    for (let lan = 0; lan < 2; lan++) {
+      r = await aiFetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text: user }] }],
+          generationConfig: { maxOutputTokens: 32768 } }),
+      });
+      if (r.status !== 503 && r.status !== 500) break;
+      if (lan === 0) await new Promise(ok => setTimeout(ok, 2000));
+    }
     const d = await r.json().catch(() => ({}));
     if (r.ok) {
       const parts = (((d.candidates || [])[0] || {}).content || {}).parts || [];
@@ -768,6 +775,7 @@ async function aiGemini(env, sys, user) {
     last = (d.error && d.error.message) || ('Gemini lỗi ' + r.status);
     if (/location is not supported/i.test(last)) last = 'Gemini chưa hỗ trợ vị trí máy chủ hiện tại. Báo admin kiểm tra cài đặt vùng (AI_REGION).';
     if (r.status === 429) last = 'Gemini miễn phí đã hết lượt hôm nay (hoặc gọi quá nhanh). Thử lại sau ít phút, hoặc dùng "Viết có kiểm chứng".';
+    if (r.status === 503 || /high demand|overloaded/i.test(last)) last = 'Máy chủ Gemini đang quá tải (đã thử ' + (mi + 1) + ' mẫu). Đợi vài phút rồi bấm lại.';
     if (![404, 429, 500, 503].includes(r.status)) break;
   }
   throw new Error(last);
@@ -845,8 +853,15 @@ function tinSourceName(link, siteName) {
   if (siteName && siteName.length <= 40) return siteName.trim();
   return h;
 }
+// Ký tự viết bằng tên (vd Thanh Niên viết "t&ugrave;" = "tù")
+const HTML_TEN = { nbsp: ' ', ndash: '–', mdash: '—', hellip: '…', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', laquo: '«', raquo: '»', middot: '·', deg: '°', times: '×', copy: '©' };
+for (const [b, v] of Object.entries({ a: 'aàáâã', e: 'eèéê', i: 'iìí', o: 'oòóôõ', u: 'uùú', y: 'yý' })) {
+  const ten = ['', 'grave', 'acute', 'circ', 'tilde'];
+  const pos = b === 'e' ? [1, 2, 3] : b === 'i' ? [1, 2] : b === 'u' ? [1, 2] : b === 'y' ? [2] : [1, 2, 3, 4];
+  pos.forEach((k, j) => { const ch = v[j + 1]; HTML_TEN[b + ten[k]] = ch; HTML_TEN[b.toUpperCase() + ten[k]] = ch.toUpperCase(); });
+}
 function tinDecode(s) {
-  return String(s || '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+  return String(s || '').replace(/&([a-zA-Z]+);/g, (m, n) => HTML_TEN[n] || m).replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
     .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)));
 }
