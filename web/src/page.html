@@ -566,9 +566,10 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
     <div class="modes" id="btCheDo"><button data-c="60s" class="on">⏱ Đúng 60 giây<br><small>5–10 tin, Shorts/TikTok/Reels</small></button><button data-c="dai">🗞 Bản tin dài<br><small>10–15 tin, 3–5 phút</small></button></div>
     <div id="btSoBox"><label class="f" for="btSo">Số tin trong 60 giây</label>
     <select id="btSo"><option value="5">5 tin – tiêu đề + câu ý chính đầy đủ</option><option value="6" selected>6 tin – cân bằng (khuyên dùng)</option><option value="7">7 tin – tiêu đề + 1 câu ngắn</option><option value="10">10 tin – chỉ đọc tiêu đề</option></select></div>
-    <label class="f" for="btCd">🔥 Gợi ý tin nóng hôm nay</label>
-    <div class="row"><select id="btCd" style="flex:1"><option value="nong">🔥 Nóng nhất – trong nước & thế giới</option><option value="moi">Mới nhất</option><option value="noibat">Nổi bật</option><option value="thoisu">Thời sự – xã hội</option><option value="thegioi">Thế giới</option><option value="kinhdoanh">Kinh doanh</option><option value="phapluat">Pháp luật</option><option value="giaoduc">Giáo dục</option></select>
-      <button class="btn sm" id="btGoiy">Lấy tin</button></div>
+    <label class="f">🔥 Gợi ý tin nóng hôm nay</label>
+    <div id="btCds" style="display:flex;flex-wrap:wrap;gap:6px 12px"></div>
+    <div class="row" style="margin-top:6px"><button class="btn sm" id="btGoiy" style="flex:1">Lấy tin các mục đã chọn</button></div>
+    <div class="hint">Chọn được nhiều mục để trộn (vd Pháp luật + Thế giới). Tin đã tích được giữ lại khi lấy thêm mục khác.</div>
     <div id="btList" style="max-height:420px;overflow:auto;margin-top:8px"></div>
     <label class="f" for="btLinks">Hoặc dán link bài báo (mỗi dòng 1 link)</label>
     <textarea id="btLinks" rows="4" style="min-height:0" placeholder="https://vnexpress.net/...&#10;https://tuoitre.vn/..."></textarea>
@@ -2615,20 +2616,46 @@ function btChecked() { return [...document.querySelectorAll('#btList input:check
 function btCount() {
   const n = btChecked().length + $('btLinks').value.split('\n').filter(x => /^https?:\/\//.test(x.trim())).length;
   const m60 = (BT.che_do || '60s') === '60s', lim = m60 ? +$('btSo').value : 15;
-  $('btCount').textContent = n ? `Đã chọn ${n} tin${n > lim ? ` (chế độ này chỉ lấy ${lim} tin đầu)` : ''}.` : (m60 ? `Hãy chọn ${$('btSo').value} tin.` : '');
+  const dem = {};
+  btChecked().forEach(x => { const k = x._cd ? btMucTen(x._cd).toLowerCase() : 'khác'; dem[k] = (dem[k] || 0) + 1; });
+  const ct = Object.keys(dem).length > 1 ? ': ' + Object.entries(dem).map(([k, v]) => v + ' ' + k).join(', ') : '';
+  $('btCount').textContent = n ? `Đã chọn ${n} tin${ct}${n > lim ? ` (chế độ này chỉ lấy ${lim} tin đầu)` : ''}.` : (m60 ? `Hãy chọn ${$('btSo').value} tin.` : '');
 }
 $('btLinks').addEventListener('input', btCount);
+// Gợi ý tin: chọn nhiều mục cùng lúc, tin chia theo nhóm, giữ các tin đã tích khi lấy thêm
+const BT_MUC = [['nong', '🔥 Nóng nhất'], ['moi', '🆕 Mới nhất'], ['noibat', '⭐ Nổi bật'], ['thoisu', '📢 Thời sự'], ['thegioi', '🌍 Thế giới'],
+  ['kinhdoanh', '💰 Kinh doanh'], ['phapluat', '⚖️ Pháp luật'], ['giaoduc', '🎓 Giáo dục']];
+const btMucTen = cd => ((BT_MUC.find(x => x[0] === cd) || [])[1] || '').replace(/^[^\p{L}]+/u, '');
+(function () {
+  const on = store.get('bt_cds', ['nong']);
+  $('btCds').innerHTML = BT_MUC.map(([k, t]) => `<label class="chk" style="margin:0"><input type="checkbox" data-cd="${k}"${on.includes(k) ? ' checked' : ''}> ${t}</label>`).join('');
+  document.querySelectorAll('#btCds input').forEach(x => x.onchange = () => store.set('bt_cds', [...document.querySelectorAll('#btCds input:checked')].map(y => y.dataset.cd)));
+})();
+function btItem(it, i, checked) {
+  return `<label class="chk" style="align-items:flex-start;padding:8px 0;border-bottom:1px solid #eee;${it.da_dang && !checked ? 'opacity:.45' : ''}">
+      <input type="checkbox" data-i="${i}" style="margin-top:4px"${checked ? ' checked' : ''}><span><b>${it.nong ? '🔥'.repeat(Math.min(3, it.nong)) + ' ' : ''}${esc(it.title)}</b><br><small style="color:#777">${it._cd ? esc(btMucTen(it._cd)) + ' · ' : ''}${esc(it.nguon || '')}${it.t ? ' · ' + when(Math.floor(it.t / 1000)) : ''}${it.da_dang ? ' · <b style="color:#e2232b">✓ đã làm video</b>' : ''}</small></span></label>`;
+}
 $('btGoiy').onclick = async () => {
+  const cds = [...document.querySelectorAll('#btCds input:checked')].map(x => x.dataset.cd);
+  if (!cds.length) { toast('Hãy chọn ít nhất 1 mục'); return; }
   const b = $('btGoiy'); b.disabled = true; b.textContent = 'Đang lấy...';
   try {
-    const d = await api('/api/tin/goiy?cd=' + $('btCd').value);
-    BT_GOIY = d.items;
-    $('btList').innerHTML = d.items.length ? d.items.map((it, i) => `<label class="chk" style="align-items:flex-start;padding:8px 0;border-bottom:1px solid #eee;${it.da_dang ? 'opacity:.45' : ''}">
-      <input type="checkbox" data-i="${i}" style="margin-top:4px"><span><b>${it.nong ? '🔥'.repeat(Math.min(3, it.nong)) + ' ' : ''}${esc(it.title)}</b><br><small style="color:#777">${esc(it.nguon)}${it.t ? ' · ' + when(Math.floor(it.t / 1000)) : ''}${it.da_dang ? ' · <b style="color:#e2232b">✓ đã làm video</b>' : ''}</small></span></label>`).join('')
-      : '<div class="empty">Không lấy được tin từ mục này, thử mục khác.</div>';
+    const keep = btChecked();
+    const res = await Promise.all(cds.map(cd => api('/api/tin/goiy?cd=' + cd).then(d => ({ cd, items: d.items || [] })).catch(() => ({ cd, items: [] }))));
+    const seen = new Set(keep.map(x => x.link));
+    const groups = res.map(r => ({ cd: r.cd, items: r.items.filter(it => !seen.has(it.link) && seen.add(it.link)).map(it => ({ ...it, _cd: r.cd })) }));
+    BT_GOIY = [...keep, ...groups.flatMap(g => g.items)];
+    let i = 0, html = '';
+    if (keep.length) html += `<div class="hint" style="margin:6px 0 0"><b>✅ Đã chọn (${keep.length})</b></div>` + keep.map(it => btItem(it, i++, true)).join('');
+    for (const g of groups) {
+      html += `<div class="hint" style="margin:10px 0 0;position:sticky;top:0;background:#fff;padding:4px 0"><b>${esc((BT_MUC.find(x => x[0] === g.cd) || [])[1] || g.cd)}</b> · ${g.items.length} tin</div>`
+        + (g.items.length ? g.items.map(it => btItem(it, i++, false)).join('') : '<div class="empty">Không lấy được tin mục này.</div>');
+    }
+    $('btList').innerHTML = html;
     document.querySelectorAll('#btList input').forEach(x => x.onchange = btCount);
+    btCount();
   } catch (e) { toast(e.message, 5000); }
-  b.disabled = false; b.textContent = 'Lấy tin';
+  b.disabled = false; b.textContent = 'Lấy tin các mục đã chọn';
 };
 $('btRead').onclick = async () => {
   const picks = btChecked().map(x => ({ link: x.link, nguon: x.nguon, title: x.title, desc: x.desc }));
