@@ -149,9 +149,26 @@ def main():
         cfg, sha = read_cfg()
 
     n = int(cfg.get('so_tin') or 6)
-    goiy = web('/api/tin/goiy?cd=' + urllib.parse.quote(cfg.get('chu_de') or 'nong'))['items']
-    picks = chon_tin(goiy, n)
-    print('Chọn %d/%d tin:' % (len(picks), len(goiy)))
+    tron = {k: int(v) for k, v in (cfg.get('tron') or {}).items() if int(v or 0) > 0}
+    if not tron:
+        tron = {cfg.get('chu_de') or 'nong': n}
+    # Trộn chủ đề: lấy đúng số tin từng mục, bỏ tin trùng sự việc giữa các mục; mục nào thiếu thì bù bằng tin nóng
+    picks, goiy = [], []
+    for cd, k in tron.items():
+        g = web('/api/tin/goiy?cd=' + urllib.parse.quote(cd))['items']
+        goiy += g
+        g = [x for x in g if x['link'] not in {y['link'] for y in picks} and not any(sim(x['title'], y['title']) >= 0.45 for y in picks)]
+        got = chon_tin(g, k)
+        print('  Mục %s: %d/%d tin' % (cd, len(got), k))
+        picks += got
+    thieu = sum(tron.values()) - len(picks)
+    if thieu > 0:
+        g = [x for x in web('/api/tin/goiy?cd=nong')['items'] if x['link'] not in {y['link'] for y in picks}
+             and not any(sim(x['title'], y['title']) >= 0.45 for y in picks)]
+        bu = chon_tin(g, thieu)
+        print('  Bù %d tin nóng' % len(bu))
+        picks += bu
+    print('Chọn %d tin:' % len(picks))
     for x in picks:
         print('  -', x.get('nguon'), '|', x['title'], '| nóng', x.get('nong'))
     if len(picks) < 3:
