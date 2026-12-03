@@ -1553,8 +1553,16 @@ ${text}
     const { data: cur } = await readJson(env, TIN_TD);
     const s = (x, n) => String(x || '').trim().slice(0, n);
     const gio = (Array.isArray(b.gio) ? b.gio : []).map(x => s(x, 5)).filter(x => /^\d{2}:\d{2}$/.test(x)).slice(0, 6);
-    const cfg = { ...(cur || {}), bat: !!b.bat, gio, so_tin: [5, 6, 7, 10].includes(+b.so_tin) ? +b.so_tin : 6,
-      chu_de: BT_RSS[b.chu_de] ? b.chu_de : 'nong', fmt: b.fmt === 'ngang' ? 'ngang' : 'doc',
+    // Trộn chủ đề: { phapluat: 2, thegioi: 2, ... } – mỗi mục 1–5 tin, tổng 3–10
+    const tron = {};
+    for (const [k, v] of Object.entries(b.tron && typeof b.tron === 'object' ? b.tron : {})) {
+      const n = Math.max(0, Math.min(5, parseInt(v, 10) || 0));
+      if (BT_RSS[k] && n) tron[k] = n;
+    }
+    const tong = Object.values(tron).reduce((x, y) => x + y, 0);
+    const coTron = tong >= 3 && tong <= 10;
+    const cfg = { ...(cur || {}), bat: !!b.bat, gio, so_tin: coTron ? tong : ([5, 6, 7, 10].includes(+b.so_tin) ? +b.so_tin : 6), tron: coTron ? tron : {},
+      chu_de: coTron ? Object.keys(tron)[0] : (BT_RSS[b.chu_de] ? b.chu_de : 'nong'), fmt: b.fmt === 'ngang' ? 'ngang' : 'doc',
       kieu_chu: ['vien', 'kinh', 'the', 'hop'].includes(b.kieu_chu) ? b.kieu_chu : 'vien', kenh: s(b.kenh, 40),
       voice: s(b.voice, 20) || 'vieneu_nam', vieneu_voice: s(b.vieneu_voice, 80), rate: parseInt(b.rate ?? 12, 10) || 0, nen_am: b.nen_am !== false };
     await trSave(env, TIN_TD, cfg, 'Cài đặt bản tin tự động');

@@ -583,8 +583,9 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
     <div class="hint">Đến giờ hẹn máy tự lấy tin nóng nhất <b>chưa làm</b>, viết, kiểm tra, dựng video 60 giây rồi gửi video qua Telegram cho anh duyệt và đăng.</div>
     <label class="f">Giờ làm bản tin (nên đặt sớm hơn giờ muốn đăng khoảng 30 phút)</label>
     <div class="row"><input type="time" id="tdG1" style="flex:1"><input type="time" id="tdG2" style="flex:1"><input type="time" id="tdG3" style="flex:1"></div>
-    <div class="row" style="margin-top:8px"><select id="tdSo" style="flex:1"><option value="5">5 tin</option><option value="6" selected>6 tin</option><option value="7">7 tin</option></select>
-      <select id="tdCd" style="flex:2"><option value="nong">🔥 Nóng nhất – trong nước & thế giới</option><option value="thoisu">Thời sự – xã hội</option><option value="thegioi">Thế giới</option><option value="kinhdoanh">Kinh doanh</option><option value="phapluat">Pháp luật</option><option value="giaoduc">Giáo dục</option></select></div>
+    <label class="f" style="margin-top:8px">Trộn chủ đề: chọn số tin cho từng mục (tổng 3–10 tin)</label>
+    <div id="tdTron" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px"></div>
+    <div class="hint" id="tdTong"></div>
     <div class="hint">Tên kênh, khung hình, kiểu chữ, giọng đọc, tốc độ lấy theo các ô bên dưới (phần "Kiểm tra bản tin") lúc bấm Lưu.</div>
     <div class="row" style="margin-top:8px"><button class="btn sm" id="tdLuu" style="flex:1">💾 Lưu cài đặt</button><button class="btn sm" id="tdThu" style="flex:1">▶️ Chạy thử ngay</button></div>
     <div class="hint" id="tdTT"></div>
@@ -2521,6 +2522,24 @@ $('ngDang').checked = store.get('ngDang', true) !== false;
 $('ngDang').addEventListener('change', () => store.set('ngDang', $('ngDang').checked));
 
 // ---------- BẢN TIN TỰ ĐỘNG HẰNG NGÀY
+// Trộn chủ đề cho bản tin tự động: mỗi mục một ô số tin (0–5)
+const TD_MUC = [['nong', '🔥 Nóng nhất'], ['thoisu', 'Thời sự – xã hội'], ['thegioi', '🌍 Thế giới'], ['kinhdoanh', '💰 Kinh doanh'], ['phapluat', '⚖️ Pháp luật'], ['giaoduc', '🎓 Giáo dục']];
+function tdTronVe(tron) {
+  $('tdTron').innerHTML = TD_MUC.map(([k, t]) => `<label class="row" style="align-items:center;gap:6px;margin:0"><span style="flex:1;font-size:14px">${t}</span>
+    <select data-cd="${k}" style="width:74px">${[0, 1, 2, 3, 4, 5].map(n => `<option value="${n}"${(+tron[k] || 0) === n ? ' selected' : ''}>${n} tin</option>`).join('')}</select></label>`).join('');
+  document.querySelectorAll('#tdTron select').forEach(x => x.onchange = tdTong);
+  tdTong();
+}
+function tdTronLay() {
+  const o = {};
+  document.querySelectorAll('#tdTron select').forEach(x => { if (+x.value > 0) o[x.dataset.cd] = +x.value; });
+  return o;
+}
+function tdTong() {
+  const o = tdTronLay(), n = Object.values(o).reduce((a, b) => a + b, 0);
+  $('tdTong').innerHTML = n ? `Mỗi bản tin: <b>${n} tin</b> – ` + TD_MUC.filter(([k]) => o[k]).map(([k, t]) => o[k] + ' ' + t.replace(/^[^\p{L}]+/u, '').toLowerCase()).join(', ')
+    + (n < 3 || n > 10 ? ' <b style="color:#e2232b">(cần 3–10 tin)</b>' : '') : '<b style="color:#e2232b">Chưa chọn tin nào</b>';
+}
 let tdLoaded = false;
 async function tdLoad() {
   if (tdLoaded) return; tdLoaded = true;
@@ -2529,7 +2548,7 @@ async function tdLoad() {
     $('tdBat').checked = !!c.bat;
     const g = c.gio && c.gio.length ? c.gio : ['06:30', '11:30', '19:00'];
     ['tdG1', 'tdG2', 'tdG3'].forEach((id, i) => $(id).value = g[i] || '');
-    $('tdSo').value = String(c.so_tin || 6); $('tdCd').value = c.chu_de || 'nong';
+    tdTronVe(c.tron && Object.keys(c.tron).length ? c.tron : { [c.chu_de || 'nong']: c.so_tin || 6 });
     const last = (c.da_chay || []).slice(-3).reverse();
     $('tdTT').innerHTML = (c.bat ? '🟢 Đang bật' : '⚪ Đang tắt') + (c.tg_chat ? ' · Telegram đã kết nối' : ' · Chưa kết nối Telegram')
       + (last.length ? '<br>Lần chạy gần nhất: ' + last.map(esc).join(', ') : '');
@@ -2538,8 +2557,10 @@ async function tdLoad() {
 async function tdSave(chay) {
   let voice = $('btVoice').value, vieneu_voice = '';
   if (voice.startsWith('vn:')) { vieneu_voice = voice.slice(3); voice = 'vieneu'; }
-  const body = { bat: $('tdBat').checked, gio: ['tdG1', 'tdG2', 'tdG3'].map(id => $(id).value).filter(Boolean), so_tin: +$('tdSo').value,
-    chu_de: $('tdCd').value, fmt: BT.fmt || 'doc', kieu_chu: $('btKieu').value, kenh: $('btKenh').value.trim() || store.get('tin_kenh', ''),
+  const tron = tdTronLay(), tong = Object.values(tron).reduce((a, b) => a + b, 0);
+  if (tong < 3 || tong > 10) { toast('Tổng số tin phải từ 3 đến 10 (đang là ' + tong + ')'); return; }
+  const body = { bat: $('tdBat').checked, gio: ['tdG1', 'tdG2', 'tdG3'].map(id => $(id).value).filter(Boolean), so_tin: tong,
+    tron, chu_de: Object.keys(tron)[0] || 'nong', fmt: BT.fmt || 'doc', kieu_chu: $('btKieu').value, kenh: $('btKenh').value.trim() || store.get('tin_kenh', ''),
     voice, vieneu_voice, rate: +$('btRate').value, nen_am: $('btBed').checked, chay_ngay: !!chay };
   try {
     await api('/api/tin/tudong', body);
