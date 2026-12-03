@@ -3,3 +3,4 @@ out/
 job.json
 web/node_modules/
 web/.wrangler/
+engine/models/
