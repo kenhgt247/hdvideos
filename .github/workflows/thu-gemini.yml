@@ -1,0 +1,14 @@
+name: Thu khoa Gemini (chay mot lan)
+on:
+  push:
+    branches: [thu-gemini]
+jobs:
+  chay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node tools/thu_gemini.js
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
