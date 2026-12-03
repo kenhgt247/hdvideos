@@ -577,6 +577,7 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
     <select id="btCau"><option value="2">Ngắn – 2 câu (~12 giây)</option><option value="3" selected>Vừa – 2–3 câu (~18 giây)</option><option value="4">Dài – 3–4 câu (~25 giây)</option></select></div>
     <div class="hint" id="btCount"></div>
     <button class="btn main" id="btRead">⚡ ĐỌC CÁC BÀI & VIẾT BẢN TIN</button>
+    <button class="btn sm hide" id="btMoLai" style="margin-top:8px;width:100%">↩️ Mở lại bản tin vừa gửi</button>
     <div class="hint" id="btProg"></div>
   </div>
   <div class="card" id="tdCard">
@@ -598,7 +599,7 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
       5. Bấm <b>Chạy thử ngay</b> ở trên: vài phút sau video sẽ về Telegram.</div></details>
   </div>
   <div class="card hide" id="btEdit">
-    <h2>Kiểm tra bản tin</h2>
+    <div class="hd"><h2>Kiểm tra bản tin</h2><button class="btn sm" id="btMoi">🗑 Làm bản tin mới</button></div>
     <label class="f" for="btKenh">Tên kênh</label>
     <input type="text" id="btKenh" placeholder="NÓNG 60S">
     <label class="f" for="btChao">Câu chào mở đầu</label>
@@ -2601,8 +2602,28 @@ function btOpen() {
   { const h = new Date().getHours(); $('btBuoi').value = h < 11 ? 'sang' : (h < 16 ? 'trua' : 'toi'); }
   btFmtDraw(); btDraw(); btCheDoDraw(); tdLoad();
   if (BT.items.length) $('btEdit').classList.remove('hide');
+  $('btMoLai').classList.toggle('hide', !!BT.items.length || !store.get('bt_last', null));
 }
 
+// Dọn phần soạn bản tin (sau khi gửi dựng, hoặc bấm "Làm bản tin mới"); giữ khung hình, chế độ, tên kênh, giọng
+function btDonSach() {
+  BT.items = []; BT.chao = ''; BT.ket = '';
+  $('btChao').value = ''; $('btKet').value = ''; $('btLinks').value = '';
+  document.querySelectorAll('#btList input:checked').forEach(x => { x.checked = false; });
+  btDraw(); btSave(); btCount();
+  $('btEdit').classList.add('hide');
+  $('btMoLai').classList.toggle('hide', !store.get('bt_last', null));
+}
+$('btMoi').onclick = () => { if (confirm('Xoá các tin đang soạn để làm bản tin mới?')) btDonSach(); };
+$('btMoLai').onclick = () => {
+  const L = store.get('bt_last', null);
+  if (!L || !L.items || !L.items.length) { toast('Không có bản vừa gửi'); return; }
+  if (BT.items.length && !confirm('Thay các tin đang soạn bằng bản tin vừa gửi?')) return;
+  Object.assign(BT, { items: L.items, chao: L.chao || '', ket: L.ket || '', fmt: L.fmt || BT.fmt, che_do: L.che_do || BT.che_do });
+  $('btChao').value = BT.chao; $('btKet').value = BT.ket;
+  btFmtDraw(); btCheDoDraw(); btDraw(); btSave(); $('btEdit').classList.remove('hide');
+  $('btEdit').scrollIntoView({ behavior: 'smooth' });
+};
 function btCheDoDraw() {
   const c = BT.che_do || '60s';
   document.querySelectorAll('#btCheDo button').forEach(b => b.classList.toggle('on', b.dataset.c === c));
@@ -2679,7 +2700,7 @@ $('btRead').onclick = async () => {
     $('btChao').value = d.chao; $('btKet').value = d.ket;
     const loi = arts.filter(a => !a.text && !a.desc).length;
     $('btProg').textContent = loi ? `⚠️ ${loi} bài không đọc được nội dung, hãy kiểm tra và tự viết lại các tin đó.` : '';
-    btDraw(); btSave(); $('btEdit').classList.remove('hide');
+    btDraw(); btSave(); $('btEdit').classList.remove('hide'); $('btMoLai').classList.add('hide');
     $('btEdit').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) { toast(e.message, 6000); $('btProg').textContent = ''; }
   b.disabled = false;
@@ -2753,7 +2774,9 @@ $('btGo').onclick = async () => {
     const d = await api('/api/jobs', { kind: 'bantin', fmt: BT.fmt, name, kenh: $('btKenh').value.trim(), chao: $('btChao').value.trim(), ket: $('btKet').value.trim(),
       items: BT.items, che_do: m60 ? '60s' : 'dai', buoi: $('btBuoi').value, voice, vieneu_voice, kieu_chu: $('btKieu').value, rate: +$('btRate').value, nen_am: $('btBed').checked, by: store.get('by', '') });
     const jobs = store.get('tin_jobs', []); jobs.unshift({ id: d.id, name, t: Date.now() }); store.set('tin_jobs', jobs.slice(0, 20));
-    toast('Đã gửi! Bản tin đang được dựng.'); tinRenderJobs(); tinPoll(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    toast('Đã gửi! Bản tin đang được dựng. Phần soạn đã dọn sạch để làm bản mới.', 5000); tinRenderJobs(); tinPoll();
+    store.set('bt_last', { items: BT.items, chao: BT.chao, ket: BT.ket, fmt: BT.fmt, che_do: BT.che_do });
+    btDonSach(); window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (e) { toast(e.message, 6000); }
   b.disabled = false; b.textContent = 'TẠO BẢN TIN';
 };
