@@ -956,6 +956,28 @@ TRẢ VỀ DUY NHẤT JSON:
 const TIN_DD = 'tin/da_dang.json';
 const TIN_TD = 'tin/tu_dong.json';
 const TIN_TD_WF = 'tu-dong.yml';
+
+// Hẹn giờ bản tin tự động bằng Cloudflare (đúng giờ hơn lịch của GitHub, vốn hay bỏ/hoãn):
+// cứ 5 phút xem đã tới giờ hẹn chưa (trong 55 phút sau giờ hẹn), tới rồi thì ghi "đã chạy" rồi bấm chạy workflow.
+async function tdCron(env) {
+  if (!env.GH_TOKEN) return;
+  const { data: cfg } = await readJson(env, TIN_TD);
+  if (!cfg || !cfg.bat) return;
+  const vn = new Date(Date.now() + 7 * 3600e3);
+  const day = vn.toISOString().slice(0, 10), mins = vn.getUTCHours() * 60 + vn.getUTCMinutes();
+  const done = new Set(cfg.da_chay || []);
+  for (const g of cfg.gio || []) {
+    const m = /^(\d{2}):(\d{2})$/.exec(g || '');
+    if (!m) continue;
+    const d = mins - (+m[1] * 60 + +m[2]), key = day + ' ' + g;
+    if (d < 0 || d >= 55 || done.has(key)) continue;
+    cfg.da_chay = [...(cfg.da_chay || []), key].slice(-30);
+    await trSave(env, TIN_TD, cfg, 'Bản tin tự động ' + key);
+    const r = await gh(env, `/actions/workflows/${TIN_TD_WF}/dispatches`, { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { chay_ngay: '1', slot: key } }) });
+    console.log('Bản tin tự động', key, 'GitHub', r.status);
+    return;
+  }
+}
 function ddKey(t) {
   return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd')
     .replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length > 1);
@@ -1777,6 +1799,9 @@ const r=await fetch('/api/login',{method:'POST',body:JSON.stringify({password:do
 if(r.ok)location.href='/';else{const j=await r.json().catch(()=>({}));document.getElementById('e').textContent=j.error||'Sai mật khẩu';}}</script></body></html>`;
 
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(tdCron(env).catch(e => console.log('Hẹn giờ bản tin lỗi:', e.message)));
+  },
   async fetch(req, env, ctx) {
     _ENV = env;
     const url = new URL(req.url);
