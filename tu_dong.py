@@ -120,7 +120,8 @@ def main():
     now = datetime.now(VN)
     slot = None
     if force:
-        slot = 'thu-' + now.strftime('%Y-%m-%d %H:%M')
+        # máy hẹn giờ Cloudflare gửi kèm khung giờ (đã ghi "đã chạy" rồi); bấm Chạy thử thì không có
+        slot = (os.environ.get('SLOT') or '').strip() or 'thu-' + now.strftime('%Y-%m-%d %H:%M')
     elif cfg.get('bat'):
         done = set(cfg.get('da_chay') or [])
         for g in cfg.get('gio') or []:

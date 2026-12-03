@@ -14,3 +14,7 @@ class_name = "AiProxy"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["AiProxy"]
+
+# Mỗi 5 phút kiểm tra giờ hẹn bản tin tự động (lịch của GitHub hay bỏ/hoãn nên không dựa vào được)
+[triggers]
+crons = ["*/5 * * * *"]
