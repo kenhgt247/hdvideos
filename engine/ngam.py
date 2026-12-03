@@ -934,6 +934,30 @@ def build(job, out_dir, log=print):
         pup.set_tint(tuple(lo))
         pup.cache.clear(); pup.raw.clear()
         khk = KK.KhongKhi(scene, W, H)
+        # ---- Nền 3D: bản đồ độ sâu tính sẵn (engine/nv3d/sau_doc_<cảnh>.png). Phần gần dịch nhiều, phần xa dịch ít;
+        # mặt phẳng đứng yên đặt ở mặt đường chỗ hai nhân vật đứng, nên chân nhân vật không bị trượt trên nền.
+        wdep = None
+        fdep = os.path.join(pup.DIR, 'sau_doc_%s.png' % scene)
+        if not job.get('phang') and os.path.exists(fdep) and wimg.size[0] > 0:
+            try:
+                import cv2
+                dd_ = cv2.imread(fdep, cv2.IMREAD_GRAYSCALE)
+                dd_ = cv2.resize(dd_, wimg.size, interpolation=cv2.INTER_CUBIC).astype(np.float32) / 255.0
+                dd_ = cv2.GaussianBlur(dd_, (0, 0), max(2.0, wimg.width / 220))
+                dd_ = cv2.dilate(dd_, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+                wdep = cv2.GaussianBlur(dd_, (0, 0), max(1.5, wimg.width / 400))
+                gy0 = int(min(wimg.height - 2, WGP * WK))
+                band = wdep[max(0, gy0 - int(0.03 * wimg.height)):gy0 + 2, int(wimg.width * 0.25):int(wimg.width * 0.75)]
+                wdm = float(np.median(band)) if band.size else float(np.median(wdep))
+                wimg_np = np.ascontiguousarray(np.asarray(wimg))
+                wsoft_np = np.ascontiguousarray(np.asarray(wsoft))
+                QW, QH = W // 4, H // 4                                 # tính phép dịch trên lưới nhỏ rồi phóng lên (độ sâu mượt nên không mất nét)
+                gyy, gxx = np.mgrid[0:QH, 0:QW].astype(np.float32)
+                gxx = (gxx + 0.5) * (W / QW) - 0.5; gyy = (gyy + 0.5) * (H / QH) - 0.5
+                log('Nền chuyển động 3D (độ sâu tính sẵn)')
+            except Exception as e:
+                log('Bỏ nền 3D: %s' % e)
+                wdep = None
 
     def wpt(x, y):
         return WXO + WS * x, WYO + WS * y
@@ -1074,6 +1098,7 @@ def build(job, out_dir, log=print):
         mat_now.clear()
         sc = (0.8 if it.get('ket') else 1.0) * GK
         z, vx0, vy0 = cam_of(it, sc)
+        z_b = z                                                        # góc máy gốc của câu (trước khi đẩy chậm)
         if it['cam'] == 'toan':                                       # đẩy máy rất chậm trong cảnh toàn; câu ngẫm đẩy rõ hơn (1,10×)
             zz = z * (1.0 + (0.10 * min(1.0, st / 6.0) + 0.012 * max(0.0, st - 6.0) if it.get('ket') else 0.03 * min(1.0, st / max(1.0, it['dur']))))
             vx0 += (W / z - W / zz) / 2; vy0 += (H / z - H / zz)
@@ -1083,8 +1108,25 @@ def build(job, out_dir, log=print):
             vx0 += (W / z - W / zz) / 2; vy0 += (H / z - H / zz) * 0.45
             z = zz
         cam_now = (z, vx0, vy0)
-        src = wsoft if z > 1.3 else wimg
-        panel = src.crop((round(vx0 * WK), round(vy0 * WK), round((vx0 + W / z) * WK), round((vy0 + H / z) * WK))).resize((W, H), Image.BILINEAR).convert('RGBA')
+        if wdep is not None:
+            import cv2
+            srcn = wsoft_np if z > 1.3 else wimg_np
+            X = (vx0 + gxx / z) * WK
+            Y = (vy0 + gyy / z) * WK
+            par = 2.2 * (z / z_b - 1.0)                                # máy đẩy vào bao nhiêu thì vật gần phóng nhanh hơn bấy nhiêu
+            sway = 0.018 * W * WK * math.sin(2 * math.pi * t / 14.0)   # đung đưa rất chậm: cảnh luôn có chiều sâu
+            Fx, Fy = (vx0 + W / (2 * z)) * WK, WGP * WK               # điểm lấy nét: mặt đường giữa khung
+            Xs, Ys = X, Y
+            for _ in range(2):
+                dd = cv2.remap(wdep, Xs.astype(np.float32), Ys.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) - wdm
+                Xs = Fx + (X - Fx) * (1 - par * dd) - sway * dd
+                Ys = Fy + (Y - Fy) * (1 - par * dd)
+            Xf = cv2.resize(Xs.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
+            Yf = cv2.resize(Ys.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
+            panel = Image.fromarray(cv2.remap(srcn, Xf, Yf, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT), 'RGB').convert('RGBA')
+        else:
+            src = wsoft if z > 1.3 else wimg
+            panel = src.crop((round(vx0 * WK), round(vy0 * WK), round((vx0 + W / z) * WK), round((vy0 + H / z) * WK))).resize((W, H), Image.BILINEAR).convert('RGBA')
         x0, y0 = (vx0 - WXO) / WS, (vy0 - WYO) / WS                   # góc khung nhìn quy về toạ độ sân khấu
         khk.hat(panel, t, cam_now, chi_tien_canh=False)                # bụi nắng, đom đóm, lá xa: sau lưng nhân vật
         z = z * WS                                                    # 1 đơn vị sân khấu = z điểm ảnh trên màn hình
@@ -1351,7 +1393,7 @@ def build(job, out_dir, log=print):
     log('Đang dựng hình (%.0f giây)...' % total)
     silent = os.path.join(tmp, 'v.mp4')
     p = subprocess.Popen([E.ffmpeg_exe(), '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % (W, H),
-                          '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', silent],
+                          '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-maxrate', '3600k', '-bufsize', '7200k', '-pix_fmt', 'yuv420p', silent],
                          stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     prev_small = None
     for fi in range(nfr):
