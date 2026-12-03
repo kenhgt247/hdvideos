@@ -1766,7 +1766,7 @@ input{border:1.5px solid #d5dbe8;margin-bottom:12px}button{border:0;background:#
 <button>Vào</button><div class="e" id="e"></div></form>
 <script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();
 const r=await fetch('/api/login',{method:'POST',body:JSON.stringify({password:document.getElementById('p').value})});
-if(r.ok)location.href='/';else document.getElementById('e').textContent='Sai mật khẩu';}</script></body></html>`;
+if(r.ok)location.href='/';else{const j=await r.json().catch(()=>({}));document.getElementById('e').textContent=j.error||'Sai mật khẩu';}}</script></body></html>`;
 
 export default {
   async fetch(req, env, ctx) {
@@ -1778,9 +1778,20 @@ export default {
       if (p.startsWith('/ngam-v/')) return ngVideo(req, p);
       if (p === '/img/logo') return lvLogo(req, env, ctx, url);
       if (p === '/api/login' && req.method === 'POST') {
+        // Chống đoán mật khẩu: sai 8 lần trong 15 phút thì khoá địa chỉ đó 15 phút
+        const ipKey = new Request('https://khoa-dang-nhap.local/' + await sha256((req.headers.get('cf-connecting-ip') || 'x') + '|login'));
+        const cache = caches.default;
+        const prev = await cache.match(ipKey);
+        const fails = prev ? Number(await prev.text()) || 0 : 0;
+        if (fails >= 8) return err('Sai mật khẩu quá nhiều lần. Thử lại sau 15 phút.', 429);
         const { password } = await req.json().catch(() => ({}));
         const admin = !!env.ADMIN_PASSWORD && password === env.ADMIN_PASSWORD;
-        if (!env.APP_PASSWORD || (!admin && password !== env.APP_PASSWORD)) return err('Sai mật khẩu', 401);
+        if (!env.APP_PASSWORD || (!admin && password !== env.APP_PASSWORD)) {
+          ctx.waitUntil(cache.put(ipKey, new Response(String(fails + 1), { headers: { 'cache-control': 'max-age=900' } })));
+          await new Promise(r => setTimeout(r, 800));               // làm chậm việc thử liên tục
+          return err('Sai mật khẩu', 401);
+        }
+        if (fails) ctx.waitUntil(cache.delete(ipKey));
         const opt = `Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${60 * 86400}`;
         const h = new Headers({ 'content-type': 'application/json' });
         h.append('set-cookie', `hdv=${await sha256(env.APP_PASSWORD + '|hdvideos')}; ${opt}`);
@@ -2244,7 +2255,8 @@ export default {
         if (mode === 'free' && !env.GEMINI_KEY) return err('Chưa gắn khoá Gemini. Admin xem hướng dẫn trong mục Cài đặt.');
         if (mode === 'paid' && !admin && !cfg.paid_staff) return err('Chế độ dùng Claude (trả phí) hiện chỉ dành cho admin.', 403);
         const ip = req.headers.get('cf-connecting-ip') || 'ip';
-        const who = (slug(b.by || '') || 'khong_ten') + '@' + ip.replace(/[^0-9a-f.:]/gi, '').slice(-20);
+        // Không lưu IP thật (file thống kê nằm công khai): chỉ lưu mã băm ngắn, vẫn đủ để đếm theo máy
+        const who = (slug(b.by || '') || 'khong_ten') + '@' + (await sha256(ip + '|hdv-thongke')).slice(0, 10);
         const used = (((data.use || {})[today()] || {})[who] || {})[mode] || 0;
         const limit = cfg[mode];
         if (!admin && !fix && used >= limit) return err(`Bạn đã dùng hết ${limit} lượt "${mode === 'paid' ? 'Viết có kiểm chứng' : 'Viết nhanh'}" hôm nay. Mai dùng tiếp, hoặc nhờ admin tăng giới hạn.`, 429);
