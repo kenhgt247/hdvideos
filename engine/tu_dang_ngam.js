@@ -43,7 +43,7 @@ const khop = (x, L, mac) => {
   let items = [];
   for (let lan = 0; lan < 3 && !items.length; lan++) {
     const r = await fetch(WEB + '/api/ngam/sangtac', { method: 'POST', headers: { 'content-type': 'application/json', cookie },
-      body: JSON.stringify({ so: 5, do_dai: 'ngan' }) });
+      body: JSON.stringify({ so: 5, do_dai: 'ngan', phong_cach: 'doi_thuong' }) });   // giọng đời thường kiểu stt, dễ chia sẻ
     const j = await r.json().catch(() => ({}));
     if (r.ok) items = (j.items || []).filter(x => x.cau);
     else { console.log('Lần', lan + 1, 'AI chưa nghĩ được:', j.error || r.status); await new Promise(ok => setTimeout(ok, 60000)); }
