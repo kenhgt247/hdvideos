@@ -1,0 +1,29 @@
+name: Tu dang cau ngam moi ngay
+run-name: "Tự đăng câu ngẫm ${{ inputs.slot }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: "Khung giờ (do máy hẹn giờ Cloudflare gửi)"
+        required: false
+        default: ""
+
+concurrency:
+  group: ngam-tu-dang
+  cancel-in-progress: false
+
+jobs:
+  dang:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: AI nghi cau va dang len ngam.blog
+        env:
+          HDV_PASS: ${{ secrets.ADMIN_PASSWORD || secrets.HDV_PASS }}
+          HDV_URL: ${{ vars.HDV_URL }}
+          NGAM_FIREBASE_KEY: ${{ secrets.NGAM_FIREBASE_KEY }}
+        run: node engine/tu_dang_ngam.js

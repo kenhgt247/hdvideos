@@ -974,6 +974,27 @@ const TIN_TD_WF = 'tu-dong.yml';
 
 // Hẹn giờ bản tin tự động bằng Cloudflare (đúng giờ hơn lịch của GitHub, vốn hay bỏ/hoãn):
 // cứ 5 phút xem đã tới giờ hẹn chưa (trong 55 phút sau giờ hẹn), tới rồi thì ghi "đã chạy" rồi bấm chạy workflow.
+// Tự đăng câu ngẫm mỗi ngày: cài đặt ở ngam/tu_dang.json (mặc định bật, 07:00 và 20:00)
+const NG_TD = 'ngam/tu_dang.json', NG_TD_WF = 'ngam-tu-dang.yml';
+const ngTdMacDinh = c => ({ bat: c.bat !== false, gio: Array.isArray(c.gio) && c.gio.length ? c.gio : ['07:00', '20:00'], da_chay: c.da_chay || [] });
+async function ngTdCron(env) {
+  const { data } = await readJson(env, NG_TD);
+  const cfg = ngTdMacDinh(data || {});
+  if (!cfg.bat) return;
+  const vn = new Date(Date.now() + 7 * 3600e3);
+  const day = vn.toISOString().slice(0, 10), mins = vn.getUTCHours() * 60 + vn.getUTCMinutes();
+  for (const g of cfg.gio) {
+    const m = /^(\d{2}):(\d{2})$/.exec(g || '');
+    if (!m) continue;
+    const d = mins - (+m[1] * 60 + +m[2]), key = day + ' ' + g;
+    if (d < 0 || d >= 55 || cfg.da_chay.includes(key)) continue;
+    cfg.da_chay = [...cfg.da_chay, key].slice(-20);
+    await trSave(env, NG_TD, cfg, 'Tự đăng câu ngẫm ' + key);
+    const r = await gh(env, `/actions/workflows/${NG_TD_WF}/dispatches`, { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { slot: key } }) });
+    console.log('Tự đăng câu ngẫm', key, 'GitHub', r.status);
+    return;
+  }
+}
 async function tdCron(env) {
   if (!env.GH_TOKEN) return;
   const { data: cfg } = await readJson(env, TIN_TD);
@@ -1316,6 +1337,16 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
     const r = await ngQuery([{ fieldFilter: { field: { fieldPath: 'slug' }, op: 'EQUAL', value: { stringValue: decodeURIComponent(m[1]) } } }], 1);
     if (!r.length) return err('Không tìm thấy câu này (có thể chưa được duyệt).', 404);
     return json(r[0]);
+  }
+  if (p === '/api/ngam/tudang') {                     // cài đặt tự đăng câu ngẫm mỗi ngày
+    const { data } = await readJson(env, NG_TD);
+    const cur = ngTdMacDinh(data || {});
+    if (req.method !== 'POST') return json(cur);
+    const b = await req.json().catch(() => ({}));
+    const gio = (Array.isArray(b.gio) ? b.gio : []).filter(g => /^\d{2}:\d{2}$/.test(g)).slice(0, 3);
+    const cfg = { ...cur, bat: !!b.bat, gio: gio.length ? gio : cur.gio };
+    await trSave(env, NG_TD, cfg, 'Cài đặt tự đăng câu ngẫm');
+    return json(cfg);
   }
   if (p === '/api/ngam/sangtac' && req.method === 'POST') {
     const b = await req.json().catch(() => ({}));
@@ -1816,6 +1847,7 @@ if(r.ok)location.href='/';else{const j=await r.json().catch(()=>({}));document.g
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(tdCron(env).catch(e => console.log('Hẹn giờ bản tin lỗi:', e.message)));
+    ctx.waitUntil(ngTdCron(env).catch(e => console.log('Hẹn giờ tự đăng câu ngẫm lỗi:', e.message)));
   },
   async fetch(req, env, ctx) {
     _ENV = env;
