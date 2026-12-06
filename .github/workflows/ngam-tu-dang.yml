@@ -26,4 +26,6 @@ jobs:
           HDV_PASS: ${{ secrets.ADMIN_PASSWORD || secrets.HDV_PASS }}
           HDV_URL: ${{ vars.HDV_URL }}
           NGAM_FIREBASE_KEY: ${{ secrets.NGAM_FIREBASE_KEY }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
         run: node engine/tu_dang_ngam.js
