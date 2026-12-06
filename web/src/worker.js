@@ -1106,7 +1106,13 @@ const NG_CD = {
   theo_mua: ['Theo mùa, dịp lễ', 'gắn với dịp gần nhất (Tết, Vu Lan, mùa thi, 20/11...)'],
 };
 const NG_PC = { sau_sac: 'Sâu sắc', tung_trai: 'Từng trải', nhe_nhang: 'Nhẹ nhàng', tham_thia: 'Thấm thía', nghich_ly: 'Nghịch lý cuộc sống',
-  doi_nhan: 'Đối nhân xử thế', gia_dinh: 'Tình cảm gia đình', chua_lanh: 'Chữa lành', hai_huoc: 'Hài hước mà sâu cay', thuc_te: 'Thực tế, không tô hồng' };
+  doi_nhan: 'Đối nhân xử thế', gia_dinh: 'Tình cảm gia đình', chua_lanh: 'Chữa lành', hai_huoc: 'Hài hước mà sâu cay', thuc_te: 'Thực tế, không tô hồng',
+  doi_thuong: 'ĐỜI THƯỜNG kiểu "stt" người Việt hay chia sẻ: nói như người thật đang tâm sự với bạn, giọng nói chứ không phải giọng văn; '
+    + 'chạm vào chuyện ai cũng từng gặp (mẹ gọi điện, lương về hết sạch, bạn bè thưa dần, đi làm xa nhà, cưới xin, con cái, sếp, hàng xóm, họ hàng hỏi han); '
+    + 'được dí dỏm, tự trào, hơi "cà khịa" nhẹ hoặc chạm đúng nỗi lòng; từ ngữ quen miệng (lớn rồi mới hiểu, hoá ra, có những ngày, người ta, mình); '
+    + 'KHÔNG triết lý, KHÔNG ẩn dụ văn chương, KHÔNG từ Hán Việt kêu. Đọc xong người ta muốn bấm chia sẻ hoặc tag bạn. '
+    + 'Ví dụ đúng giọng: "Lớn rồi mới hiểu, cái nhà to nhất là cái nhà có mẹ đang đợi." / "Lương về như người yêu cũ, ghé qua một chút rồi đi mất." / '
+    + '"Có những người không hỏi han gì cả năm, Tết về lại hỏi lương bao nhiêu." (chỉ là ví dụ giọng, KHÔNG chép lại)' };
 const NG_DD = { ngan: [8, 22, 'Câu ngắn'], chuan: [18, 35, 'Câu tiêu chuẩn'], doan: [35, 80, 'Đoạn suy ngẫm'] };
 // Cách viết câu hay (dạy tay nghề, không chỉ đòi "phải hay")
 const NG_TAY_NGHE = `
@@ -1380,6 +1386,7 @@ async function ngamRoute(req, env, ctx, url, p, admin) {
     if (nhap.length < 3) return err('AI chưa nghĩ ra câu nào, hãy bấm lại.', 502);
     // vòng 2: biên tập viên khó tính chọn, gọt, chấm lại
     const ub = `ĐỘ DÀI sau khi gọt: ${dd[0]}–${dd[1]} chữ mỗi câu. Chọn tối đa ${n + 2} câu.`
+      + (b.phong_cach === 'doi_thuong' ? '\nGIỌNG PHẢI GIỮ: đời thường, như người thật nói, dễ chia sẻ (kiểu stt). Chấm điểm cao câu gần gũi, đúng nỗi lòng, dí dỏm; chấm THẤP câu nghe như văn, như triết lý, như sách. Khi gọt, giữ giọng nói tự nhiên, đừng biến thành câu văn chương.' : '')
       + (ne.length ? '\nKHO ĐÃ CÓ (loại câu trùng ý với các câu này):\n- ' + ne.join('\n- ') : '')
       + '\nCÁC CÂU NHÁP:\n' + nhap.map((x, i) => `${i + 1}. ${x}`).join('\n');
     try { out = await aiNgam(env, NG_BIEN_TAP, ub); j = ngJson(out.text); }
