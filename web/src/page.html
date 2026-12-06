@@ -524,6 +524,12 @@ BÍ QUYẾT GIỮ NGƯỜI XEM:
     <button class="btn main" id="ngViet">🎬 VIẾT KỊCH BẢN &amp; ĐẠO DIỄN</button>
     <button class="btn" id="ngTuViet" style="margin-top:8px">✍️ Tự viết hội thoại (không cần AI)</button>
   </div>
+  <div class="card" id="ngTd">
+    <div class="hd"><h2>🤖 Tự đăng câu ngẫm mỗi ngày</h2><label class="chk" style="margin:0"><input type="checkbox" id="ngTdBat"> Bật</label></div>
+    <div class="hint">Đến giờ, AI tự nghĩ vài câu, tự chấm điểm, bỏ câu trùng ý với kho, rồi đăng câu hay nhất thẳng lên ngam.blog.</div>
+    <div class="row" style="margin-top:6px"><input type="time" id="ngTdG1" style="flex:1"><input type="time" id="ngTdG2" style="flex:1"><button class="btn sm" id="ngTdLuu">💾 Lưu</button></div>
+    <div class="hint" id="ngTdTT"></div>
+  </div>
   <div class="card" id="ngFree">
     <h2>🆓 Làm miễn phí bằng ChatGPT</h2>
     <div class="hint">Chọn chủ đề, độ dài, phong cách, thời lượng ở trên. Ô "Câu triết lý" để trống thì ChatGPT tự nghĩ câu, có câu rồi thì nó viết kịch bản theo câu đó.<br>
@@ -2542,6 +2548,22 @@ function tdTong() {
   $('tdTong').innerHTML = n ? `Mỗi bản tin: <b>${n} tin</b> – ` + TD_MUC.filter(([k]) => o[k]).map(([k, t]) => o[k] + ' ' + t.replace(/^[^\p{L}]+/u, '').toLowerCase()).join(', ')
     + (n < 3 || n > 10 ? ' <b style="color:#e2232b">(cần 3–10 tin)</b>' : '') : '<b style="color:#e2232b">Chưa chọn tin nào</b>';
 }
+// Tự đăng câu ngẫm mỗi ngày
+async function ngTdLoad() {
+  try {
+    const c = await api('/api/ngam/tudang');
+    $('ngTdBat').checked = !!c.bat; $('ngTdG1').value = c.gio[0] || ''; $('ngTdG2').value = c.gio[1] || '';
+    const last = (c.da_chay || []).slice(-3).reverse();
+    $('ngTdTT').innerHTML = (c.bat ? '🟢 Đang bật' : '⚪ Đang tắt') + (last.length ? ' · Lần đăng gần nhất: ' + last.map(esc).join(', ') : '');
+  } catch (e) { $('ngTdTT').textContent = e.message; }
+}
+$('ngTdLuu').onclick = async () => {
+  try {
+    await api('/api/ngam/tudang', { bat: $('ngTdBat').checked, gio: [$('ngTdG1').value, $('ngTdG2').value].filter(Boolean) });
+    toast('Đã lưu cài đặt tự đăng câu ngẫm'); ngTdLoad();
+  } catch (e) { toast(e.message, 5000); }
+};
+ngTdLoad();
 let tdLoaded = false;
 async function tdLoad() {
   if (tdLoaded) return; tdLoaded = true;
