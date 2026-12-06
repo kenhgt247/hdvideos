@@ -1,6 +1,7 @@
 // Mỗi ngày AI tự nghĩ câu ngẫm và đăng thẳng lên ngam.blog (không kèm video).
 // Gọi bởi workflow ngam-tu-dang.yml (máy hẹn giờ Cloudflare bấm chạy theo giờ đặt trên trang web).
 // Cần: HDV_PASS (mật khẩu quản lý trang web), NGAM_FIREBASE_KEY (khoá dịch vụ Firebase); HDV_URL tuỳ chọn.
+// Tuỳ chọn: FB_PAGE_ID + FB_PAGE_TOKEN để đăng thêm lên Trang Facebook.
 const crypto = require('crypto');
 
 const WEB = (process.env.HDV_URL || 'https://hdv.buivanbac.workers.dev').replace(/\/+$/, '');
@@ -72,4 +73,14 @@ const khop = (x, L, mac) => {
   const r = await fetch(base + '/documents/quotes', { method: 'POST', headers: H, body: JSON.stringify({ fields }) });
   if (!r.ok) throw new Error('Firestore lỗi ' + r.status + ': ' + (await r.text()).slice(0, 300));
   console.log(`Đã đăng (${pick.diem}/10): "${pick.cau}"\nhttps://www.ngam.blog/quote/${slug}`);
+  // 5) Đăng lên Trang Facebook (nếu đã cài FB_PAGE_ID + FB_PAGE_TOKEN trong GitHub Secrets)
+  const fbId = (process.env.FB_PAGE_ID || '').trim(), fbTok = (process.env.FB_PAGE_TOKEN || '').trim();
+  if (fbId && fbTok) {
+    const link = 'https://www.ngam.blog/quote/' + slug;
+    const fr = await fetch(`https://graph.facebook.com/${encodeURIComponent(fbId)}/feed`, { method: 'POST',
+      body: new URLSearchParams({ message: pick.cau + '\n\n📖 Thêm nhiều câu ngẫm mỗi ngày: ngam.blog', link, access_token: fbTok }) });
+    const fj = await fr.json().catch(() => ({}));
+    if (fr.ok && fj.id) console.log('Đã đăng lên Facebook:', fj.id);
+    else console.log('Đăng Facebook lỗi:', fr.status, JSON.stringify(fj.error || fj).slice(0, 300));
+  } else console.log('Chưa cài Trang Facebook (FB_PAGE_ID, FB_PAGE_TOKEN), bỏ qua.');
 })().catch(e => { console.error('Tự đăng câu ngẫm lỗi:', e.message); process.exitCode = 1; });
