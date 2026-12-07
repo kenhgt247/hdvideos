@@ -1,5 +1,7 @@
 # HDVideos: làm video vẽ tay, bản tin, video "ngẫm" bằng điện thoại, miễn phí
 
+> ⭐ **Thấy hữu ích? Tặng dự án một ngôi sao nhé!** Bấm nút **Star** ở góc trên bên phải trang này. Chỉ mất 2 giây, giúp nhiều người biết đến công cụ hơn và là động lực để mình làm tiếp tính năng mới. Cảm ơn bạn! 🙏
+
 Mở một trang web trên điện thoại, dán kịch bản, bấm **Tạo video**, vài phút sau nhận video dọc 9:16 (hoặc ngang 16:9) có giọng đọc tiếng Việt, nhạc nền, phụ đề. Không cần máy tính mạnh, không cần biết dựng phim.
 
 Dự án do một người không phải lập trình viên làm cùng AI cho trung tâm du học của mình, nay chia sẻ **mã nguồn mở theo giấy phép MIT** để ai cũng dùng được.
@@ -71,3 +73,7 @@ Dự án do một người không phải lập trình viên làm cùng AI cho tr
 Mã nguồn: **MIT** (`LICENSE`). Một số ảnh và thương hiệu **không** thuộc giấy phép này (ảnh người thật, ảnh trường học, logo, nhân vật ông Tư và bé Bin của kênh NGẪM). Chi tiết và lời cảm ơn các dự án đã học hỏi: xem [`TAI_NGUYEN.md`](TAI_NGUYEN.md).
 
 Chạy thử video Ngẫm nhân vật 3D: kênh [ngam.blog](https://ngam.blog).
+
+---
+
+💛 Nếu HDVideos giúp bạn bớt được chút việc, hãy **tặng ⭐ Star** và chia sẻ cho người đang cần làm video. Gặp khó khi cài đặt, cứ mở mục *Issues* hỏi, mình sẽ hỗ trợ.
