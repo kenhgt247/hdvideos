@@ -1,126 +1,6 @@
 {
  "items": [
   {
-   "t": 1796312149746,
-   "link": "https://dantri.com.vn/bat-dong-san/cao-toc-ha-noi-hai-phong-tang-phi-12-voi-3-nhom-xe-20261203210333438.htm",
-   "title": "Cao tốc Hà Nội tăng phí 12%"
-  },
-  {
-   "t": 1796312149746,
-   "link": "https://tuoitre.vn/hoi-an-lung-linh-huyen-ao-trong-dem-khai-mac-le-hoi-den-long-quoc-te-lan-dau-duoc-to-chuc-100261203220115008.htm",
-   "title": "Khai mạc hội đèn lồng Hội An"
-  },
-  {
-   "t": 1796312149746,
-   "link": "https://tuoitre.vn/chien-su-ukraine-toi-3-12-nga-ra-canh-bao-cung-ran-voi-ba-lan-duc-trieu-tap-dai-su-nga-10026120317454834.htm",
-   "title": "Nga cảnh báo Ba Lan vụ tên lửa"
-  },
-  {
-   "t": 1796312149746,
-   "link": "https://tuoitre.vn/nha-trang-bac-tin-tong-thong-trump-muon-thay-the-bo-truong-hegseth-100261203121628274.htm",
-   "title": "Nhà Trắng bác tin thay Bộ trưởng"
-  },
-  {
-   "t": 1796312149746,
-   "link": "https://tuoitre.vn/khoi-to-6-nguoi-lua-ban-oc-sen-nhap-khau-chiem-doat-hon-47-ti-100261203173607654.htm",
-   "title": "Khởi tố vụ lừa đảo bán ốc sên"
-  },
-  {
-   "t": 1796312149746,
-   "link": "https://tuoitre.vn/bi-hai-hoi-shark-thuy-giau-tien-o-dau-100261203153114989.htm",
-   "title": "Bị hại đặt câu hỏi cho Shark Thủy"
-  },
-  {
-   "t": 1796312283690,
-   "link": "https://tuoitre.vn/festival-ocop-viet-nam-2026-chinh-thuc-duoc-khai-mac-100261203204340801.htm",
-   "title": "Khai mạc Festival OCOP Việt Nam 2026"
-  },
-  {
-   "t": 1796312283690,
-   "link": "https://dantri.com.vn/the-gioi/nga-canh-bao-cung-ran-ve-kich-ban-nato-ban-vu-khi-tren-bau-troi-ukraine-20261203214301382.htm",
-   "title": "Nga cảnh báo đề xuất của NATO"
-  },
-  {
-   "t": 1796312283690,
-   "link": "https://thanhnien.vn/tong-thong-trump-len-tieng-ve-tin-don-muon-thay-bo-truong-chien-tranh-hegseth-185261203211146234.htm",
-   "title": "Tổng thống Trump bảo vệ bộ trưởng"
-  },
-  {
-   "t": 1796312283690,
-   "link": "https://tuoitre.vn/y-an-5-nam-tu-voi-cuu-de-nhat-phu-nhan-han-quoc-100261203135122322.htm",
-   "title": "Y án 5 năm tù cựu đệ nhất phu nhân"
-  },
-  {
-   "t": 1796312283690,
-   "link": "https://tuoitre.vn/shark-thuy-cam-thay-soc-va-khoc-nghen-khi-nghe-bi-hai-ke-mat-nha-hang-chuc-ti-dong-100261203103434835.htm",
-   "title": "Shark Thủy khóc nghẹn tại phiên tòa"
-  },
-  {
-   "t": 1796312283690,
-   "link": "https://dantri.com.vn/phap-luat/nghich-ly-nha-dau-tu-cua-shark-thuy-phai-muon-lai-chinh-ngoi-nha-cua-minh-20261203124100344.htm",
-   "title": "Nghịch lý vụ án nhà đầu tư"
-  },
-  {
-   "t": 1796312741062,
-   "link": "https://thanhnien.vn/nhieu-nguoi-chen-chan-o-festival-ocop-2026-185261203210852371.htm",
-   "title": "Hàng vạn người đổ về Festival OCOP"
-  },
-  {
-   "t": 1796312741062,
-   "link": "https://vnexpress.net/cao-toc-tu-nha-trang-toi-vinh-hao-se-tang-phi-5151984.html",
-   "title": "Đề xuất tăng phí hai cao tốc"
-  },
-  {
-   "t": 1796312741062,
-   "link": "https://tuoitre.vn/ong-trump-bat-ngo-dan-tour-phong-vien-tham-bao-tang-nha-trang-khong-ai-cham-chut-hon-toi-100261203095410672.htm",
-   "title": "Ông Trump tự hào khoe Nhà Trắng"
-  },
-  {
-   "t": 1796312741062,
-   "link": "https://vnexpress.net/hai-shipper-cuu-mang-nguoi-phu-nu-liet-giuong-tu-loi-nhan-trong-don-hang-5151708.html",
-   "title": "Shipper cưu mang người phụ nữ liệt"
-  },
-  {
-   "t": 1796312741062,
-   "link": "https://tuoitre.vn/dien-vien-truong-ngoc-anh-da-duoc-tai-ngoai-tu-ngay-28-8-2026-100261203130156924.htm",
-   "title": "Diễn viên Trương Ngọc Ánh tại ngoại"
-  },
-  {
-   "t": 1796312741062,
-   "link": "https://tuoitre.vn/101-ti-dong-nha-dau-tu-rot-vao-du-an-tien-so-cua-shark-binh-chay-vao-tui-may-nguoi-1002612031111327.htm",
-   "title": "Vụ án tiền số liên quan Shark Bình"
-  },
-  {
-   "t": 1796340709694,
-   "link": "https://tuoitre.vn/thoi-tiet-hom-nay-4-12-nam-bo-ngay-nong-buc-chieu-mua-bac-bo-suong-mu-100261203174437183.htm",
-   "title": "Thời tiết cả nước hôm nay"
-  },
-  {
-   "t": 1796340709694,
-   "link": "https://thanhnien.vn/kinh-te-viet-nam-tang-toc-tu-be-phong-20-dia-phuong-dan-dau-185261203233011115.htm",
-   "title": "Kinh tế tăng trưởng ấn tượng"
-  },
-  {
-   "t": 1796340709694,
-   "link": "https://tuoitre.vn/tiep-tuc-ra-dieu-tran-tai-quoc-hoi-my-ong-jensen-huang-lan-dau-tiet-lo-nhung-thong-tin-chan-dong-100261203234915013.htm",
-   "title": "CEO Nvidia điều trần tại Mỹ"
-  },
-  {
-   "t": 1796340709694,
-   "link": "https://tuoitre.vn/quan-he-voi-my-ran-nut-dan-mach-hop-tac-voi-phap-ve-ran-de-hat-nhan-100261203161728933.htm",
-   "title": "Đan Mạch hợp tác với Pháp"
-  },
-  {
-   "t": 1796340709694,
-   "link": "https://tuoitre.vn/cong-an-xac-minh-clip-tai-xe-o-to-bi-nguoi-dan-ong-dam-lien-tiep-vao-mat-dau-100261203130843959.htm",
-   "title": "Công an xác minh vụ hành hung"
-  },
-  {
-   "t": 1796340709694,
-   "link": "https://tuoitre.vn/thanh-nien-cam-gay-bong-chay-danh-nguoi-di-duong-sau-va-quet-giao-thong-100261203174614145.htm",
-   "title": "Đánh người sau va quẹt giao thông"
-  },
-  {
    "t": 1796427106159,
    "link": "https://tuoitre.vn/su-co-nghiem-trong-tai-trung-tam-hat-nhan-nga-5-nhan-vien-thiet-mang-10026120417303758.htm",
    "title": "Sự cố trung tâm hạt nhân Nga khiến 5 người chết"
@@ -239,6 +119,36 @@
    "t": 1796531558055,
    "link": "https://tuoitre.vn/truy-to-vo-chong-chu-co-so-thit-heo-ngam-hoa-chat-ho-bien-18-tan-thit-heo-thanh-thit-bo-100261205122147148.htm",
    "title": "Truy tố cặp vợ chồng làm giả 18 tấn thịt bò"
+  },
+  {
+   "t": 1796704288971,
+   "link": "https://vnexpress.net/tong-thong-trump-canh-bao-he-qua-neu-chinh-phu-my-dong-cua-5153502.html",
+   "title": "Cảnh báo hệ quả đóng cửa chính phủ"
+  },
+  {
+   "t": 1796704288971,
+   "link": "https://dantri.com.vn/the-gioi/tong-thong-my-canh-bao-ngung-vien-tro-cho-ukraine-rut-binh-si-khoi-chau-au-20261208075048048.htm",
+   "title": "Đe dọa rút quân và viện trợ"
+  },
+  {
+   "t": 1796704288971,
+   "link": "https://tuoitre.vn/tin-tuc-the-gioi-8-12-chinh-phu-my-ben-bo-vuc-dong-cua-ong-zelensky-thuc-my-nga-han-ve-ukraine-100261208063031183.htm",
+   "title": "Quốc hội Mỹ bất đồng ngân sách"
+  },
+  {
+   "t": 1796704288971,
+   "link": "https://tuoitre.vn/pho-thu-tuong-trung-quoc-kiem-nhiem-vai-tro-bi-thu-thanh-uy-thuong-hai-10026120721324052.htm",
+   "title": "Nhân sự cấp cao tại Thượng Hải"
+  },
+  {
+   "t": 1796704288971,
+   "link": "https://dantri.com.vn/phap-luat/cap-duoi-duoc-shark-thuy-xin-boi-thuong-thay-da-nop-hon-5-ty-dong-20261208084948942.htm",
+   "title": "Bị cáo vụ Egroup nộp tiền khắc phục"
+  },
+  {
+   "t": 1796704288971,
+   "link": "https://tuoitre.vn/vu-an-cong-ty-viet-my-lien-quan-cuu-thu-truong-tran-van-thuan-them-3-nguoi-bi-khoi-to-100260911095909075.htm",
+   "title": "Khởi tố thêm bị can vụ Việt Mỹ"
   }
  ]
 }
