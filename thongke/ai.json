@@ -1,121 +1,5 @@
 {
  "use": {
-  "2026-11-24": {
-   "ma_bac@c2:d33a:263c::3cf:10": {
-    "free": 1,
-    "paid": 0
-   },
-   "ma_bac@c2:d33e:2e1e::498:2e": {
-    "free": 0,
-    "paid": 1
-   },
-   "ma_bac@c3:d33f:263c::3cf:19": {
-    "free": 1,
-    "paid": 0
-   },
-   "ma_bac@ac3:d33e:263c::3cf:9": {
-    "free": 1,
-    "paid": 0
-   }
-  },
-  "2026-11-25": {
-   "ma_bac@c3:d339:2e1e::498:52": {
-    "free": 1,
-    "paid": 0
-   },
-   "ma_bac@c2:d33c:16dc::247:68": {
-    "free": 1,
-    "paid": 0
-   },
-   "ma_bac@c3:d35b:2e1e::498:6d": {
-    "free": 1,
-    "paid": 0
-   },
-   "toan_le@222.252.198.135": {
-    "free": 7,
-    "paid": 0
-   },
-   "ly_le@222.252.198.135": {
-    "free": 2,
-    "paid": 0
-   },
-   "huong_mon@222.252.198.135": {
-    "free": 1,
-    "paid": 0
-   },
-   "admin": {
-    "free": 28,
-    "paid": 0
-   },
-   "anh_tung@222.252.198.135": {
-    "free": 4,
-    "paid": 0
-   },
-   "anh_tung@:80c5:185d:afde:7da1": {
-    "free": 1,
-    "paid": 0
-   }
-  },
-  "2026-11-26": {
-   "admin": {
-    "free": 3,
-    "paid": 0
-   },
-   "anh_tung@222.252.198.135": {
-    "free": 1,
-    "paid": 0
-   },
-   "thai_bui@:45e7:97f8:9d82:e1c1": {
-    "free": 1,
-    "paid": 0
-   }
-  },
-  "2026-11-27": {
-   "admin": {
-    "free": 5,
-    "paid": 5
-   },
-   "nanoone_japan@222.252.198.135": {
-    "free": 2,
-    "paid": 0
-   },
-   "nanoone_japan@:adb6:18e7:1833:d5a7": {
-    "free": 2,
-    "paid": 0
-   },
-   "nanoone_japan@0:c7f4:24d:322f:9561": {
-    "free": 1,
-    "paid": 0
-   }
-  },
-  "2026-11-28": {
-   "admin": {
-    "free": 0,
-    "paid": 6
-   },
-   "anh_tung@:a54d:6c7b:a167:80c0": {
-    "free": 1,
-    "paid": 0
-   }
-  },
-  "2026-11-29": {
-   "admin": {
-    "free": 0,
-    "paid": 2
-   }
-  },
-  "2026-12-02": {
-   "team_du_hoc_ly_le_zalo_0356_713_398@222.252.198.135": {
-    "free": 1,
-    "paid": 0
-   }
-  },
-  "2026-12-03": {
-   "admin": {
-    "free": 1,
-    "paid": 0
-   }
-  },
   "2026-12-05": {
    "nanoone_japan@c4ceabbe50": {
     "free": 1,
@@ -124,6 +8,12 @@
   },
   "2026-12-06": {
    "nanoone_japan@ee58234758": {
+    "free": 1,
+    "paid": 0
+   }
+  },
+  "2026-12-18": {
+   "admin": {
     "free": 1,
     "paid": 0
    }
